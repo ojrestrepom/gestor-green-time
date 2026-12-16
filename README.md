@@ -18,7 +18,7 @@
 3. Si aún no existe `.env.local`, copia `.env.example` a `.env.local` en la raíz. Sustituye `REEMPLAZAR` por la contraseña local en `DATABASE_URL`. Codifica los caracteres reservados de la contraseña con codificación porcentual. Mantén las credenciales fuera de Git.
 4. Ejecuta `npm run db:check` para consultar la base, el usuario y la versión del servidor en modo de solo lectura.
 
-El esquema en `src/server/db/schema.ts` está vacío. Los siguientes comandos quedan disponibles para etapas posteriores:
+El esquema en `src/server/db/schema.ts` exporta diez tablas de administración y seguridad. Aún no hay migraciones. Los siguientes comandos quedan disponibles para etapas posteriores:
 
 - `npm run db:generate` genera migraciones SQL en `drizzle/` a partir del esquema.
 - `npm run db:migrate` aplica las migraciones pendientes a la base configurada.
@@ -26,7 +26,7 @@ El esquema en `src/server/db/schema.ts` está vacío. Los siguientes comandos qu
 
 ## Configuración de Better Auth
 
-La actividad 2.3.1 prepara las opciones de servidor. El esquema, las migraciones, las rutas y la interfaz de acceso siguen pendientes. Los comandos actuales de base de datos no requieren las variables de autenticación.
+La actividad 2.3.1 prepara las opciones de servidor. La actividad 2.3.2 define el esquema Drizzle. Las migraciones, las rutas y la interfaz de acceso siguen pendientes. Los comandos actuales de base de datos no requieren las variables de autenticación.
 
 Configura manualmente estas variables en `.env.local` sin sobrescribir `DATABASE_URL`. En producción usa secretos independientes del entorno de desarrollo.
 

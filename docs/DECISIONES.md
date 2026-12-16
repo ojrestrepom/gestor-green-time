@@ -64,7 +64,22 @@ Se instalaron exactamente `better-auth@1.7.30` y `@better-auth/drizzle-adapter@1
 
 **Seguridad y límites.** Origen explícito, CSRF y validación de origen activos, cookies HttpOnly y Secure bajo HTTPS obligatorio en producción. Sin confianza en cabeceras de proxy. El limitador está habilitado con almacenamiento en base de datos. Con `ipAddressHeaders: []` puede compartir un contador por ruta entre clientes. Antes de exponer rutas, validar la infraestructura de IP confiable, los límites por cuenta y las llamadas directas a `auth.api`.
 
-El esquema permanece vacío. No hay instancias operativas ni endpoints. Activar transacciones en el adaptador no prueba atomicidad con el RBAC. Siguen pendientes el contraste del esquema en 2.3.2 y las pruebas funcionales de 2.2.2, incluidos aprovisionamiento, revocación y vencimiento efectivo. Ninguna regla se considera implementada por configurar opciones.
+Al cierre de 2.3.1 el esquema permanecía vacío. No hay instancias operativas ni endpoints. Activar transacciones en el adaptador no prueba atomicidad con el RBAC. Siguen pendientes el contraste del esquema en 2.3.2 y las pruebas funcionales de 2.2.2, incluidos aprovisionamiento, revocación y vencimiento efectivo. Ninguna regla se considera implementada por configurar opciones.
+
+### Generación y revisión del esquema · Actividad 2.3.2
+
+El CLI oficial temporal `auth@1.7.30` generó una referencia Drizzle, sin instalar dependencias permanentes. Comando ejecutado desde la raíz:
+
+```powershell
+npx.cmd --yes auth@1.7.30 generate --config ./gt-auth-generator.ts --output ./gt-auth-reference.ts --yes
+```
+
+Los dos archivos eran temporales. Para repetir el contraste, preparar una entrada aislada sin handler que exporte `auth` con el adaptador PostgreSQL de Drizzle, pluralización, UUID, credenciales locales sin registro público, `getUserFields("public")`, sesiones y limitador en base de datos. La referencia no requiere servir solicitudes ni conectarse a PostgreSQL. El aviso de URL base ausente se limitó a la generación. La configuración de ejecución sigue exigiendo origen y secreto válidos.
+
+- El [diccionario](MODELO_DATOS.md) recoge las cinco tablas oficiales y las cinco propias. La comparación estática de columnas, nulabilidad, valores iniciales, claves e índices y la inspección del adaptador en ambos modos no detectaron incompatibilidades. Se adaptaron instantes a TIMESTAMPTZ y se conservó el BIGINT en milisegundos del limitador.
+- El esquema central suministra las diez tablas a Drizzle. Se tiparon las autorreferencias para evitar inferencia circular. El modo público no admite escritura de campos adicionales. El privado admite nombres, teléfono y cargo. Los dos reservan los atributos administrativos al servidor. La protección de campos nativos como name y email requiere además controles de las futuras operaciones.
+- El CLI no exige UNIQUE sobre proveedor y cuenta. Se mantiene fuera del modelo hasta probarlo con persistencia. Los CHECK de correo y nombre requieren pruebas de altas, edición y normalización, incluidas diferencias de idioma y espacios. Probar además valores predeterminados, actualización de fechas, cascadas, restricciones, revocación, concurrencia y limpieza del limitador. La auditoría de solo inserción y la protección del último administrador requieren servicios y privilegios.
+- No se generaron migraciones. Siguen abiertas las pruebas funcionales y la deuda de esbuild de 2.3.1.
 
 ## Propuestas
 

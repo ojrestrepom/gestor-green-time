@@ -1,16 +1,26 @@
 # Modelo de datos de Gestor Green Time
 
-## Administración y seguridad · Actividad 2.2.2
+## Administración y seguridad · Actividad 2.3.2
 
-**Diseño lógico aprobado.** Este documento evolutivo cubre únicamente administración y seguridad. Ninguna tabla se creó durante esta actividad. Quedan pendientes el contraste del esquema físico con el generador oficial de Better Auth 1.7.30 y la prueba de integración transaccional. Véanse las [decisiones](DECISIONES.md) y las [reglas de negocio](REGLAS_NEGOCIO.md).
+**Diseño lógico aprobado.** Este documento evolutivo cubre únicamente administración y seguridad. Las diez tablas están definidas en Drizzle y contrastadas estáticamente. No se generó ni aplicó ninguna migración. No se crearon tablas en PostgreSQL. La persistencia y la integración transaccional siguen pendientes. Véanse las [decisiones](DECISIONES.md) y las [reglas de negocio](REGLAS_NEGOCIO.md).
 
 ## Lectura del modelo
 
 - Tablas en plural y columnas en snake_case. Las propiedades TypeScript se expresan en camelCase. Se usan UUID nativos para identidades, códigos técnicos estables para permisos y claves compuestas para asociaciones.
-- Los instantes son TIMESTAMPTZ. Las propuestas físicas se revisarán antes de generar migraciones versionadas con Drizzle Kit. PostgreSQL impondrá claves, unicidad, obligatoriedad y restricciones de integridad. Las PK y restricciones UNIQUE ya aportan índices.
+- Los instantes son TIMESTAMPTZ. Drizzle Kit usará el esquema revisado para futuras migraciones versionadas. PostgreSQL impondrá claves, unicidad, obligatoriedad y restricciones de integridad. Las PK y restricciones UNIQUE ya aportan índices.
 - **Inicial** distingue valores predeterminados de PostgreSQL (PG), valores de Better Auth (BA) y valores gestionados por Drizzle (ORM). «Entrada» requiere un valor al insertar, sin predeterminado. NULL significa opcional sin otro valor inicial. Un valor inicial de PG no actualiza por sí solo la fecha de modificación.
-- Las opciones físicas no fijadas por la actividad, incluidos índices complementarios, acciones referenciales del RBAC y valores iniciales de auditoría, son propuestas. Se propone mantener estables las claves referenciadas y restringir su actualización.
-- Antes de la primera migración, comparar modelos, claves, tipos, nombres, índices, nulabilidad y valores iniciales con la salida del generador para las opciones elegidas. Revisar especialmente UUID, zona horaria, campos adicionales y actualizaciones de fechas.
+- Todas las FK tienen ON UPDATE RESTRICT. Las acciones de borrado se detallan por tabla. Los índices adicionales son B-tree. Los UUID de PK usan defaultRandom() de Drizzle, equivalente a gen_random_uuid() de PostgreSQL.
+- El generador auth@1.7.30 produjo cinco modelos con `usePlural`. El adaptador usa las claves TypeScript del esquema de Drizzle. Las otras cinco tablas son propias de Green Time.
+
+| Modelo lógico | Exportación | Tabla |
+| --- | --- | --- |
+| user | users | users |
+| account | accounts | accounts |
+| session | sessions | sessions |
+| verification | verifications | verifications |
+| rateLimit | rateLimits | rate_limits |
+
+El generador usa TIMESTAMP sin zona. Creación, modificación, último acceso y vencimientos de tokens, credenciales, verificaciones y sesiones representan instantes. Se conservan como Date en TypeScript y se almacenarán con zona horaria. Verificar la ida y vuelta con PostgreSQL. Se normalizaron los nombres de índices y se hizo explícita la restricción de actualización de las FK. Se conservan las FK físicas sin exportar los auxiliares de navegación `relations` del CLI. No se han habilitado consultas relacionales de Better Auth.
 
 ## Identidad y autenticación
 
@@ -38,9 +48,9 @@ Identidad única compartida. Better Auth gestiona los campos base. El servicio d
 | `created_by` | `createdBy` | UUID | No | NULL | FK a users.id, responsable del alta |
 | `updated_by` | `updatedBy` | UUID | No | NULL | FK a users.id, responsable de la modificación |
 
-Derivar `name` de `firstName` y `lastName` en cada escritura de nombres. Prohibir su edición independiente. Normalizar el correo eliminando espacios externos y convirtiéndolo a minúsculas. Reforzar UNIQUE con un CHECK de forma normalizada en PostgreSQL y probar equivalencia de normalización con la aplicación. La búsqueda por correo aprovecha el índice único.
+Derivar `name` de `firstName` y `lastName` en cada escritura de nombres. Prohibir su edición independiente. Normalizar el correo eliminando espacios externos y convirtiéndolo a minúsculas. El CHECK `users_email_normalized` exige minúsculas y excluye espacios en los extremos. Better Auth convierte el correo a minúsculas. El flujo privado deberá recortarlo previamente y enviar el nombre completo. El CHECK `users_name_derived` exige nombres, un espacio y apellidos concatenados. Comprobar la equivalencia de normalización y las escrituras reales antes de habilitar altas. La búsqueda por correo aprovecha el índice único.
 
-Las referencias al propio usuario admiten NULL para el arranque. Se propone RESTRICT ante eliminación para conservar responsables. No permitir edición directa desde el cliente de identidad, controles de seguridad ni auditoría. No guardar hashes aquí. El vencimiento es opcional para la entidad, pero debe constar al emitir una clave temporal.
+Las referencias al propio usuario admiten NULL para el arranque. Se usa RESTRICT ante eliminación para conservar responsables. No permitir edición directa desde el cliente de identidad, controles de seguridad ni auditoría. No guardar hashes aquí. El vencimiento es opcional para la entidad, pero debe constar al emitir una clave temporal.
 
 ### accounts
 
@@ -115,7 +125,7 @@ Green Time administra los roles desde el aplicativo. Los indicadores deben indic
 | `created_by` | `createdBy` | UUID | No | NULL | FK a users.id, creador |
 | `updated_by` | `updatedBy` | UUID | No | NULL | FK a users.id, último responsable |
 
-Los índices de PK y código cubren identificación y búsqueda. Propuesta de RESTRICT para ambas FK de auditoría. Proteger los roles esenciales ante cambios de estado, identidad y permisos que comprometan la administración.
+Los índices de PK y código cubren identificación y búsqueda. ON DELETE RESTRICT para ambas FK de auditoría. Proteger los roles esenciales ante cambios de estado, identidad y permisos que comprometan la administración.
 
 ### permissions
 
@@ -141,7 +151,7 @@ Green Time registra la asignación de roles a usuarios.
 | `assigned_at` | `assignedAt` | TIMESTAMPTZ | Sí | PG now() | Momento de asignación |
 | `assigned_by` | `assignedBy` | UUID | No | NULL | FK a users.id, actor de la asignación |
 
-PK compuesta `(user_id, role_id)` para evitar duplicados y consultar roles por usuario. Propuesta de índice inverso en `role_id` para evaluar usuarios afectados y RESTRICT en las tres FK. Auditar también los retiros.
+PK compuesta `(user_id, role_id)` para evitar duplicados y consultar roles por usuario. Índice inverso en `role_id` para evaluar usuarios afectados y RESTRICT en las tres FK. Auditar también los retiros.
 
 ### role_permissions
 
@@ -154,13 +164,22 @@ Green Time vincula permisos reconocidos a roles.
 | `assigned_at` | `assignedAt` | TIMESTAMPTZ | Sí | PG now() | Momento de asignación |
 | `assigned_by` | `assignedBy` | UUID | No | NULL | FK a users.id, actor de la asignación |
 
-PK compuesta `(role_id, permission_code)` para evitar duplicados y consultar permisos por rol. Propuesta de índice en `permission_code` para revisar impacto de cambios y RESTRICT en las tres FK. El retiro explícito de una asignación debe preservar su historial en auditoría.
+PK compuesta `(role_id, permission_code)` para evitar duplicados y consultar permisos por rol. Índice en `permission_code` para revisar impacto de cambios y RESTRICT en las tres FK. El retiro explícito de una asignación debe preservar su historial en auditoría.
 
 ## Protección de acceso y auditoría
 
 ### rate_limits
 
-Better Auth 1.7.30 gestionará el modelo lógico `rateLimit` con almacenamiento en PostgreSQL y nombre físico proyectado `rate_limits`. La evaluación 2.2.1 confirmó la necesidad de la tabla sin detallar sus atributos. Quedan pendientes de verificación con el generador oficial las propiedades, columnas, tipos, obligatoriedad, valores iniciales, claves, restricciones e índices. No se presupone una relación con usuarios.
+El generador de Better Auth 1.7.30 confirmó los cuatro campos del limitador persistente. No hay FK ni índices adicionales. La PK y la clave única cubren las búsquedas.
+
+| Columna | TypeScript | Tipo PG | Obligatoria | Inicial | Uso |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `id` | UUID | Sí | PG gen_random_uuid() | PK del contador |
+| `key` | `key` | TEXT | Sí | Entrada | Clave única del límite |
+| `count` | `count` | INTEGER | Sí | Entrada | Contador gestionado por Better Auth |
+| `last_request` | `lastRequest` | BIGINT | Sí | BA Date.now() | Milisegundos Unix como number, sin DEFAULT PG |
+
+El limitador utiliza diferencias numéricas en milisegundos. Convertir este campo a TIMESTAMPTZ rompería el contrato del adaptador.
 
 Comprobar que los contadores persisten tras reinicios, que solicitudes concurrentes no pierden incrementos y que la expiración o limpieza respeta la ventana configurada. Evaluar límites por IP y cuenta, la protección de identificadores y el control independiente de llamadas directas a `auth.api`.
 
@@ -179,7 +198,7 @@ Green Time conserva la evidencia de operaciones administrativas exitosas. En la 
 | `new_values` | `newValues` | JSONB | No | NULL | Selección de valores nuevos permitidos |
 | `created_at` | `createdAt` | TIMESTAMPTZ | Sí | PG now() | Instante del evento |
 
-Se propone RESTRICT para la FK del actor. El par tipo e identificador admite distintas entidades y no constituye una FK a una tabla concreta. Sin unicidad adicional. Se proponen índices en `(entity_type, entity_id, created_at)` y `(actor_id, created_at)` para reconstruir historiales por entidad o responsable.
+Se usa RESTRICT para la FK del actor. El par tipo e identificador admite distintas entidades y no constituye una FK a una tabla concreta. Sin unicidad adicional. Se definieron índices en `(entity_type, entity_id, created_at)` y `(actor_id, created_at)` para reconstruir historiales por entidad o responsable.
 
 Construir ambos JSONB mediante listas explícitas de atributos permitidos por operación. Nunca copiar objetos completos ni guardar contraseñas, hashes, tokens, cookies, secretos o credenciales. Confirmar la operación y su auditoría en una misma transacción cuando corresponda. Los intentos fallidos pertenecen a eventos de seguridad separados.
 
@@ -202,6 +221,14 @@ erDiagram
     permissions ||--o{ role_permissions : permission_code
     users |o..o{ role_permissions : assigned_by
     users |o..o{ audit_logs : actor_id
-    verifications
-    rate_limits
+    verifications {
+        uuid id PK
+        text identifier
+    }
+    rate_limits {
+        uuid id PK
+        text key UK
+        integer count
+        bigint last_request
+    }
 ```

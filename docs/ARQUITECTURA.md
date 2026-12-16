@@ -9,12 +9,13 @@ Gestor Green Time adopta un monolito modular. La aplicación se despliega como u
 | `src/app/` | Páginas y layouts de App Router. También alojará los Route Handlers cuando se necesiten. |
 | `src/server/` | Código del servidor y validación del entorno en `env.ts` |
 | `src/server/auth/` | Opciones tipadas de autenticación, sin servicio operativo |
+| `src/server/models/` | Diez tablas de administración y seguridad, una por archivo con su tipo inferido |
 | `src/server/db/` | Pool de PostgreSQL, conexión de Drizzle y esquema central |
 | `public/` | Recursos públicos de la interfaz |
 | `scripts/` | Herramientas independientes como la comprobación de conexión |
 | `docs/` | Documentación técnica |
 
-El archivo `src/server/db/schema.ts` está vacío y será el punto central de exportación de las definiciones de tablas para Drizzle.
+`src/server/db/schema.ts` exporta únicamente las tablas del [modelo de datos](MODELO_DATOS.md). Los modelos importan directamente las tablas referenciadas, sin depender del índice, del pool ni de `server-only`. Drizzle Kit y los scripts pueden cargar el esquema sin abrir conexiones. No hay migraciones aplicadas.
 
 ## Estructura proyectada
 
@@ -28,7 +29,6 @@ Estos directorios se crearán al incorporar su primer contenido.
 | `src/utils/` | Funciones auxiliares |
 | `src/validators/` | Esquemas de validación de Zod |
 | `src/services/` | Comunicación HTTP desde el cliente cuando sea necesaria |
-| `src/server/models/` | Definiciones de tablas |
 | `src/server/repositories/` | Consultas y persistencia |
 | `src/server/services/` | Reglas de negocio y transacciones |
 | `src/server/errors/` | Gestión centralizada de errores |
@@ -48,7 +48,7 @@ El servicio aplica las reglas, coordina las operaciones y delimita la transacci�
 
 Better Auth autenticará por correo y contraseña en Node.js. Gestor Green Time resolverá la autorización con su propio RBAC. El [modelo compartido](MODELO_DATOS.md) mantiene una identidad en `users`. PostgreSQL conserva credenciales protegidas, sesiones, asignaciones, contadores de solicitudes y auditoría administrativa.
 
-**Archivos existentes.** Dentro de Next.js ambas instancias reutilizarán Drizzle y el pool de `src/server/db/index.ts`, protegido por `server-only`. El punto de exportación `src/server/db/schema.ts` sigue vacío. La validación de entorno parte de `src/server/env.ts`.
+**Archivos existentes.** Dentro de Next.js ambas instancias reutilizarán Drizzle y el pool de `src/server/db/index.ts`, protegido por `server-only`. El adaptador usa las exportaciones del esquema de esa conexión con `usePlural: true`. La validación de entorno parte de `src/server/env.ts`.
 
 En `src/server/auth/`, `auth.config.ts` recibe la conexión Drizzle del proceso y prepara las políticas compartidas sin importar módulos exclusivos de Next.js. El módulo `auth.ts`, protegido con `server-only`, prepara solo las opciones públicas con la conexión existente. Ninguno inicia Better Auth. La validación de las nuevas variables se difiere hasta solicitar las opciones.
 
