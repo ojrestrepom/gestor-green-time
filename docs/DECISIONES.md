@@ -12,6 +12,43 @@
 | Evolución del esquema | Migraciones versionadas y revisadas antes de aplicarse |
 | Inventario | Gestión de existencias mediante movimientos trazables |
 
+### Administración y seguridad · Actividad 2.2.2
+
+Tras la evaluación 2.2.1 se aprobó integrar `better-auth@1.7.30` y `@better-auth/drizzle-adapter@1.7.30` con versiones exactas. La integración sigue pendiente de pruebas. Quedan fuera de la primera etapa el plugin administrativo, OAuth, Redis y los servicios de correo.
+
+- **Identidad.** Autenticación por correo y contraseña. La instancia pública mantiene el registro deshabilitado permanentemente. Solo operaciones autorizadas del servidor pueden crear cuentas mediante una instancia privada sin handler HTTP, con `autoSignIn` desactivado. Ambas comparten configuración base, esquema y políticas de seguridad.
+- **Autorización.** Green Time mantiene su propio RBAC. Los roles se configuran en el aplicativo y los permisos se definen en código y se sincronizan con PostgreSQL. Cada usuario puede tener varios roles. Sus permisos efectivos son la unión de los permisos de sus roles activos asignados, limitada a los que reconoce el código vigente.
+- **Aprovisionamiento.** Crear la cuenta inactiva y activarla únicamente tras completar credenciales, roles y auditoría. Comprobar la identidad y la persistencia efectiva antes de declarar el alta exitosa, incluso ante un correo existente. Usar el flujo oficial sin escribir credenciales directamente.
+- **Contraseñas y correo.** Exigir entre 15 y 128 caracteres y aplicar el hash oficial de Better Auth. Exigir el cambio de contraseña inicial. La verificación del correo es opcional en esta etapa. Solo una verificación real permite marcar `emailVerified` como verdadero.
+- **Sesiones.** Persistir en PostgreSQL y permitir sesiones simultáneas. Aplicar un máximo absoluto de 24 horas desde la emisión, sin renovación automática ni caché de sesión en cookies. Usar cookies `HttpOnly` y exigir `Secure` y HTTPS en producción.
+- **Limitación de solicitudes.** Persistir los contadores en PostgreSQL. Evaluar límites por IP y por cuenta y revisar por separado las llamadas directas a `auth.api`, sin presumir cobertura del limitador HTTP.
+
+- **Ciclo de acceso.** El cambio inicial y el posterior a un restablecimiento administrativo son obligatorios. Las claves temporales vencen en un máximo de 24 horas desde su emisión. Validar también su vigencia en solicitudes protegidas. Limitar el acceso al cambio o cierre de sesión, limpiar el vencimiento al completar el cambio y exigir nueva autenticación. Revocar todas las sesiones tras cambio, restablecimiento o inactivación. El restablecimiento será administrativo, con identidad verificada y entrega segura sin correo.
+- **Integridad.** Conservar una identidad única sin borrado físico ordinario. Comprobar actividad, estado de contraseña y permisos por solicitud, sin cachés compartidas de datos privados. Proteger los roles esenciales y el último administrador efectivo incluso bajo concurrencia. Aplicar las [reglas de delegación y auditoría](REGLAS_NEGOCIO.md) sobre el [modelo aprobado](MODELO_DATOS.md).
+- **Primer administrador.** Se proyectan `scripts/create-admin.ts` y `npm run db:create-admin`, aún no disponibles. Usar un script independiente e interactivo con entrada oculta, sin contraseñas predeterminadas ni secretos en argumentos. Garantizar identidad, credencial, rol, asignación y auditoría consistentes. Impedir altas iniciales simultáneas o repetidas. La recuperación extraordinaria debe diseñarse y probarse por separado antes de producción.
+
+#### Antecedentes sustituidos
+
+La evaluación estática 2.2.1 fue favorable. No demostró una integración en ejecución. Esta decisión sustituye las propuestas anteriores.
+
+| Propuesta anterior | Decisión vigente |
+| --- | --- |
+| Mínimo de 12 caracteres | Mínimo de 15 y máximo de 128 |
+| Ocho tablas de identidad y RBAC | Diez al incluir `rate_limits` y `audit_logs` |
+| Limitador inicial en memoria | Contadores persistentes en PostgreSQL |
+| Una instancia con registro bloqueado para todas las altas | Dos instancias. En 1.7.30 `disableSignUp` también bloquea `signUpEmail` en servidor. La vía privada usa el aprovisionamiento oficial sin exponer registro HTTP. |
+
+#### Pruebas de integración pendientes
+
+1. Comprobar que el registro público permanece cerrado y el alta privada conserva la sesión del administrador. Probar correos duplicados y reintentos concurrentes.
+2. Verificar que Better Auth y Drizzle comparten una transacción que revierte el alta ante fallos en credenciales, roles o auditoría. Solo si las pruebas descartan esa vía, aplicar un proceso recuperable e idempotente que mantenga la cuenta incompleta inactiva y permita reanudarla sin duplicados.
+3. Confirmar la expiración absoluta con actividad continua, la coexistencia de sesiones y la persistencia de los límites entre reinicios. Verificar los controles aplicados a cada vía de acceso.
+
+4. Tras instalar, comprobar resolución real de dependencias y ejecutar `npm audit` y `npm audit --omit=dev`. Mantener separado el seguimiento de esbuild.
+5. Contrastar la salida del generador con el modelo lógico, los nombres físicos y lógicos, UUID, TIMESTAMPTZ y la posible unicidad de proveedor y cuenta. Verificar el esquema real del limitador y su concurrencia, expiración y limpieza.
+6. Probar revocación efectiva en varias sesiones, vencimiento de temporales con sesión vigente y bloqueo de endpoints propios y nativos durante el cambio obligatorio. Verificar caché, precarga y navegación de Next.js al cerrar sesión o cambiar de usuario.
+7. Probar scripts independientes con tsx en Windows y PowerShell, cancelación y cierre del pool, exclusión concurrente del alta inicial y conservación del último administrador frente a cambios simultáneos. Acordar el conjunto de permisos que acredita capacidad administrativa y ensayar la recuperación extraordinaria.
+
 ## Propuestas
 
 La gestión centralizada mediante `AppError` y `handleApiError` se describe en las [convenciones](CONVENCIONES.md). Su contrato definitivo sigue abierto.

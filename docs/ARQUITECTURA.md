@@ -44,6 +44,35 @@ Cuando el cliente necesita HTTP, el Route Handler recibe la solicitud, valida la
 
 El servicio aplica las reglas, coordina las operaciones y delimita la transacción. Los repositorios ejecutan consultas y escrituras dentro de esa misma transacción cuando corresponda. Mantén las reglas complejas fuera de los repositorios y evita capas que solo reenvíen llamadas.
 
+## Administración y seguridad · Diseño aprobado
+
+Better Auth autenticará por correo y contraseña en Node.js. Gestor Green Time resolverá la autorización con su propio RBAC. El [modelo compartido](MODELO_DATOS.md) mantiene una identidad en `users`. PostgreSQL conserva credenciales protegidas, sesiones, asignaciones, contadores de solicitudes y auditoría administrativa.
+
+**Archivos existentes.** Dentro de Next.js ambas instancias reutilizarán Drizzle y el pool de `src/server/db/index.ts`, protegido por `server-only`. El punto de exportación `src/server/db/schema.ts` sigue vacío. La validación de entorno parte de `src/server/env.ts`.
+
+**Archivos proyectados.** El Route Handler `src/app/api/auth/[...all]/route.ts` solo expondrá la instancia pública con registro cerrado. En `src/server/auth/`, la configuración reutilizable recibirá la conexión del proceso y compartirá esquema y políticas. El aprovisionamiento privado carecerá de handler HTTP y usará `autoSignIn` desactivado. El script independiente `scripts/create-admin.ts` cargará su entorno y cerrará su pool temporal sin importar módulos `server-only`, ni siquiera indirectamente.
+
+```mermaid
+flowchart TD
+    A[Inicio de sesión] --> B[Better Auth público y limitador persistente]
+    B --> C{Credencial vigente y usuario activo}
+    C -->|No| X[Denegar]
+    C -->|Sí| D[Sesión en PostgreSQL]
+    D --> E{Solicitud con sesión válida, usuario activo y temporal vigente si aplica}
+    E -->|No| X
+    E -->|Sí| F{Cambio obligatorio}
+    F -->|Sí| G[Solo cambio o cierre de sesión]
+    F -->|No| H{RBAC propio permite la operación}
+    H -->|No| X
+    H -->|Sí| I[Servicio de negocio]
+    I -->|Alta autorizada| J[Aprovisionamiento privado]
+    J --> K[Credencial, roles y auditoría antes de activar]
+```
+
+Proteger Route Handlers y servicios, incluidas las llamadas desde Server Components. Revalidar actividad, contraseña y permisos efectivos en cada solicitud. Aplicar las [restricciones de acceso](REGLAS_NEGOCIO.md) también a rutas nativas. Las llamadas a `auth.api` requieren controles propios. Coordinar cambios administrativos y auditoría en la transacción correspondiente. La integración transaccional del alta está [pendiente de prueba](DECISIONES.md).
+
+Con `cacheComponents` y `partialPrefetching`, separar la interfaz pública reutilizable del contenido dependiente de la solicitud. No compartir datos privados, sesiones ni permisos en cachés entre solicitudes. Comprobar que precarga, navegación hacia atrás y cambio de usuario no revelen contenido anterior ni conserven privilegios revocados.
+
 ## Inventario y producción
 
 - Determina las existencias por producto y ubicación a partir de movimientos trazables. Evita editar saldos directamente. Registra las correcciones mediante movimientos compensatorios que conserven el historial.

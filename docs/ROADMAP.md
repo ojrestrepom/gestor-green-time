@@ -22,14 +22,30 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 - **Aceptación** — Green Time revisa y aprueba ambos documentos. Su elaboración por sí sola no cierra la fase.
 - **Decisiones pendientes** — Validar la clasificación inicial y las prioridades de desarrollo.
 
-### 02 · Administración y seguridad — Pendiente
+### 02 · Administración y seguridad — En curso
 
 - **Objetivo** — Controlar el acceso e identificar responsables.
 - **Alcance** — RF-ADM y protección de operaciones en el servidor.
 - **Dependencias** — 01 y validación de responsabilidades.
 - **Entregables** — Gestión de cuentas, autenticación y autorización.
 - **Aceptación** — Una cuenta activa realiza las acciones permitidas, las restricciones se aplican en el servidor y se identifica al responsable.
-- **Decisiones pendientes** — Mecanismo de autenticación, roles y permisos.
+- **Decisiones pendientes** — Concretar la matriz operativa de roles y permisos y los límites por IP y cuenta. La [integración aprobada](DECISIONES.md) requiere pruebas de aprovisionamiento, sesiones y limitación de solicitudes.
+
+| Actividad | Alcance | Estado |
+| --- | --- | --- |
+| 2.1 | Diseño funcional de usuarios y roles | Completada |
+| 2.2.1 | Evaluación técnica de Better Auth | Completada |
+| 2.2.2 | Consolidación del modelo y reglas de negocio | Pendiente de revisión final del responsable del proyecto |
+| 2.3.1 | Instalación de Better Auth y configuración inicial | Pendiente |
+| 2.3.2 | Generación y revisión del esquema | Pendiente |
+| 2.3.3 | Primera migración PostgreSQL | Pendiente |
+| 2.4 | Infraestructura transversal de validación y errores | Pendiente |
+| 2.5 | Autenticación, autorización y aprovisionamiento inicial | Pendiente |
+| 2.6 | Layout principal y rutas protegidas | Pendiente |
+| 2.7 | Gestión de usuarios y roles | Pendiente |
+| 2.8 | Validación integral | Pendiente |
+
+Iniciar 2.3.1 tras la revisión y aprobación de 2.2.2. En 2.5, antes de crear cuentas, disponer de los servicios y comprobar los controles de identidad, credenciales, roles, auditoría, recuperación de fallos y exclusión concurrente del primer administrador. Validar la recuperación extraordinaria antes de producción.
 
 ### 03 · Catálogos y productos — Pendiente
 
@@ -118,4 +134,4 @@ Aplicar el ciclo **Comprender → Proponer → Validar → Implementar → Evalu
 9. Realizar validaciones funcionales con casos de la operación.
 10. Revisar los cambios y publicarlos solo con autorización explícita.
 
-Los documentos `REGLAS_NEGOCIO.md` y `MODELO_DATOS.md` se crearán y ampliarán progresivamente conforme se diseñen los módulos.
+Las [reglas de negocio](REGLAS_NEGOCIO.md) y el [modelo de datos](MODELO_DATOS.md) se ampliarán progresivamente conforme se diseñen los módulos.

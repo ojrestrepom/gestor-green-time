@@ -39,6 +39,8 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 
 ## Gestor Green Time
 
+- Consulta el [modelo de datos](docs/MODELO_DATOS.md) y respeta las [reglas de negocio aprobadas](docs/REGLAS_NEGOCIO.md) durante la implementación.
+
 - Antes de implementar cambios, lee la documentación técnica relevante. Sigue las [convenciones](docs/CONVENCIONES.md), la [arquitectura](docs/ARQUITECTURA.md) y las [decisiones aprobadas](docs/DECISIONES.md).
 - Usa inglés para el código, archivos, entidades, atributos, funciones y rutas. Escribe la interfaz y la documentación en español.
 - Mantén el código compacto, legible y fácil de mantener. Prefiere soluciones sencillas y justifica cada dependencia nueva.

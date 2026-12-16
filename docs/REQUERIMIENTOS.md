@@ -61,9 +61,9 @@ La clasificación inicial está sujeta a revisión. Ningún estado autoriza por 
 
 | ID | Descripción | Estado |
 | --- | --- | --- |
-| RF-ADM-001 | Gestionar las cuentas de usuario. | Confirmado |
-| RF-ADM-002 | Autenticar a los usuarios que acceden al aplicativo. | Confirmado |
-| RF-ADM-003 | Autorizar en el servidor las operaciones permitidas a cada usuario. | Confirmado |
+| RF-ADM-001 | Gestionar cuentas y permitir su creación exclusivamente mediante operaciones autorizadas del servidor, sin registro público. | Confirmado |
+| RF-ADM-002 | Autenticar a los usuarios mediante correo electrónico y contraseña. | Confirmado |
+| RF-ADM-003 | Autorizar en el servidor según los permisos reconocidos por el código que aporte el conjunto de roles activos asignados al usuario. | Confirmado |
 | RF-ADM-004 | Definir los roles y permisos de cada función operativa. | Pendiente de validación |
 | RF-ADM-005 | Activar e inactivar cuentas. | Confirmado |
 | RF-ADM-006 | Identificar al responsable de cada operación. | Confirmado |
@@ -233,7 +233,6 @@ Resolver cada cuestión con el propietario mediante casos concretos y propuestas
 | Fase de consulta | Pregunta abierta |
 | --- | --- |
 | 02 | ¿Qué roles y permisos operativos necesita cada responsable? |
-| 02 | ¿Qué mecanismo de autenticación se utilizará? |
 | 03 | ¿Qué nomenclatura comercial y criterios de cambio se adoptarán? |
 | 03, 06 y 07 | ¿Qué referencias se serializan y en qué operaciones se exige la serie? |
 | 05 | ¿Qué método se usará para valorar inventario? |
