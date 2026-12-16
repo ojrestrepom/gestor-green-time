@@ -1,0 +1,60 @@
+# Arquitectura de Gestor Green Time
+
+Gestor Green Time adopta un monolito modular. La aplicación se despliega como una unidad y separa presentación, coordinación de negocio y persistencia. Cada responsabilidad se incorpora cuando existe una necesidad concreta.
+
+## Estructura existente
+
+| Directorio | Responsabilidad |
+| --- | --- |
+| `src/app/` | Páginas y layouts de App Router. También alojará los Route Handlers cuando se necesiten. |
+| `src/server/` | Código del servidor y validación del entorno en `env.ts` |
+| `src/server/db/` | Pool de PostgreSQL, conexión de Drizzle y esquema central |
+| `public/` | Recursos públicos de la interfaz |
+| `scripts/` | Herramientas independientes como la comprobación de conexión |
+| `docs/` | Documentación técnica |
+
+El archivo `src/server/db/schema.ts` está vacío y será el punto central de exportación de las definiciones de tablas para Drizzle.
+
+## Estructura proyectada
+
+Estos directorios se crearán al incorporar su primer contenido.
+
+| Directorio | Responsabilidad prevista |
+| --- | --- |
+| `src/components/` | Componentes visuales |
+| `src/constants/` | Constantes controladas por código |
+| `src/types/` | Tipos compartidos |
+| `src/utils/` | Funciones auxiliares |
+| `src/validators/` | Esquemas de validación de Zod |
+| `src/services/` | Comunicación HTTP desde el cliente cuando sea necesaria |
+| `src/server/auth/` | Autenticación y autorización |
+| `src/server/models/` | Definiciones de tablas |
+| `src/server/repositories/` | Consultas y persistencia |
+| `src/server/services/` | Reglas de negocio y transacciones |
+| `src/server/errors/` | Gestión centralizada de errores |
+| `src/server/storage/` | Almacenamiento de archivos |
+| `drizzle/` | Migraciones versionadas |
+| `tests/` | Pruebas |
+
+## Flujo de responsabilidades
+
+**Interfaz → Punto de entrada → Servicio de negocio → Repositorio → Drizzle → PostgreSQL**
+
+Cuando el cliente necesita HTTP, el Route Handler recibe la solicitud, valida la entrada, comprueba el acceso y traduce el resultado a HTTP. Un Server Component puede consultar directamente un servicio del servidor sin una petición HTTP interna. Las comprobaciones de acceso deben cubrir ambos caminos.
+
+El servicio aplica las reglas, coordina las operaciones y delimita la transacción. Los repositorios ejecutan consultas y escrituras dentro de esa misma transacción cuando corresponda. Mantén las reglas complejas fuera de los repositorios y evita capas que solo reenvíen llamadas.
+
+## Inventario y producción
+
+- Determina las existencias por producto y ubicación a partir de movimientos trazables. Evita editar saldos directamente. Registra las correcciones mediante movimientos compensatorios que conserven el historial.
+- Ejecuta cada traslado de forma atómica. La salida del origen y la entrada al destino deben confirmarse o revertirse juntas.
+- Mantén consistentes los consumos y resultados de producción. Conserva la trazabilidad de costos y documentos asociados.
+- Usa transacciones para operaciones que afecten varios registros. Considera la concurrencia para evitar actualizaciones incompatibles y la idempotencia para que un reintento no duplique movimientos.
+
+Quedan abiertos el diseño de tablas, atributos y estados, así como el método de valoración de inventario.
+
+## Ambientes
+
+Desarrollo local usa `green_time_dev`. La producción futura usará `green_time_prod`. Cada ambiente tendrá credenciales independientes y recibirá migraciones versionadas y revisadas. En producción se prevé separar los permisos operativos de los necesarios para migrar.
+
+Los documentos se conservarán en almacenamiento persistente y privado, fuera de `public/`, con acceso autorizado desde el servidor.

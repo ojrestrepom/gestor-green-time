@@ -36,3 +36,13 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## Gestor Green Time
+
+- Antes de implementar cambios, lee la documentación técnica relevante. Sigue las [convenciones](docs/CONVENCIONES.md), la [arquitectura](docs/ARQUITECTURA.md) y las [decisiones aprobadas](docs/DECISIONES.md).
+- Usa inglés para el código, archivos, entidades, atributos, funciones y rutas. Escribe la interfaz y la documentación en español.
+- Mantén el código compacto, legible y fácil de mantener. Prefiere soluciones sencillas y justifica cada dependencia nueva.
+- Limita los cambios a la actividad solicitada. No alteres funciones ajenas, inventes reglas de negocio ni crees directorios vacíos o estructuras anticipadas.
+- Solicita aprobación antes de refactorizaciones generales o cambios arquitectónicos. Los commits y las publicaciones requieren autorización explícita.
+- Protege las credenciales y los datos sensibles. No ejecutes operaciones destructivas en bases de datos ni `drizzle-kit push`.
+- Ejecuta las verificaciones pertinentes al alcance e informa resultados, inconsistencias, riesgos, decisiones pendientes y limitaciones.

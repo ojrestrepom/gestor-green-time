@@ -23,3 +23,10 @@ El esquema en `src/server/db/schema.ts` está vacío. Los siguientes comandos qu
 - `npm run db:generate` genera migraciones SQL en `drizzle/` a partir del esquema.
 - `npm run db:migrate` aplica las migraciones pendientes a la base configurada.
 - `npm run db:studio` abre Drizzle Studio para explorar y editar datos.
+
+## Documentación técnica
+
+- [Instrucciones para agentes](AGENTS.md)
+- [Convenciones de desarrollo](docs/CONVENCIONES.md)
+- [Arquitectura y responsabilidades](docs/ARQUITECTURA.md)
+- [Decisiones técnicas y pendientes](docs/DECISIONES.md)
