@@ -8,6 +8,7 @@ Gestor Green Time adopta un monolito modular. La aplicación se despliega como u
 | --- | --- |
 | `src/app/` | Páginas y layouts de App Router. También alojará los Route Handlers cuando se necesiten. |
 | `src/server/` | Código del servidor y validación del entorno en `env.ts` |
+| `src/server/auth/` | Opciones tipadas de autenticación, sin servicio operativo |
 | `src/server/db/` | Pool de PostgreSQL, conexión de Drizzle y esquema central |
 | `public/` | Recursos públicos de la interfaz |
 | `scripts/` | Herramientas independientes como la comprobación de conexión |
@@ -27,7 +28,6 @@ Estos directorios se crearán al incorporar su primer contenido.
 | `src/utils/` | Funciones auxiliares |
 | `src/validators/` | Esquemas de validación de Zod |
 | `src/services/` | Comunicación HTTP desde el cliente cuando sea necesaria |
-| `src/server/auth/` | Autenticación y autorización |
 | `src/server/models/` | Definiciones de tablas |
 | `src/server/repositories/` | Consultas y persistencia |
 | `src/server/services/` | Reglas de negocio y transacciones |
@@ -50,7 +50,9 @@ Better Auth autenticará por correo y contraseña en Node.js. Gestor Green Time 
 
 **Archivos existentes.** Dentro de Next.js ambas instancias reutilizarán Drizzle y el pool de `src/server/db/index.ts`, protegido por `server-only`. El punto de exportación `src/server/db/schema.ts` sigue vacío. La validación de entorno parte de `src/server/env.ts`.
 
-**Archivos proyectados.** El Route Handler `src/app/api/auth/[...all]/route.ts` solo expondrá la instancia pública con registro cerrado. En `src/server/auth/`, la configuración reutilizable recibirá la conexión del proceso y compartirá esquema y políticas. El aprovisionamiento privado carecerá de handler HTTP y usará `autoSignIn` desactivado. El script independiente `scripts/create-admin.ts` cargará su entorno y cerrará su pool temporal sin importar módulos `server-only`, ni siquiera indirectamente.
+En `src/server/auth/`, `auth.config.ts` recibe la conexión Drizzle del proceso y prepara las políticas compartidas sin importar módulos exclusivos de Next.js. El módulo `auth.ts`, protegido con `server-only`, prepara solo las opciones públicas con la conexión existente. Ninguno inicia Better Auth. La validación de las nuevas variables se difiere hasta solicitar las opciones.
+
+**Archivos proyectados.** El Route Handler `src/app/api/auth/[...all]/route.ts` solo expondrá la instancia pública con registro cerrado. El aprovisionamiento privado carecerá de handler HTTP y usará `autoSignIn` desactivado. El script independiente `scripts/create-admin.ts` cargará su entorno y cerrará su pool temporal sin importar módulos `server-only`, ni siquiera indirectamente.
 
 ```mermaid
 flowchart TD

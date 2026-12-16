@@ -35,8 +35,8 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | --- | --- | --- |
 | 2.1 | Diseño funcional de usuarios y roles | Completada |
 | 2.2.1 | Evaluación técnica de Better Auth | Completada |
-| 2.2.2 | Consolidación del modelo y reglas de negocio | Pendiente de revisión final del responsable del proyecto |
-| 2.3.1 | Instalación de Better Auth y configuración inicial | Pendiente |
+| 2.2.2 | Consolidación del modelo y reglas de negocio | Completada |
+| 2.3.1 | Instalación de Better Auth y configuración inicial | Pendiente de revisión final del responsable del proyecto |
 | 2.3.2 | Generación y revisión del esquema | Pendiente |
 | 2.3.3 | Primera migración PostgreSQL | Pendiente |
 | 2.4 | Infraestructura transversal de validación y errores | Pendiente |
@@ -45,7 +45,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.7 | Gestión de usuarios y roles | Pendiente |
 | 2.8 | Validación integral | Pendiente |
 
-Iniciar 2.3.1 tras la revisión y aprobación de 2.2.2. En 2.5, antes de crear cuentas, disponer de los servicios y comprobar los controles de identidad, credenciales, roles, auditoría, recuperación de fallos y exclusión concurrente del primer administrador. Validar la recuperación extraordinaria antes de producción.
+Iniciar 2.3.2 tras la revisión y aprobación de 2.3.1. En 2.5, antes de crear cuentas, disponer de los servicios y comprobar los controles de identidad, credenciales, roles, auditoría, recuperación de fallos y exclusión concurrente del primer administrador. Validar la recuperación extraordinaria antes de producción.
 
 ### 03 · Catálogos y productos — Pendiente
 

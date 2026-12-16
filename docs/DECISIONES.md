@@ -49,6 +49,23 @@ La evaluación estática 2.2.1 fue favorable. No demostró una integración en e
 6. Probar revocación efectiva en varias sesiones, vencimiento de temporales con sesión vigente y bloqueo de endpoints propios y nativos durante el cambio obligatorio. Verificar caché, precarga y navegación de Next.js al cerrar sesión o cambiar de usuario.
 7. Probar scripts independientes con tsx en Windows y PowerShell, cancelación y cierre del pool, exclusión concurrente del alta inicial y conservación del último administrador frente a cambios simultáneos. Acordar el conjunto de permisos que acredita capacidad administrativa y ensayar la recuperación extraordinaria.
 
+### Instalación y configuración inicial · Actividad 2.3.1
+
+Se instalaron exactamente `better-auth@1.7.30` y `@better-auth/drizzle-adapter@1.7.30` con npm 11.9.0 y Node.js 24.14.0. Comparten Drizzle ORM 0.45.4 y una sola copia del adaptador. El lockfile conserva las versiones anteriores. npm advirtió sobre las dependencias pares de los plugins de ESLint import, jsx-a11y y react. No se forzó la resolución.
+
+| Auditoría | Antes | Después |
+| --- | --- | --- |
+| `npm audit` | 4 moderadas | 4 moderadas |
+| `npm audit --omit=dev` | 0 | 4 moderadas |
+
+**Cambio de alcance de la deuda de esbuild.** Better Auth declara Drizzle Kit como dependencia par opcional. npm lo incluye ahora en el árbol sin desarrollo. Los mismos cuatro avisos corresponden a `drizzle-kit`, `@esbuild-kit/esm-loader`, `@esbuild-kit/core-utils` y `esbuild`. Esta clasificación no demuestra que se ejecute el servidor de desarrollo vulnerable. Revisar el artefacto de producción y una resolución compatible antes del despliegue. No se aplicaron correcciones automáticas.
+
+**Opciones contrastadas con los tipos y el código de 1.7.30.** Correo y contraseña con hash nativo, 15 a 128 caracteres y sin exigencia de correo verificado. Registro deshabilitado por defecto, sin inicio automático en el alta. El modo privado solo prepara opciones. El adaptador PostgreSQL usa pluralización, UUID y transacciones. La sesión persiste en base de datos, admite simultaneidad y combina `expiresIn` de 86 400 segundos con `disableSessionRefresh` para impedir renovación por actividad. Sin caché de sesión en cookies. Se solicita revocación en el restablecimiento nativo.
+
+**Seguridad y límites.** Origen explícito, CSRF y validación de origen activos, cookies HttpOnly y Secure bajo HTTPS obligatorio en producción. Sin confianza en cabeceras de proxy. El limitador está habilitado con almacenamiento en base de datos. Con `ipAddressHeaders: []` puede compartir un contador por ruta entre clientes. Antes de exponer rutas, validar la infraestructura de IP confiable, los límites por cuenta y las llamadas directas a `auth.api`.
+
+El esquema permanece vacío. No hay instancias operativas ni endpoints. Activar transacciones en el adaptador no prueba atomicidad con el RBAC. Siguen pendientes el contraste del esquema en 2.3.2 y las pruebas funcionales de 2.2.2, incluidos aprovisionamiento, revocación y vencimiento efectivo. Ninguna regla se considera implementada por configurar opciones.
+
 ## Propuestas
 
 La gestión centralizada mediante `AppError` y `handleApiError` se describe en las [convenciones](CONVENCIONES.md). Su contrato definitivo sigue abierto.

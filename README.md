@@ -24,6 +24,17 @@ El esquema en `src/server/db/schema.ts` está vacío. Los siguientes comandos qu
 - `npm run db:migrate` aplica las migraciones pendientes a la base configurada.
 - `npm run db:studio` abre Drizzle Studio para explorar y editar datos.
 
+## Configuración de Better Auth
+
+La actividad 2.3.1 prepara las opciones de servidor. El esquema, las migraciones, las rutas y la interfaz de acceso siguen pendientes. Los comandos actuales de base de datos no requieren las variables de autenticación.
+
+Configura manualmente estas variables en `.env.local` sin sobrescribir `DATABASE_URL`. En producción usa secretos independientes del entorno de desarrollo.
+
+- `BETTER_AUTH_SECRET` protege las operaciones criptográficas de Better Auth. En una terminal local privada ejecuta `openssl rand -base64 32` para obtener 32 bytes aleatorios en Base64. Guarda el resultado en el gestor de secretos del ambiente o en el archivo local excluido de Git. Evita terminales con grabación, registros, capturas y archivos versionados. Mantén el mismo secreto entre reinicios del ambiente. La validación exige al menos 32 caracteres sin espacios y comprueba diversidad, pero no puede demostrar aleatoriedad.
+- `BETTER_AUTH_URL` fija el origen de confianza. Para desarrollo usa `http://localhost:3000` o el puerto local correspondiente. En producción usa el origen público exacto con HTTPS, sin rutas, parámetros, credenciales ni comodines. Las cookies serán Secure sobre HTTPS.
+
+No uses el prefijo `NEXT_PUBLIC_` para estas variables. La plantilla `.env.example` deja el secreto vacío deliberadamente.
+
 ## Documentación técnica
 
 - [Instrucciones para agentes](AGENTS.md)
