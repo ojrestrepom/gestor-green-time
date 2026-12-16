@@ -30,3 +30,5 @@ El esquema en `src/server/db/schema.ts` está vacío. Los siguientes comandos qu
 - [Convenciones de desarrollo](docs/CONVENCIONES.md)
 - [Arquitectura y responsabilidades](docs/ARQUITECTURA.md)
 - [Decisiones técnicas y pendientes](docs/DECISIONES.md)
+- [Requerimientos funcionales y no funcionales](docs/REQUERIMIENTOS.md)
+- [Hoja de ruta](docs/ROADMAP.md)

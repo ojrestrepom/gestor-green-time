@@ -1,0 +1,121 @@
+# Hoja de ruta de Gestor Green Time
+
+Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse en actividades pequeñas. El orden y el alcance podrán evolucionar mediante decisiones aprobadas. Los estados indican avance de fase. Los entregables previstos se limitan al alcance que Green Time valide en cada incremento.
+
+## Fases
+
+### 00 · Infraestructura tecnológica — Completada
+
+- **Objetivo** — Disponer de una base técnica para el desarrollo.
+- **Alcance** — Next.js con App Router, TypeScript, Tailwind CSS, PostgreSQL y Drizzle.
+- **Dependencias** — Entorno local y repositorio.
+- **Entregables** — Aplicación inicial en src/app/, conexión validada, scripts de verificación y documentación técnica.
+- **Aceptación** — La base compila, supera las verificaciones de código y permite comprobar la conexión local.
+- **Decisiones pendientes** — Ninguna para cerrar la infraestructura inicial. El seguimiento de dependencias figura en [Decisiones](DECISIONES.md).
+
+### 01 · Diseño funcional inicial — En curso
+
+- **Objetivo** — Acordar el alcance y ordenar los incrementos.
+- **Alcance** — Contexto operativo, requerimientos, decisiones abiertas y fases.
+- **Dependencias** — 00 y consultas con el propietario.
+- **Entregables** — Catálogo inicial de requerimientos y hoja de ruta.
+- **Aceptación** — Green Time revisa y aprueba ambos documentos. Su elaboración por sí sola no cierra la fase.
+- **Decisiones pendientes** — Validar la clasificación inicial y las prioridades de desarrollo.
+
+### 02 · Administración y seguridad — Pendiente
+
+- **Objetivo** — Controlar el acceso e identificar responsables.
+- **Alcance** — RF-ADM y protección de operaciones en el servidor.
+- **Dependencias** — 01 y validación de responsabilidades.
+- **Entregables** — Gestión de cuentas, autenticación y autorización.
+- **Aceptación** — Una cuenta activa realiza las acciones permitidas, las restricciones se aplican en el servidor y se identifica al responsable.
+- **Decisiones pendientes** — Mecanismo de autenticación, roles y permisos.
+
+### 03 · Catálogos y productos — Pendiente
+
+- **Objetivo** — Establecer referencias comunes para los procesos.
+- **Alcance** — RF-CAT y RF-PRD.
+- **Dependencias** — 02 y ejemplos de referencias reales.
+- **Entregables** — Catálogos administrables, referencias, propiedades y composiciones.
+- **Aceptación** — Una misma referencia participa en varios procesos y conserva su identidad al cambiar de código.
+- **Decisiones pendientes** — Nomenclatura, serialización y necesidad de versionar composiciones.
+
+### 04 · Proveedores y clientes — Pendiente
+
+- **Objetivo** — Identificar a las partes de compras y ventas.
+- **Alcance** — RF-ABA-001 a RF-ABA-004 y RF-COM-001.
+- **Dependencias** — 03 y controles de acceso de 02.
+- **Entregables** — Directorio de proveedores y clientes, contactos y oferta por proveedor.
+- **Aceptación** — Se consultan contactos, productos ofrecidos, precios históricos y tiempos de entrega.
+- **Decisiones pendientes** — Validar datos requeridos de los contactos y fuentes de precios de referencia.
+
+### 05 · Compras e inventario — Pendiente
+
+- **Objetivo** — Conocer existencias y rastrear su costo desde el ingreso.
+- **Alcance** — RF-ABA-005 a RF-ABA-010 y RF-INV. Diseñar aquí el mecanismo de valoración y trazabilidad de costos antes de los informes de 08.
+- **Dependencias** — 03 y 04.
+- **Entregables** — Compras, recepciones, inventario inicial, movimientos, consultas y diseño de valoración revisado.
+- **Aceptación** — Una recepción parcial confirmada incorpora lo recibido. Un traslado conserva el total. Se rastrea el origen del costo y se distingue un importe desconocido de cero.
+- **Decisiones pendientes** — Método de valoración, costos iniciales desconocidos, reservas y disponibilidad.
+
+### 06 · Producción — Pendiente
+
+- **Objetivo** — Seguir transformaciones internas y externas.
+- **Alcance** — RF-FAB con fabricación para inventario y bajo pedido.
+- **Dependencias** — 03 a 05. La vinculación comercial se completa en 07.
+- **Entregables** — Órdenes, prioridades, avance, consumos, resultados y costos directos.
+- **Aceptación** — Un corte externo permite rastrear materiales, varias piezas resultantes y costo del servicio. Los registros parciales mantienen coherencia con el inventario.
+- **Decisiones pendientes** — Estados y transiciones, desperdicios, distribución de costos y series.
+
+### 07 · Ventas y logística — Pendiente
+
+- **Objetivo** — Seguir el compromiso comercial hasta la entrega.
+- **Alcance** — RF-COM-002 a RF-COM-009 y RF-LOG.
+- **Dependencias** — 04 a 06.
+- **Entregables** — Pedidos, ventas, anticipos, pagos, remisiones, despachos y seguimiento de entregas.
+- **Aceptación** — Se distingue el pago de la salida física. Un despacho parcial confirmado descuenta solo lo enviado y permite identificar lo pendiente.
+- **Decisiones pendientes** — Condiciones de anticipos, pagos y despachos, reservas, series y etiquetas.
+
+### 08 · Gestión financiera — Pendiente
+
+- **Objetivo** — Entender costos y rentabilidad operativa.
+- **Alcance** — RF-FIN con los costos trazados desde 05 y 06.
+- **Dependencias** — 05 a 07 y categorías de 03.
+- **Entregables** — Gastos con soportes y consultas de costos, ingresos y rentabilidad.
+- **Aceptación** — Se diferencian compras, gastos, pagos, ingresos y costos de productos vendidos. Las consultas identifican datos insuficientes.
+- **Decisiones pendientes** — Asignación de costos indirectos y suficiencia de datos para cada análisis.
+
+### 09 · Indicadores de gestión — Pendiente
+
+- **Objetivo** — Facilitar decisiones de seguimiento.
+- **Alcance** — RF-IND según necesidades validadas.
+- **Dependencias** — 05 a 08 según la fuente de cada indicador.
+- **Entregables** — Resúmenes de existencias, pendientes, compromisos, avance y resultados.
+- **Aceptación** — El propietario puede contrastar cada indicador con sus registros de origen y explicar qué decisión apoya.
+- **Decisiones pendientes** — Priorizar indicadores y validar sus criterios de cálculo.
+
+### 10 · Validación y despliegue — Pendiente
+
+- **Objetivo** — Verificar el conjunto y preparar su puesta en operación.
+- **Alcance** — Flujos integrados, requisitos no funcionales, recuperación y separación de ambientes.
+- **Dependencias** — Incrementos aprobados de 02 a 09.
+- **Entregables** — Evidencias de pruebas, procedimiento de despliegue y recuperación, y versión desplegada previa autorización.
+- **Aceptación** — Green Time valida los recorridos acordados, se comprueba la recuperación y se verifica el entorno de producción autorizado.
+- **Decisiones pendientes** — Ambiente de destino, permisos, respaldos y autorización de salida.
+
+## Metodología de implementación
+
+Aplicar el ciclo **Comprender → Proponer → Validar → Implementar → Evaluar** a cada actividad.
+
+1. Definir el alcance del incremento.
+2. Identificar los requerimientos por ID y las decisiones pendientes.
+3. Proponer una solución funcional y técnica.
+4. Validar con Green Time las reglas de negocio necesarias.
+5. Diseñar las entidades y relaciones correspondientes.
+6. Actualizar la documentación relevante.
+7. Implementar mediante Codex dentro del alcance autorizado.
+8. Ejecutar las [verificaciones técnicas](CONVENCIONES.md) correspondientes.
+9. Realizar validaciones funcionales con casos de la operación.
+10. Revisar los cambios y publicarlos solo con autorización explícita.
+
+Los documentos `REGLAS_NEGOCIO.md` y `MODELO_DATOS.md` se crearán y ampliarán progresivamente conforme se diseñen los módulos.

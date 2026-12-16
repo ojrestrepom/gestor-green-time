@@ -46,3 +46,4 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 - Solicita aprobación antes de refactorizaciones generales o cambios arquitectónicos. Los commits y las publicaciones requieren autorización explícita.
 - Protege las credenciales y los datos sensibles. No ejecutes operaciones destructivas en bases de datos ni `drizzle-kit push`.
 - Ejecuta las verificaciones pertinentes al alcance e informa resultados, inconsistencias, riesgos, decisiones pendientes y limitaciones.
+- Antes de implementar, consulta los [requerimientos](docs/REQUERIMIENTOS.md) y la [hoja de ruta](docs/ROADMAP.md). Los requerimientos propuestos o pendientes de validación no autorizan automáticamente su implementación.
