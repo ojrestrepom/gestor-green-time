@@ -37,15 +37,18 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.2.1 | Evaluación técnica de Better Auth | Completada |
 | 2.2.2 | Consolidación del modelo y reglas de negocio | Completada |
 | 2.3.1 | Instalación de Better Auth y configuración inicial | Completada |
-| 2.3.2 | Generación y revisión del esquema | Pendiente de revisión final del responsable del proyecto |
-| 2.3.3 | Primera migración PostgreSQL | Pendiente |
+| 2.3.2 | Generación y revisión del esquema | Completada |
+| 2.3.3 | Primera migración PostgreSQL | Completada |
+| 2.3.3.A | Generación de la migración | Completada |
+| 2.3.3.B | Revisión y aprobación | Completada |
+| 2.3.3.C | Ejecución y verificación | Completada |
 | 2.4 | Infraestructura transversal de validación y errores | Pendiente |
 | 2.5 | Autenticación, autorización y aprovisionamiento inicial | Pendiente |
 | 2.6 | Layout principal y rutas protegidas | Pendiente |
 | 2.7 | Gestión de usuarios y roles | Pendiente |
 | 2.8 | Validación integral | Pendiente |
 
-Iniciar 2.3.3 tras la revisión y aprobación de 2.3.2. En 2.5, antes de crear cuentas, disponer de los servicios y comprobar los controles de identidad, credenciales, roles, auditoría, recuperación de fallos y exclusión concurrente del primer administrador. Validar la recuperación extraordinaria antes de producción.
+La primera migración se aprobó, aplicó y [verificó en desarrollo](MODELO_DATOS.md). La actividad 2.4 sigue pendiente de inicio. En 2.5, antes de crear cuentas, disponer de los servicios y comprobar los controles de identidad, credenciales, roles, auditoría, recuperación de fallos y exclusión concurrente del primer administrador. Validar la recuperación extraordinaria antes de producción.
 
 ### 03 · Catálogos y productos — Pendiente
 

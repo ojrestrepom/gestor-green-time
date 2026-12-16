@@ -13,9 +13,10 @@ Gestor Green Time adopta un monolito modular. La aplicación se despliega como u
 | `src/server/db/` | Pool de PostgreSQL, conexión de Drizzle y esquema central |
 | `public/` | Recursos públicos de la interfaz |
 | `scripts/` | Herramientas independientes como la comprobación de conexión |
+| `drizzle/` | Migraciones SQL y metadatos de Drizzle Kit |
 | `docs/` | Documentación técnica |
 
-`src/server/db/schema.ts` exporta únicamente las tablas del [modelo de datos](MODELO_DATOS.md). Los modelos importan directamente las tablas referenciadas, sin depender del índice, del pool ni de `server-only`. Drizzle Kit y los scripts pueden cargar el esquema sin abrir conexiones. No hay migraciones aplicadas.
+`src/server/db/schema.ts` exporta únicamente las tablas del [modelo de datos](MODELO_DATOS.md). Los modelos importan directamente las tablas referenciadas, sin depender del índice, del pool ni de `server-only`. Drizzle Kit y los scripts pueden cargar el esquema sin abrir conexiones. La primera migración se aplicó y verificó en desarrollo.
 
 ## Estructura proyectada
 
@@ -33,7 +34,6 @@ Estos directorios se crearán al incorporar su primer contenido.
 | `src/server/services/` | Reglas de negocio y transacciones |
 | `src/server/errors/` | Gestión centralizada de errores |
 | `src/server/storage/` | Almacenamiento de archivos |
-| `drizzle/` | Migraciones versionadas |
 | `tests/` | Pruebas |
 
 ## Flujo de responsabilidades

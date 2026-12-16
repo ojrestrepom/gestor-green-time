@@ -18,15 +18,22 @@
 3. Si aún no existe `.env.local`, copia `.env.example` a `.env.local` en la raíz. Sustituye `REEMPLAZAR` por la contraseña local en `DATABASE_URL`. Codifica los caracteres reservados de la contraseña con codificación porcentual. Mantén las credenciales fuera de Git.
 4. Ejecuta `npm run db:check` para consultar la base, el usuario y la versión del servidor en modo de solo lectura.
 
-El esquema en `src/server/db/schema.ts` exporta diez tablas de administración y seguridad. Aún no hay migraciones. Los siguientes comandos quedan disponibles para etapas posteriores:
+El esquema en `src/server/db/schema.ts` exporta diez tablas de administración y seguridad. La [primera migración](drizzle/0000_initial_administration.sql) se aplicó y verificó en `green_time_dev`. Al cierre de 2.3.3 las diez tablas están vacías, sin usuarios, roles ni permisos registrados.
 
-- `npm run db:generate` genera migraciones SQL en `drizzle/` a partir del esquema.
-- `npm run db:migrate` aplica las migraciones pendientes a la base configurada.
-- `npm run db:studio` abre Drizzle Studio para explorar y editar datos.
+### Procedimiento de migraciones
+
+1. Genera una migración con `npm run db:generate -- --name=nombre_descriptivo` solo cuando haya cambios de esquema aprobados.
+2. Revisa el SQL, el snapshot y `drizzle/meta/_journal.json` frente al modelo. Ejecuta `npx --no-install drizzle-kit check`. Versiona los tres archivos juntos tras su aprobación.
+3. Confirma el destino con `npm run db:check` y revisa el historial. Solo con autorización expresa, aplica las migraciones pendientes con `npm run db:migrate`.
+4. Verifica tablas, columnas, restricciones e índices mediante consultas de solo lectura. Contrasta el SHA-256 del SQL y el campo `when` del journal con `hash` y `created_at` de `drizzle.__drizzle_migrations`.
+
+### Inspección con Drizzle Studio
+
+Ejecuta `npm run db:studio` y abre [Drizzle Studio](https://local.drizzle.studio). Selecciona el esquema `public` para inspeccionar tablas y filas. Para una revisión de solo lectura evita las operaciones de edición. Detén el proceso con `Ctrl+C`.
 
 ## Configuración de Better Auth
 
-La actividad 2.3.1 prepara las opciones de servidor. La actividad 2.3.2 define el esquema Drizzle. Las migraciones, las rutas y la interfaz de acceso siguen pendientes. Los comandos actuales de base de datos no requieren las variables de autenticación.
+La actividad 2.3.1 prepara las opciones de servidor. La actividad 2.3.2 define el esquema Drizzle. La integración funcional de Better Auth, las rutas y la interfaz de acceso siguen pendientes. Los comandos actuales de base de datos no requieren las variables de autenticación.
 
 Configura manualmente estas variables en `.env.local` sin sobrescribir `DATABASE_URL`. En producción usa secretos independientes del entorno de desarrollo.
 

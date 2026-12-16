@@ -81,6 +81,26 @@ Los dos archivos eran temporales. Para repetir el contraste, preparar una entrad
 - El CLI no exige UNIQUE sobre proveedor y cuenta. Se mantiene fuera del modelo hasta probarlo con persistencia. Los CHECK de correo y nombre requieren pruebas de altas, edición y normalización, incluidas diferencias de idioma y espacios. Probar además valores predeterminados, actualización de fechas, cascadas, restricciones, revocación, concurrencia y limpieza del limitador. La auditoría de solo inserción y la protección del último administrador requieren servicios y privilegios.
 - No se generaron migraciones. Siguen abiertas las pruebas funcionales y la deuda de esbuild de 2.3.1.
 
+### Primera migración de administración · Actividad 2.3.3.A
+
+Tras aprobar los modelos y su compatibilidad estática en 2.3.2, se ejecutó `npm run db:generate -- --name=initial_administration` con Drizzle Kit 0.31.11, Drizzle ORM 0.45.4 y la configuración existente. Se generaron [0000_initial_administration.sql](../drizzle/0000_initial_administration.sql), el [snapshot inicial](../drizzle/meta/0000_snapshot.json) y el [historial local](../drizzle/meta/_journal.json). Los tres archivos deben versionarse juntos. En la intervención A solo se generaron archivos.
+
+- **Generación (A).** PostgreSQL 18.3 en desarrollo, esquema public vacío y sin historial de migraciones. Las 78 columnas coinciden con el diccionario (53 obligatorias y 25 opcionales). El SQL crea 10 tablas con 10 PK, dos de ellas compuestas, 4 restricciones UNIQUE y 2 CHECK. Después añade 13 FK y 7 índices explícitos. No hay operaciones de datos, privilegios, extensiones ni triggers.
+- **Contraste estático.** La sección de tablas del snapshot coincide con la representación de los diez modelos de Drizzle Kit. El historial local de formato 7 tiene una única entrada de índice 0. `drizzle-kit check` finalizó correctamente. Los 21 valores DEFAULT de PostgreSQL no incluyen los mecanismos de actualización de Drizzle. En particular, `accounts.updated_at` y `sessions.updated_at` son obligatorios sin DEFAULT SQL.
+- **Revisión (B).** El responsable del proyecto revisó y aprobó la generación, el SQL y los metadatos antes de la ejecución.
+- **Ejecución (C).** El responsable ejecutó manualmente `npm run db:migrate` en desarrollo. Verificó el resultado en PostgreSQL y comprobó las diez tablas vacías mediante `npm run db:studio` en [Drizzle Studio](https://local.drizzle.studio). Los resultados fueron aprobados.
+- **Entorno.** El responsable confirmó que los dos validadores de Better Auth pasan tras guardar los cambios pendientes de `.env.local`. El incidente anterior queda resuelto sin modificar la configuración. Se mantiene el seguimiento de esbuild de 2.3.1.
+
+### Cierre de la actividad 2.3.3
+
+La comprobación independiente de solo lectura en PostgreSQL 18.3 confirmó `green_time_dev`, usuario y propietario `green_time_app`, `search_path` igual a `"$user", public`, esquema actual `public` y privilegio CREATE. Se verificaron [10 tablas, 78 columnas, 21 índices y cero filas empresariales](MODELO_DATOS.md). No se volvió a ejecutar la migración.
+
+El único registro de `drizzle.__drizzle_migrations` tiene ID 1. Su hash coincide con el SHA-256 del SQL local, `9fc86d41b61320966790138b31b89f38cb64499c0f73827e7af09fc6288240f4`. El valor `created_at` es `1797461058709`, igual a `when` de la entrada local de índice 0 con etiqueta `0000_initial_administration`.
+
+Para las siguientes migraciones se conserva la separación entre generación, revisión y aprobación, ejecución autorizada y comprobación de catálogo e historial según el [procedimiento del proyecto](../README.md). Conservar juntos el SQL aprobado y sus metadatos sin reescribir los archivos ya aplicados.
+
+Quedan pendientes la integración funcional de Better Auth con PostgreSQL, las actualizaciones de `updated_at` por Drizzle, las pruebas de correo normalizado y nombre coherente, la posible unicidad de `accounts(provider_id, account_id)`, el aprovisionamiento transaccional, la persistencia y concurrencia del limitador, la inmutabilidad de auditoría y el RBAC con protección del último administrador. Se conserva la deuda de esbuild.
+
 ## Propuestas
 
 La gestión centralizada mediante `AppError` y `handleApiError` se describe en las [convenciones](CONVENCIONES.md). Su contrato definitivo sigue abierto.

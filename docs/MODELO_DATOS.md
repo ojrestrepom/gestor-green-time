@@ -1,13 +1,35 @@
 # Modelo de datos de Gestor Green Time
 
-## Administración y seguridad · Actividad 2.3.2
+## Administración y seguridad · Cierre de la actividad 2.3.3
 
-**Diseño lógico aprobado.** Este documento evolutivo cubre únicamente administración y seguridad. Las diez tablas están definidas en Drizzle y contrastadas estáticamente. No se generó ni aplicó ninguna migración. No se crearon tablas en PostgreSQL. La persistencia y la integración transaccional siguen pendientes. Véanse las [decisiones](DECISIONES.md) y las [reglas de negocio](REGLAS_NEGOCIO.md).
+**Diseño lógico aprobado.** Este documento evolutivo cubre únicamente administración y seguridad. Los diez modelos Drizzle tienen estructuras físicas en el esquema `public` de `green_time_dev` tras aplicar la [primera migración SQL](../drizzle/0000_initial_administration.sql). Véanse las [decisiones](DECISIONES.md) y las [reglas de negocio](REGLAS_NEGOCIO.md).
+
+## Verificación física en desarrollo
+
+PostgreSQL 18.3 confirmó que `green_time_app` es propietario de las diez tablas. Los recuentos al cierre excluyen el historial interno de Drizzle.
+
+| Tabla | Columnas | Índices físicos | Filas |
+| --- | ---: | ---: | ---: |
+| accounts | 13 | 2 | 0 |
+| audit_logs | 8 | 3 | 0 |
+| permissions | 4 | 1 | 0 |
+| rate_limits | 4 | 2 | 0 |
+| role_permissions | 4 | 2 | 0 |
+| roles | 10 | 2 | 0 |
+| sessions | 8 | 3 | 0 |
+| user_roles | 4 | 2 | 0 |
+| users | 17 | 2 | 0 |
+| verifications | 6 | 2 | 0 |
+| **Total** | **78** | **21** | **0** |
+
+El catálogo confirma 10 claves primarias (2 compuestas), 13 claves foráneas, 4 restricciones UNIQUE, 53 NOT NULL y los CHECK `users_email_normalized` y `users_name_derived`. Las claves primarias y UNIQUE aportan 14 índices y hay 7 índices explícitos.
+
+La verificación confirmó la estructura sin probar escrituras. Siguen pendientes las reglas de autorización, la protección del último administrador, la auditoría de solo inserción y las [pruebas funcionales](DECISIONES.md).
 
 ## Lectura del modelo
 
 - Tablas en plural y columnas en snake_case. Las propiedades TypeScript se expresan en camelCase. Se usan UUID nativos para identidades, códigos técnicos estables para permisos y claves compuestas para asociaciones.
-- Los instantes son TIMESTAMPTZ. Drizzle Kit usará el esquema revisado para futuras migraciones versionadas. PostgreSQL impondrá claves, unicidad, obligatoriedad y restricciones de integridad. Las PK y restricciones UNIQUE ya aportan índices.
+- Los instantes son TIMESTAMPTZ. Drizzle Kit usará el esquema revisado para futuras migraciones versionadas. PostgreSQL impone claves, unicidad, obligatoriedad y restricciones de integridad. Las PK y restricciones UNIQUE ya aportan índices.
 - **Inicial** distingue valores predeterminados de PostgreSQL (PG), valores de Better Auth (BA) y valores gestionados por Drizzle (ORM). «Entrada» requiere un valor al insertar, sin predeterminado. NULL significa opcional sin otro valor inicial. Un valor inicial de PG no actualiza por sí solo la fecha de modificación.
 - Todas las FK tienen ON UPDATE RESTRICT. Las acciones de borrado se detallan por tabla. Los índices adicionales son B-tree. Los UUID de PK usan defaultRandom() de Drizzle, equivalente a gen_random_uuid() de PostgreSQL.
 - El generador auth@1.7.30 produjo cinco modelos con `usePlural`. El adaptador usa las claves TypeScript del esquema de Drizzle. Las otras cinco tablas son propias de Green Time.
