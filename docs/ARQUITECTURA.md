@@ -109,7 +109,7 @@ La suite requiere TEST migrado y vacío. Las pruebas de sincronización usan tra
 
 ## Sesiones en el servidor
 
-- `auth.config.ts` limita las vías nativas. Para iniciar sesión crea una instancia de uso transaccional con registro cerrado. El hook de emisión bloquea la fila del usuario una vez comprobada la contraseña. El inicio y el último acceso se confirman juntos.
+- `auth.config.ts` limita las vías nativas. Para iniciar sesión crea una instancia de uso transaccional con registro cerrado. Antes de la lectura nativa, el inicio bloquea al usuario y su credencial. El hook de emisión vuelve a comprobar el estado con el bloqueo ya adquirido. El inicio y el último acceso se confirman juntos.
 - `session.ts` valida la sesión firmada y lee su vigencia y el estado de credenciales actual en PostgreSQL. Solo entrega el estado y, cuando procede, identificadores de usuario y sesión. Ante errores de infraestructura se interrumpe la operación y se conserva el error para el tratamiento del servidor.
 - `session.service.ts` acepta una conexión o transacción para revocar por identificador. El cierre de sesión es independiente de la elegibilidad y devuelve las cabeceras de eliminación de cookies. La futura capa HTTP deberá trasladar las cabeceras de inicio y cierre al navegador.
 
@@ -149,6 +149,27 @@ La operación interna de aprovisionamiento es `provisionUser(tx, input, temporar
 4. Devolver únicamente `id`, `firstName`, `lastName`, `email`, `phone`, `jobTitle` e `isActive: false`. Son los datos de referencia y perfil para las siguientes operaciones. El servicio llamador deberá propagar los errores y confirmar todo el alta antes de entregar una credencial.
 
 `temporary-password.ts` genera la contraseña con 18 bytes criptográficos en base64url. La operación acepta la política general de 15 a 128 puntos de código y no altera la entrada. Solo el hash oficial usa NFKC. La cuenta queda con cambio obligatorio, correo sin verificar y fechas de último acceso y vencimiento nulas. Mientras permanezca inactiva no puede iniciar sesión.
+
+## Infraestructura privada de credenciales
+
+`src/server/auth/credentials.ts` exige una transacción Drizzle de node-postgres mediante tipos y comprobación en ejecución. Solo se importa desde servidor. El llamador aporta la identidad confiable y decide la autorización. No se importa la base global ni se confirma una transacción propia.
+
+- `matchesCredential(tx, userId, candidate)` devuelve un booleano mediante el verificador oficial. La clave actual puede ser más corta que el mínimo de establecimiento. El máximo defensivo es el del inicio nativo, 256 unidades UTF-16.
+- `changeCredential(tx, userId, current, next)` exige la clave vigente. `replaceCredential(tx, userId, next)` permite la sustitución privada sin conocerla. Ninguna devuelve datos. Ambas validan la candidata intacta con `passwordSchema` y rechazan la coincidencia con el hash actual, incluso por equivalencia NFKC.
+- Se bloquea el usuario y se comprueba que exista exactamente una cuenta del proveedor `credential` para él, con `accountId` igual al UUID del usuario. El formato del hash de Node.js en 1.7.30 exige 32 dígitos hexadecimales de sal, dos puntos y 128 dígitos de clave. La comprobación de formato evita confundir una credencial dañada con una contraseña diferente. Sin la clave anterior solo se puede comprobar la estructura y ejecutar el verificador con la candidata. El UPDATE limita por UUID de cuenta, usuario, proveedor e identidad de cuenta y exige un único ID devuelto.
+- Los fallos se propagan para revertir la operación exterior. No registrar parámetros SQL ni secretos. El módulo no modifica usuarios, vencimientos, roles, sesiones ni auditoría. Los servicios B y C deberán integrar sus controles, estado, revocación y evidencia en la misma transacción.
+
+### Concurrencia de autenticación
+
+Better Auth 1.7.30 busca el correo en minúsculas, lee la cuenta y verifica la clave antes de crear la sesión. Esperar hasta el hook de creación permitía verificar una clave antigua y esperar después al escritor. Ahora `lockLoginIdentity(tx, email)` toma FOR UPDATE sobre usuario y credencial antes de llamar a `signInEmail`. Se compara el UUID autenticado con el bloqueado. Si el correo no existía, se conserva el trabajo nativo para credenciales inválidas y nunca se confirma un inicio sin identidad bloqueada. La instancia pública sigue sin permitir el inicio directo.
+
+Con READ COMMITTED, los escritores y el inicio se coordinan por usuario hasta el fin de la transacción. El inicio ordinario usa la conexión raíz y devuelve encabezados tras el COMMIT junto con la actualización de `lastLoginAt`. Una llamada anidada de pruebas solo libera un punto de guardado. No publicar sus encabezados antes de confirmar la transacción exterior.
+
+Para operaciones administrativas tomar primero el bloqueo asesor compartido. Después bloquear usuarios involucrados en orden estable, sus credenciales y finalmente las sesiones necesarias. Omitir las filas ajenas a la operación. El inicio no toma el bloqueo administrativo. La revocación global empieza por el usuario y la individual solo elimina la sesión. Los futuros servicios deben revalidar con los bloqueos adquiridos y revocar todas las sesiones afectadas antes de confirmar. Por sí sola la sustitución privada conserva sesiones existentes.
+
+La garantía de concurrencia depende de que todos los participantes respeten este orden de bloqueo. Mientras estén bloqueadas las filas del usuario y de la credencial, evitar operaciones externas o innecesarias. Los servicios B y C deberán integrar la modificación de la credencial, la actualización del estado del usuario, la revocación y la auditoría en una misma transacción. Ante cada actualización de Better Auth, revisar la validación estructural del hash.
+
+En TEST, `credentials.test.ts` observa `pg_blocking_pids` con tres conexiones y tiempos acotados. Si el inicio confirma primero, el escritor que espera revoca su sesión. Si el escritor confirma primero, el inicio en espera lee la nueva credencial y rechaza la anterior. Otro usuario puede entrar en paralelo. Se verifican también dos cambios competidores, revocación tras ROLLBACK, visibilidad antes y después del COMMIT, y reversión conjunta ante fallo SQL. Las fixtures se eliminan por correo sintético y UUID en `finally` y se comprueban las diez tablas vacías.
 
 ## Servicio empresarial de alta
 

@@ -45,6 +45,10 @@ Configura manualmente estas variables en `.env.local` sin sobrescribir `DATABASE
 
 No uses el prefijo `NEXT_PUBLIC_` para estas variables. La plantilla `.env.example` deja el secreto vacío deliberadamente.
 
+## Credenciales privadas
+
+El inicio de sesión y la sustitución de credenciales se coordinan por usuario en PostgreSQL. Las [operaciones privadas](docs/ARQUITECTURA.md) requieren una transacción del servidor. Siguen pendientes los servicios autorizados de cambio personal y restablecimiento administrativo. No hay formularios ni endpoints para estas operaciones.
+
 ## Aprovisionamiento privado
 
 El servidor dispone de `provisionUser(tx, input, temporaryPassword, env)` y `generateTemporaryPassword()`. Solo la operación transaccional puede registrar una identidad inactiva mediante Better Auth. Mantén la contraseña en memoria, sin imprimirla ni incluirla en registros de auditoría. El resultado interno no confirma el COMMIT.
@@ -99,7 +103,7 @@ Desde PowerShell en la raíz del proyecto, ejecuta cada comando según el alcanc
 - `npm run verify` ejecuta pruebas unitarias, ESLint, comprobación de tipos y compilación, en ese orden.
 - `npm run verify:integration` comprueba la identidad de TEST y ejecuta su suite en serie. Requiere PostgreSQL y `.env.test.local`.
 
-Ambos se detienen en el primer fallo. Ninguno aplica migraciones. La suite usa reversiones en TEST salvo los escenarios de auditoría, aprovisionamiento y alta empresarial con COMMIT real. Estos eliminan exclusivamente sus propias filas en bloques `finally` y verifican la limpieza.
+Ambos se detienen en el primer fallo. Ninguno aplica migraciones. La suite usa reversiones en TEST salvo los escenarios de auditoría, aprovisionamiento, alta empresarial y credenciales con COMMIT real. Estos eliminan exclusivamente sus propias filas en bloques `finally` y verifican la limpieza.
 
 ## Pruebas con PostgreSQL
 

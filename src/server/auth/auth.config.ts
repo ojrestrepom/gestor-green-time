@@ -11,6 +11,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { eq } from "drizzle-orm";
 import { accounts, users } from "../db/schema";
+import { lockLoginIdentity } from "./credentials";
 import { credentialFields, credentialStatus, sessionLifetimeSeconds, type SessionDb } from "./session";
 import { getBetterAuthSecret, getBetterAuthUrl } from "../env";
 
@@ -138,8 +139,15 @@ export function createAuthInstances(db: SessionDb, env: NodeJS.Dict<string>) {
   const auth = betterAuth(createAuthConfig(db, "public", env));
   async function signIn(body: { email: string; password: string; rememberMe?: boolean }, headers?: Headers) {
     return db.transaction(async (tx) => {
+      const input = { ...body };
+      const lockedId = await lockLoginIdentity(tx, input.email);
       const login = betterAuth(createAuthConfig(tx, "login", env));
-      const result = await login.api.signInEmail({ body, headers, returnHeaders: true });
+      const result = await login.api.signInEmail({ body: input, headers, returnHeaders: true });
+      if (result.response.user.id !== lockedId) {
+        throw new APIError("UNAUTHORIZED", {
+          code: "INVALID_EMAIL_OR_PASSWORD", message: "Invalid email or password",
+        });
+      }
       const [updated] = await tx.update(users).set({ lastLoginAt: new Date() })
         .where(eq(users.id, result.response.user.id)).returning(credentialFields);
       if (!updated || credentialStatus(updated) === "DENIED") {
