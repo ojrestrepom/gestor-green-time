@@ -47,10 +47,23 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.4.2 | Validaciones reutilizables | Completada |
 | 2.4.3 | Contratos de comunicación | Completada |
 | 2.4.4 | Pruebas automatizadas | Completada |
-| 2.5 | Autenticación, autorización y aprovisionamiento inicial | Pendiente |
+| 2.5 | Autenticación, autorización y aprovisionamiento inicial | En curso |
+| 2.5.1 | Entorno de integración | En curso |
+| 2.5.1.A | Creación y verificación manual de TEST | Completada |
+| 2.5.1.B | Infraestructura de pruebas de integración | Completada |
+| 2.5.1.C | Verificación posterior a la migración | Pendiente |
+| 2.5.2 | Configuración funcional de Better Auth y límites Unicode | Pendiente |
+| 2.5.3 | Aprovisionamiento privado | Pendiente |
+| 2.5.4 | Sesiones y controles de acceso | Pendiente |
+| 2.5.5 | Roles y permisos | Pendiente |
+| 2.5.6 | Auditoría y recuperación ante fallos | Pendiente |
+| 2.5.7 | Primer administrador | Pendiente |
+| 2.5.8 | Exposición controlada de autenticación y validación integral | Pendiente |
 | 2.6 | Layout principal y rutas protegidas | Pendiente |
 | 2.7 | Gestión de usuarios y roles | Pendiente |
 | 2.8 | Validación integral | Pendiente |
+
+Los títulos de 2.5.1.C y 2.5.2 a 2.5.8 son propuestas de organización pendientes de confirmar.
 
 La primera migración se aprobó, aplicó y [verificó en desarrollo](MODELO_DATOS.md). El responsable del proyecto aprobó la actividad 2.4. En 2.5 se deberá conciliar el cómputo de la longitud de contraseñas Unicode entre Zod y Better Auth antes de habilitar la creación y modificación de contraseñas. En 2.5, antes de crear cuentas, disponer de los servicios y comprobar los controles de identidad, credenciales, roles, auditoría, recuperación de fallos y exclusión concurrente del primer administrador. Validar la recuperación extraordinaria antes de producción.
 

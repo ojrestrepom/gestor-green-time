@@ -47,5 +47,7 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 - Limita los cambios a la actividad solicitada. No alteres funciones ajenas, inventes reglas de negocio ni crees directorios vacíos o estructuras anticipadas.
 - Solicita aprobación antes de refactorizaciones generales o cambios arquitectónicos. Los commits y las publicaciones requieren autorización explícita.
 - Protege las credenciales y los datos sensibles. No ejecutes operaciones destructivas en bases de datos ni `drizzle-kit push`.
-- Ejecuta las verificaciones pertinentes al alcance e informa resultados, inconsistencias, riesgos, decisiones pendientes y limitaciones.
+- Codex ejecuta las comprobaciones técnicas automatizables pertinentes y automatiza progresivamente las repetitivas. Usa `npm run verify` para la validación general y `npm run verify:integration` para TEST.
+- Reserva al responsable las comprobaciones clave, la validación funcional y las operaciones que requieran autorización. Evita solicitar verificaciones manuales redundantes.
+- Entrega informes compactos centrados en resultados, cambios, riesgos y pendientes. Omite las salidas completas de pruebas satisfactorias.
 - Antes de implementar, consulta los [requerimientos](docs/REQUERIMIENTOS.md) y la [hoja de ruta](docs/ROADMAP.md). Los requerimientos propuestos o pendientes de validación no autorizan automáticamente su implementación.

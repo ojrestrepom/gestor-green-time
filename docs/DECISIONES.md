@@ -126,3 +126,17 @@ Se usa la API estándar Request/Response, sin endpoints. Se separa la lectura de
 
 - **Diseño de dominio.** Quedan por definir el modelo de datos y el método de valoración de inventario, dentro de los [principios de arquitectura](ARQUITECTURA.md).
 - **Dependencias de desarrollo.** Dar seguimiento al aviso moderado [GHSA-67mh-4wv8-2f99](https://github.com/advisories/GHSA-67mh-4wv8-2f99) de `esbuild` 0.18.20, dependencia transitiva de Drizzle Kit a través de `@esbuild-kit/esm-loader` y `@esbuild-kit/core-utils`. La auditoría de producción registrada como antecedente reportó cero vulnerabilidades. Evaluar la compatibilidad de la actualización y repetir la auditoría antes de cerrar el seguimiento. No ejecutar `npm audit fix --force` sin evaluación previa.
+
+### Infraestructura de integración · 2.5.1.B
+
+Se aprobó dividir 2.5 en ocho intervenciones, separar la base de pruebas, asignarle un usuario propio, separar las suites unitarias y de integración y posponer tanto el primer administrador como los endpoints de autenticación.
+
+En 2.5.1.A el responsable creó y verificó manualmente `green_time_test` con su propietario `green_time_test_app` sin privilegios administrativos especiales. Confirmó el bloqueo mutuo de conexiones con DEV y el estado inicial vacío, sin historial. La base preexistente `green_time` queda excluida.
+
+- Con NODE_ENV=test, @next/env prioriza process.env, luego .env.test.local, .env.test y .env. Omite .env.local. Para eliminar respaldos y precedencia heredada usamos node:util.parseEnv exclusivamente sobre .env.test.local sin modificar process.env.
+- Se acepta solo postgres o postgresql con contraseña explícita, localhost, puerto 5432, base y usuario de TEST. Se construye el cliente con campos explícitos y se rechazan parámetros de URL. La sesión fija search_path en public para el SQL sin calificar. Se comprueban la base, ambos usuarios, el esquema activo y la ruta efectiva configurada antes de entregar el cliente.
+- El migrador oficial de drizzle-orm/node-postgres usa ese cliente y el journal compartido. Compara las marcas temporales con el último registro en drizzle.__drizzle_migrations para omitir migraciones ya aplicadas en ejecuciones sucesivas. No detecta por sí solo modificaciones del SQL ya aplicado. Mantener inmutables los archivos versionados.
+
+**Cierre aprobado de 2.5.1.B.** El responsable corrigió los archivos locales y aplicó la migración inicial en TEST. Una segunda ejecución manual no duplicó el registro. DEV y TEST mantienen una migración con SHA-256 `9fc86d41b61320966790138b31b89f38cb64499c0f73827e7af09fc6288240f4` y `created_at` igual a `1797461058709`. Se confirmaron en TEST 10 tablas vacías, 78 columnas, 10 PK, 13 FK, 4 UNIQUE, 2 CHECK y 21 índices. La aprobación incluye 57 pruebas unitarias y una de integración satisfactorias, sin fallos ni omisiones.
+
+**Mejora pendiente.** Durante la configuración, `.env.local` llegó a apuntar a TEST. Proteger la identidad de destino de los comandos de desarrollo, especialmente `db:migrate`, antes de operar y en la misma sesión que ejecutará la operación. Las verificaciones consolidadas no sustituyen esta protección.

@@ -55,3 +55,30 @@ No uses el prefijo `NEXT_PUBLIC_` para estas variables. La plantilla `.env.examp
 - [Hoja de ruta](docs/ROADMAP.md)
 - [Modelo de datos](docs/MODELO_DATOS.md)
 - [Reglas de negocio y permisos](docs/REGLAS_NEGOCIO.md)
+
+## Verificación automatizada
+
+Desde PowerShell en la raíz del proyecto, ejecuta cada comando según el alcance.
+
+- `npm run verify` ejecuta pruebas unitarias, ESLint, comprobación de tipos y compilación, en ese orden.
+- `npm run verify:integration` comprueba la identidad de TEST y ejecuta su suite en serie. Requiere PostgreSQL y `.env.test.local`.
+
+Ambos se detienen en el primer fallo. Ninguno ejecuta migraciones ni limpia datos.
+
+## Pruebas con PostgreSQL
+
+Desde la raíz, usa Node.js 24 y crea localmente `.env.test.local` con estas variables independientes de desarrollo.
+
+- `DATABASE_URL` con formato `postgresql://green_time_test_app:CLAVE_CODIFICADA@localhost:5432/green_time_test`. Sustituye el marcador por la clave de TEST codificada para URL. No agregues parámetros ni fragmentos.
+- `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL` propios de TEST, reservados para la integración posterior. Los comandos de base de datos solo necesitan la primera variable.
+
+El archivo está excluido de Git. No copies credenciales de DEV. El lector usa valores literales del archivo, sin expansión, variables heredadas ni respaldo en otros archivos.
+
+| Comando | Alcance |
+| --- | --- |
+| `npm test` | Solo pruebas unitarias sintéticas, sin PostgreSQL |
+| `npm run db:test:check` | Comprueba la conexión e identidad de TEST |
+| `npm run test:integration` | Pruebas en serie contra TEST. La inicial solo lee la identidad y verifica el cierre |
+| `npm run db:test:migrate` | Aplica migraciones pendientes a TEST. Ejecutar por separado con autorización |
+
+No se requiere Next.js en ejecución. La falta de configuración o conexión causa un fallo explícito. Antes de migrar comprueba la identidad con el primer comando de base de datos. Cada operación vuelve a validar destino, usuarios, esquema y ruta en su propia sesión. No ejecutes migraciones simultáneas. Consulta la [arquitectura](docs/ARQUITECTURA.md).

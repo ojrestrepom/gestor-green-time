@@ -96,3 +96,13 @@ Quedan abiertos el diseño de tablas, atributos y estados, así como el método 
 Desarrollo local usa `green_time_dev`. La producción futura usará `green_time_prod`. Cada ambiente tendrá credenciales independientes y recibirá migraciones versionadas y revisadas. En producción se prevé separar los permisos operativos de los necesarios para migrar.
 
 Los documentos se conservarán en almacenamiento persistente y privado, fuera de `public/`, con acceso autorizado desde el servidor.
+
+## Aislamiento de las pruebas de integración
+
+DEV usa `green_time_dev` con `green_time_app` y conserva sus scripts y configuración de Drizzle Kit. TEST usa `green_time_test` con `green_time_test_app`. Ambos comparten los archivos versionados de `drizzle/` y mantienen historiales independientes.
+
+Los scripts de comprobación y migración de TEST y las pruebas de `tests/integration/*.test.ts` usan `withTestDatabase` de `scripts/lib/test-db.ts`. La operación recibe el mismo cliente verificado. El ayudante espera su finalización y cierra la sesión incluso ante errores. Cada módulo debe usar ese cliente para sus consultas. Las pruebas de `tests/unit/` solo ejercitan las funciones puras con datos sintéticos cuando prueban estas protecciones.
+
+Node.js y tsx ejecutan un archivo de integración por vez. Mantener las pruebas internas secuenciales hasta definir aislamiento. La suite no migra ni limpia datos automáticamente. Ver [comandos](../README.md).
+
+La verificación general (`npm run verify`) encadena los scripts de pruebas unitarias, lint, tipos y compilación. La verificación de integración (`npm run verify:integration`) encadena la comprobación de TEST y su suite. Cada prueba vuelve a validar su sesión. npm ejecuta los pasos en orden y se detiene ante un fallo. Las migraciones permanecen separadas de ambas verificaciones.
