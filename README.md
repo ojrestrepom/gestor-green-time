@@ -61,6 +61,12 @@ const actor = await requireAllPermissions([
 
 El actor corresponde solo a esa comprobación. Consulta la [arquitectura](docs/ARQUITECTURA.md) para requisitos individuales, alternativos y límites de delegación.
 
+## Auditoría de operaciones exitosas
+
+`recordAudit(tx, input)` registra evidencia en la misma transacción Drizzle que la operación empresarial. El servicio que realiza el cambio debe obtener el actor desde una identidad validada del servidor, seleccionar solo los valores relevantes y propagar cualquier fallo. No se auditan lecturas, intentos fallidos ni errores técnicos. Consulta los [contratos y el ejemplo de uso](docs/ARQUITECTURA.md).
+
+La infraestructura permite solo inserciones. Antes de producción falta separar las cuentas de propiedad, migración y ejecución, y restringir los privilegios sobre `audit_logs`.
+
 ## Documentación técnica
 
 - [Instrucciones para agentes](AGENTS.md)
@@ -87,7 +93,7 @@ Desde PowerShell en la raíz del proyecto, ejecuta cada comando según el alcanc
 - `npm run verify` ejecuta pruebas unitarias, ESLint, comprobación de tipos y compilación, en ese orden.
 - `npm run verify:integration` comprueba la identidad de TEST y ejecuta su suite en serie. Requiere PostgreSQL y `.env.test.local`.
 
-Ambos se detienen en el primer fallo. Ninguno aplica migraciones. La suite revierte únicamente sus propias escrituras en TEST.
+Ambos se detienen en el primer fallo. Ninguno aplica migraciones. La suite usa reversiones en TEST salvo la prueba de auditoría con COMMIT real, que elimina exclusivamente sus propias filas en un bloque `finally` y verifica la limpieza.
 
 ## Pruebas con PostgreSQL
 
@@ -102,7 +108,7 @@ El archivo está excluido de Git. No copies credenciales de DEV. El lector usa v
 | --- | --- |
 | `npm test` | Solo pruebas unitarias sintéticas, sin PostgreSQL |
 | `npm run db:test:check` | Comprueba la conexión e identidad de TEST |
-| `npm run test:integration` | Pruebas en serie sobre TEST ya migrado. Cubren autenticación, vigencia, restricciones, revocación, sincronización y autorización RBAC con datos sintéticos en transacciones que se revierten |
+| `npm run test:integration` | Pruebas en serie sobre TEST ya migrado. Cubren autenticación, vigencia, restricciones, revocación, sincronización, autorización RBAC y auditoría transaccional con datos sintéticos |
 | `npm run db:test:migrate` | Aplica migraciones pendientes a TEST. Ejecutar por separado con autorización |
 
 No se requiere Next.js en ejecución. La falta de configuración o conexión causa un fallo explícito. Antes de migrar comprueba la identidad con el primer comando de base de datos. Cada operación vuelve a validar destino, usuarios, esquema y ruta en su propia sesión. No ejecutes migraciones simultáneas. Consulta la [arquitectura](docs/ARQUITECTURA.md).

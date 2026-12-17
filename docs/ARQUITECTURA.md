@@ -139,6 +139,46 @@ Cada función devuelve un `AuthorizedActor` con `userId`, `sessionId` y `permiss
 
 `assertDelegablePermissions(actor.permissions, solicitados)` valida un subconjunto. `hasEssentialAdminPermissions(actor.permissions)` comprueba las diez capacidades. Ambas funciones son puras. Las [decisiones](DECISIONES.md) detallan las comprobaciones transaccionales aún pendientes.
 
+## Auditoría transaccional
+
+El catálogo de `src/constants/audit.constants.ts` distingue acciones ejecutadas de permisos para operar. `src/validators/audit.validation.ts` permite seleccionar atributos de instantáneas confiables con `selectAuditValues(action, before, after)`. Devuelve el par anterior y nuevo, o `null` si una edición o asignación no cambia. El selector descarta campos ajenos. El servicio `src/server/services/audit.service.ts` vuelve a validar estrictamente el registro, incluso si el llamador omite el selector. Rechaza atributos adicionales o combinaciones inválidas con un error interno sin valores de entrada.
+
+### Contratos iniciales
+
+Los identificadores de actor y entidad son UUID. Solo `system.admin-created` exige actor nulo. Todas las acciones de `roles` corresponden a `role`. Las demás corresponden a `user`. Los campos de texto opcionales se seleccionan únicamente cuando son relevantes.
+
+| Acción | Valores anteriores | Valores nuevos |
+| --- | --- | --- |
+| `system.admin-created`, `users.created` | `null` | `firstName`, `lastName`, `isActive`. Opcionales `email`, `phone`, `jobTitle` |
+| `users.updated` | Campos modificados de nombre, apellido, correo, teléfono o cargo | Los mismos campos con sus valores resultantes |
+| `users.activated`, `roles.activated` | `isActive: false` | `isActive: true` |
+| `users.deactivated`, `roles.deactivated` | `isActive: true` | `isActive: false` |
+| `users.roles-changed` | `roleIds` anteriores | `roleIds` resultantes, UUID en minúsculas |
+| `users.password-reset`, `users.password-changed` | Estado anterior o `null` si no corresponde | `mustChangePassword` y `temporaryPasswordExpiresAt` como fecha ISO UTC o `null` |
+| `users.sessions-revoked` | `null` | `revokedCount`, entero no negativo |
+| `roles.created` | `null` | `code`, `name`, `isActive` y opcionalmente `description` |
+| `roles.updated` | Campos modificados entre `code`, `name` y `description` | Los mismos campos con sus valores resultantes |
+| `roles.permissions-changed` | `permissionCodes` anteriores | `permissionCodes` resultantes, solo códigos reconocidos en ambos conjuntos |
+
+Las listas se ordenan y deduplican. Para retirar todas las asignaciones se envía una lista vacía. En una edición se exigen las mismas claves seleccionadas a ambos lados. Omitir una clave no significa borrarla. `phone`, `jobTitle` y `description` admiten `null` y texto vacío. Las diferencias se calculan después de validar y normalizar los valores. No se almacenan campos iguales. Un cambio exitoso de contraseña puede conservar exactamente los mismos metadatos.
+
+### Uso por un futuro servicio
+
+Ejemplo dentro de la transacción que acaba de modificar el cargo. El actor procede de `requirePermission(PERMISSIONS.USERS_UPDATE)` y ambos valores proceden de la operación del servidor.
+
+```ts
+const action = AUDIT_ACTIONS.USERS_UPDATED;
+const values = selectAuditValues(action, { jobTitle: before.jobTitle }, { jobTitle: updated.jobTitle });
+if (values) {
+  await recordAudit(tx, {
+    actorId: actor.userId, action, entityType: AUDIT_ENTITY_TYPES.USER,
+    entityId: updated.id, ...values,
+  });
+}
+```
+
+El resultado `recorded: false` identifica una edición o asignación sin diferencias. Con `recorded: true` se devuelven el UUID y el instante de inserción generado por PostgreSQL. El resultado aún depende de que el llamador confirme la transacción. No entregar éxito al cliente antes del COMMIT.
+
 ## Aislamiento de las pruebas de integración
 
 DEV usa `green_time_dev` con `green_time_app` y conserva sus scripts y configuración de Drizzle Kit. TEST usa `green_time_test` con `green_time_test_app`. Ambos comparten los archivos versionados de `drizzle/` y mantienen historiales independientes.
@@ -146,5 +186,7 @@ DEV usa `green_time_dev` con `green_time_app` y conserva sus scripts y configura
 Los scripts de comprobación y migración de TEST y las pruebas de `tests/integration/*.test.ts` usan `withTestDatabase` de `scripts/lib/test-db.ts`. La operación recibe el mismo cliente verificado. El ayudante espera su finalización y cierra la sesión incluso ante errores. Cada módulo debe usar ese cliente para sus consultas. Las pruebas de `tests/unit/` solo ejercitan las funciones puras con datos sintéticos cuando prueban estas protecciones.
 
 Node.js y tsx ejecutan un archivo de integración por vez. Mantener las pruebas internas secuenciales hasta definir aislamiento. La suite requiere TEST migrado. `auth.test.ts` importa la fábrica sin inicializar DEV y usa la configuración exclusiva de TEST. Abre una transacción en el cliente verificado. Las operaciones del adaptador usan transacciones anidadas mediante puntos de guardado. Un fallo deliberado al finalizar, o cualquier excepción anterior, revierte exclusivamente la fixture, incluidas las filas auxiliares. Se contrastan los conteos antes y después. Solo la fixture activa una identidad con clave definitiva. Ver [comandos](../README.md).
+
+La suite de integración activa la condición de Node.js `react-server` para importar el servicio protegido por `server-only`. En `audit.test.ts` dos clientes TEST verificados comprueban la visibilidad antes y después de un COMMIT real. La limpieza de la prueba elimina primero sus evidencias identificadas por UUID, actor y entidad y después su usuario por UUID y correo sintético. Se comprueba la ausencia de ambas clases de registros. Esta excepción solo existe en TEST.
 
 La verificación general (`npm run verify`) encadena los scripts de pruebas unitarias, lint, tipos y compilación. La verificación de integración (`npm run verify:integration`) encadena la comprobación de TEST y su suite. Cada prueba vuelve a validar su sesión. npm ejecuta los pasos en orden y se detiene ante un fallo. Las migraciones permanecen separadas de ambas verificaciones.

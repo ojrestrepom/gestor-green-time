@@ -24,7 +24,7 @@ PostgreSQL 18.3 confirmó que `green_time_app` es propietario de las diez tablas
 
 El catálogo confirma 10 claves primarias (2 compuestas), 13 claves foráneas, 4 restricciones UNIQUE, 53 NOT NULL y los CHECK `users_email_normalized` y `users_name_derived`. Las claves primarias y UNIQUE aportan 14 índices y hay 7 índices explícitos.
 
-La verificación confirmó la estructura sin probar escrituras. Siguen pendientes las reglas de autorización, la protección del último administrador, la auditoría de solo inserción y las [pruebas funcionales](DECISIONES.md).
+La verificación inicial confirmó la estructura sin probar escrituras. Posteriormente se verificaron en TEST la infraestructura RBAC y la inserción transaccional de auditoría. Siguen pendientes la protección del último administrador y los privilegios de auditoría en PostgreSQL. Ver las [decisiones técnicas](DECISIONES.md).
 
 ## Lectura del modelo
 

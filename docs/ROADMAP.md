@@ -55,7 +55,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.5.2 | Gestión de sesiones | Completada |
 | 2.5.3 | Catálogo de permisos y rol administrador | Completada |
 | 2.5.4 | Autorización RBAC | Completada y aprobada |
-| 2.5.5 | Auditoría | Pendiente |
+| 2.5.5 | Auditoría | Completada y aprobada |
 | 2.5.6 | Creación controlada de usuarios | Pendiente |
 | 2.5.7 | Gestión de contraseñas | Pendiente |
 | 2.5.8 | Primer administrador e integración | Pendiente |
@@ -69,7 +69,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 - **2.5.2** aplica vigencia, revocación, validación de usuarios activos y restricciones de acceso según el estado de las credenciales.
 - **2.5.3** define los permisos en código y sincroniza el catálogo y el rol administrador del sistema. La inicialización de DEV fue autorizada, ejecutada y verificada.
 - **2.5.4** aporta resolución de permisos efectivos y comprobaciones RBAC por solicitud. La protección de cada servicio futuro y los controles transaccionales de delegación y último administrador quedan pendientes.
-- **2.5.5** incorporará infraestructura y servicios de auditoría.
+- **2.5.5** aporta contratos y registro transaccional de auditoría. Quedan pendientes la integración en operaciones empresariales y la separación de privilegios antes de producción.
 - **2.5.6** coordinará el alta empresarial, la asignación de roles y la activación con consistencia transaccional.
 - **2.5.7** reutilizará la política Unicode de 2.5.1.C para claves temporales, vencimiento, cambio obligatorio y restablecimiento, con revocación de sesiones.
 - **2.5.8** creará de forma segura el primer administrador, habilitará los endpoints de forma controlada y validará integralmente la autenticación y la autorización.

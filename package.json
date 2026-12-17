@@ -10,7 +10,7 @@
     "test": "node --import tsx --test \"tests/unit/*.test.ts\"",
     "verify": "npm test && npm run lint && npm run typecheck && npm run build",
     "verify:integration": "npm run db:test:check && npm run test:integration",
-    "test:integration": "node --import tsx --test --test-concurrency=1 \"tests/integration/*.test.ts\"",
+    "test:integration": "node --conditions=react-server --import tsx --test --test-concurrency=1 \"tests/integration/*.test.ts\"",
     "db:sync-permissions": "tsx scripts/sync-permissions.ts",
     "db:test:check": "tsx scripts/check-test-db.ts",
     "db:test:migrate": "tsx scripts/migrate-test-db.ts",
