@@ -56,6 +56,14 @@ No uses el prefijo `NEXT_PUBLIC_` para estas variables. La plantilla `.env.examp
 - [Modelo de datos](docs/MODELO_DATOS.md)
 - [Reglas de negocio y permisos](docs/REGLAS_NEGOCIO.md)
 
+## Sincronización de permisos en DEV
+
+`npm run db:sync-permissions` escribe en la base local ya migrada. La primera ejecución autorizada en DEV creó los 13 permisos, el rol `SYSTEM_ADMIN` y sus 13 asignaciones. La verificación de solo lectura confirmó el resultado. El comando se ejecuta por separado de las verificaciones y no aplica migraciones.
+
+Lee exclusivamente `DATABASE_URL` de `.env.local`. Exige PostgreSQL en `localhost:5432`, base `green_time_dev`, usuario `green_time_app`, contraseña explícita y URL sin parámetros ni fragmentos. Comprueba la identidad de la sesión y fija y verifica `search_path=public` antes de sincronizar en el mismo cliente.
+
+El resumen distingue permisos nuevos, actualizados, intactos y obsoletos, el estado de `SYSTEM_ADMIN` y sus asignaciones nuevas y conservadas. Una colisión del código reservado con un rol configurable cancela toda la operación. Investigar la colisión antes de reintentar. No se crean usuarios ni se asignan roles a personas.
+
 ## Verificación automatizada
 
 Desde PowerShell en la raíz del proyecto, ejecuta cada comando según el alcance.

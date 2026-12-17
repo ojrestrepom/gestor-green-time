@@ -25,13 +25,13 @@ Este registro evolutivo desarrolla RF-ADM-001 a RF-ADM-006 de [Requerimientos](R
 | ID | Nombre | Condición | Regla | Ante incumplimiento | Definición | Implementación |
 | --- | --- | --- | --- | --- | --- | --- |
 | RN-ADM-012 | Asignación múltiple | Al gestionar roles de un usuario | Permitir varios roles configurables sin duplicar la misma asignación. | Evitar duplicados y conservar las demás asignaciones. | Aprobada | Pendiente |
-| RN-ADM-013 | Permisos efectivos | Al determinar autoridad | Unir solo permisos reconocidos por el código de los roles activos asignados. No admitir denegaciones individuales, permisos negativos ni excepciones personales en esta etapa. | Excluir todo aporte inválido. | Aprobada | Pendiente |
+| RN-ADM-013 | Permisos efectivos | Al determinar autoridad | Unir solo permisos reconocidos por el código de los roles activos asignados. No admitir denegaciones individuales, permisos negativos ni excepciones personales en esta etapa. | Excluir todo aporte inválido. | Aprobada | Parcial. Reconocimiento de códigos disponible. Resolución RBAC pendiente de 2.5.4. |
 | RN-ADM-014 | Denegación por defecto | En cada operación protegida | Comprobar en servidor la sesión, actividad, estado de contraseña y autorización exigida en la solicitud actual. | Denegar si falta alguna condición, salvo el flujo restringido de cambio o salida. | Aprobada | Parcial. Estado de acceso disponible. Falta autorización RBAC. |
-| RN-ADM-015 | Catálogo controlado | Al definir o sincronizar permisos | Definir códigos exclusivamente en código y sincronizar PostgreSQL de forma idempotente. | Rechazar altas manuales y no conceder permisos desconocidos aunque figuren en la base. | Aprobada | Pendiente |
+| RN-ADM-015 | Catálogo controlado | Al definir o sincronizar permisos | Definir códigos exclusivamente en código y sincronizar PostgreSQL de forma idempotente. | Rechazar altas manuales y no conceder permisos desconocidos aunque figuren en la base. | Aprobada | Implementada para el catálogo y su sincronización. DEV inicializado y verificado. Pendiente excluir los códigos desconocidos al resolver permisos efectivos en 2.5.4. |
 | RN-ADM-016 | Vigencia | Tras cambios de rol, asignación o permiso | Aplicar los cambios desde la solicitud siguiente sin exigir un nuevo inicio de sesión. | Descartar autorizaciones anteriores. | Aprobada | Pendiente |
-| RN-ADM-017 | Roles esenciales | Al modificar identidad, actividad o permisos de un rol del sistema | Conservar las capacidades esenciales de administración y la protección del rol. | Rechazar cambios que las comprometan. | Aprobada | Pendiente |
-| RN-ADM-018 | Autoridad delegable | Al asignar roles o modificar sus permisos, incluso indirectamente | Comprobar el efecto completo sobre el actor y los destinatarios. Prohibir el escalamiento propio y toda concesión que exceda la autoridad del actor. | Rechazar el conjunto de cambios. | Aprobada | Pendiente |
-| RN-ADM-019 | Último administrador | Al cambiar estado de usuarios o roles, asignaciones o permisos después del alta inicial | Evaluar el estado resultante bajo control de concurrencia. Conservar al menos un usuario activo con capacidad administrativa efectiva según sus permisos vigentes. El nombre o código de un rol no basta. | Impedir que dos cambios simultáneos eliminen en conjunto la última capacidad administrativa. Revertir el cambio incompatible. | Aprobada | Pendiente |
+| RN-ADM-017 | Roles esenciales | Al modificar identidad, actividad o permisos de un rol del sistema | Conservar las capacidades esenciales de administración y la protección del rol. | Rechazar cambios que las comprometan. | Aprobada | Parcial. Sincronización del rol reservado disponible. Protección empresarial pendiente. |
+| RN-ADM-018 | Autoridad delegable | Al asignar roles o modificar sus permisos, incluso indirectamente | Comprobar el efecto completo sobre el actor y los destinatarios. Prohibir el escalamiento propio y toda concesión que exceda la autoridad del actor. | Rechazar el conjunto de cambios. | Aprobada | Pendiente. La sincronización no valida la autoridad delegable. |
+| RN-ADM-019 | Último administrador | Al cambiar estado de usuarios o roles, asignaciones o permisos después del alta inicial | Evaluar el estado resultante bajo control de concurrencia. Conservar al menos un usuario activo con capacidad administrativa efectiva según sus permisos vigentes. El nombre o código de un rol no basta. | Impedir que dos cambios simultáneos eliminen en conjunto la última capacidad administrativa. Revertir el cambio incompatible. | Aprobada | Parcial. Diez capacidades definidas. Comprobación efectiva y concurrente pendiente. |
 
 ### Contraseñas y sesiones
 
@@ -72,7 +72,7 @@ Este registro evolutivo desarrolla RF-ADM-001 a RF-ADM-006 de [Requerimientos](R
 
 ## Catálogo inicial de permisos
 
-El módulo de todos los códigos es Administración y seguridad. La agrupación indica el recurso administrado. El catálogo define operaciones disponibles, sin asignarlas automáticamente a ningún rol.
+El módulo funcional es Administración y seguridad. Los módulos técnicos son `users`, `roles` y `permissions`. La sincronización concede los permisos reconocidos únicamente a `SYSTEM_ADMIN` de forma automática. Conserva las relaciones existentes de los roles configurables.
 
 | Código | Recurso | Propósito |
 | --- | --- | --- |

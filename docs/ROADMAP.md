@@ -53,7 +53,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.5.1.B | Infraestructura de pruebas de integración | Completada |
 | 2.5.1.C | Integración funcional de Better Auth | Completada |
 | 2.5.2 | Gestión de sesiones | Completada |
-| 2.5.3 | Catálogo de permisos y rol administrador | Pendiente |
+| 2.5.3 | Catálogo de permisos y rol administrador | Completada |
 | 2.5.4 | Autorización RBAC | Pendiente |
 | 2.5.5 | Auditoría | Pendiente |
 | 2.5.6 | Creación controlada de usuarios | Pendiente |
@@ -67,7 +67,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 
 - **2.5.1.C** cubre identidades sintéticas, almacenamiento de credenciales, autenticación nativa, persistencia y recuperación de sesiones y la [política Unicode](DECISIONES.md).
 - **2.5.2** aplica vigencia, revocación, validación de usuarios activos y restricciones de acceso según el estado de las credenciales.
-- **2.5.3** definirá permisos en código, su sincronización con PostgreSQL y el rol administrador del sistema.
+- **2.5.3** define los permisos en código y sincroniza el catálogo y el rol administrador del sistema. La inicialización de DEV fue autorizada, ejecutada y verificada.
 - **2.5.4** resolverá permisos efectivos y bloqueará operaciones no autorizadas mediante RBAC.
 - **2.5.5** incorporará infraestructura y servicios de auditoría.
 - **2.5.6** coordinará el alta empresarial, la asignación de roles y la activación con consistencia transaccional.

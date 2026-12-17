@@ -7,7 +7,7 @@ Gestor Green Time adopta un monolito modular. La aplicación se despliega como u
 | Directorio | Responsabilidad |
 | --- | --- |
 | `src/app/` | Páginas y layouts de App Router. También alojará los Route Handlers cuando se necesiten. |
-| `src/constants/` | Códigos, estados HTTP y mensajes controlados de servidor |
+| `src/constants/` | Catálogo de permisos, códigos, estados HTTP y mensajes controlados de servidor |
 | `src/types/` | Contratos TypeScript compartidos entre cliente y servidor |
 | `src/validators/` | Esquemas Zod independientes de la base de datos |
 | `src/server/errors/` | AppError y traducción segura de errores de Zod y pg |
@@ -96,6 +96,16 @@ Quedan abiertos el diseño de tablas, atributos y estados, así como el método 
 Desarrollo local usa `green_time_dev`. La producción futura usará `green_time_prod`. Cada ambiente tendrá credenciales independientes y recibirá migraciones versionadas y revisadas. En producción se prevé separar los permisos operativos de los necesarios para migrar.
 
 Los documentos se conservarán en almacenamiento persistente y privado, fuera de `public/`, con acceso autorizado desde el servidor.
+
+## Catálogo de permisos y sincronización
+
+`src/constants/permissions.ts` define los códigos y metadatos. De la misma definición se derivan `permissionCatalog`, las referencias como `PERMISSIONS.USERS_CREATE`, el tipo `PermissionCode` y el predicado `isPermissionCode`. El conjunto esencial reutiliza las referencias. Reconocer un código no concede acceso.
+
+`src/server/services/permission.service.ts` recibe Drizzle o una transacción. Bloquea la sincronización, compara metadatos por código, mantiene el rol protegido y añade las relaciones faltantes. Si se invoca dentro de otra transacción, la confirmación y la liberación del bloqueo corresponden a la transacción exterior.
+
+`scripts/lib/local-db.ts` comparte el control de destino e identidad entre los dos entornos locales. `scripts/lib/test-db.ts` conserva la entrada limitada a TEST. `scripts/sync-permissions.ts` fija DEV y no acepta un destino seleccionable. El resto de comandos DEV mantiene su comportamiento. La inicialización verificada en DEV dejó 13 permisos y 13 vínculos con el único rol, `SYSTEM_ADMIN`. La creación del primer usuario administrador corresponde a 2.5.8.
+
+La suite requiere TEST migrado y vacío. Las pruebas de sincronización usan transacciones reversibles, incluso al observar el bloqueo entre dos conexiones independientes. Ver las [decisiones de concurrencia y conservación](DECISIONES.md).
 
 ## Sesiones en el servidor
 
