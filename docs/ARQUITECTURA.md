@@ -117,7 +117,7 @@ La suite requiere TEST migrado y vacío. Las pruebas de sincronización usan tra
 | --- | --- |
 | `UNAUTHENTICATED` | Falta una sesión válida o se alcanzó su caducidad. Solicitar autenticación. |
 | `DENIED` | Sesión existente sin usuario activo o con temporal no vigente. Permitir salir. |
-| `PASSWORD_CHANGE_REQUIRED` | Restringir al futuro cambio obligatorio y a la salida. |
+| `PASSWORD_CHANGE_REQUIRED` | Restringir al cambio obligatorio y a la salida. |
 | `AUTHENTICATED` | Continuar a la comprobación de permisos. No concede permisos por sí mismo. |
 
 El [registro de decisiones](DECISIONES.md) detalla la vigencia, la exclusión concurrente y sus límites.
@@ -133,7 +133,7 @@ El [registro de decisiones](DECISIONES.md) detalla la vigencia, la exclusión co
 | `await requireAllPermissions([PERMISSIONS.USERS_CREATE, PERMISSIONS.USERS_ASSIGN_ROLES])` | Todos los permisos |
 | `await requireAnyPermission([PERMISSIONS.ROLES_READ, PERMISSIONS.USERS_READ])` | Al menos un permiso |
 
-Cada función devuelve un `AuthorizedActor` con `userId`, `sessionId` y `permissions` de solo lectura. Para una operación empresarial con permisos exigidos, seleccionar una comprobación que cubra el requisito completo. El cierre de sesión y el futuro cambio obligatorio se gestionan por separado.
+Cada función devuelve un `AuthorizedActor` con `userId`, `sessionId` y `permissions` de solo lectura. Para una operación empresarial con permisos exigidos, seleccionar una comprobación que cubra el requisito completo. El cierre de sesión y el cambio obligatorio se gestionan por separado.
 
 `getEffectivePermissions(db, userId)` acepta Drizzle o una transacción. Una consulta une usuarios, asignaciones, roles activos, concesiones y permisos. Resuelve capacidades asociadas incluso si la identidad carece de acceso normal. Solo las funciones anteriores comprueban la sesión del actor. No conservar el resultado entre solicitudes.
 
@@ -157,7 +157,7 @@ La operación interna de aprovisionamiento es `provisionUser(tx, input, temporar
 - `matchesCredential(tx, userId, candidate)` devuelve un booleano mediante el verificador oficial. La clave actual puede ser más corta que el mínimo de establecimiento. El máximo defensivo es el del inicio nativo, 256 unidades UTF-16.
 - `changeCredential(tx, userId, current, next)` exige la clave vigente. `replaceCredential(tx, userId, next)` permite la sustitución privada sin conocerla. Ninguna devuelve datos. Ambas validan la candidata intacta con `passwordSchema` y rechazan la coincidencia con el hash actual, incluso por equivalencia NFKC.
 - Se bloquea el usuario y se comprueba que exista exactamente una cuenta del proveedor `credential` para él, con `accountId` igual al UUID del usuario. El formato del hash de Node.js en 1.7.30 exige 32 dígitos hexadecimales de sal, dos puntos y 128 dígitos de clave. La comprobación de formato evita confundir una credencial dañada con una contraseña diferente. Sin la clave anterior solo se puede comprobar la estructura y ejecutar el verificador con la candidata. El UPDATE limita por UUID de cuenta, usuario, proveedor e identidad de cuenta y exige un único ID devuelto.
-- Los fallos se propagan para revertir la operación exterior. No registrar parámetros SQL ni secretos. El módulo no modifica usuarios, vencimientos, roles, sesiones ni auditoría. Los servicios B y C deberán integrar sus controles, estado, revocación y evidencia en la misma transacción.
+- Los fallos se propagan para revertir la operación exterior. No registrar parámetros SQL ni secretos. El módulo no modifica usuarios, vencimientos, roles, sesiones ni auditoría. El servicio personal integra estos efectos en una transacción. El restablecimiento administrativo deberá hacer lo mismo.
 
 ### Concurrencia de autenticación
 
@@ -165,11 +165,28 @@ Better Auth 1.7.30 busca el correo en minúsculas, lee la cuenta y verifica la c
 
 Con READ COMMITTED, los escritores y el inicio se coordinan por usuario hasta el fin de la transacción. El inicio ordinario usa la conexión raíz y devuelve encabezados tras el COMMIT junto con la actualización de `lastLoginAt`. Una llamada anidada de pruebas solo libera un punto de guardado. No publicar sus encabezados antes de confirmar la transacción exterior.
 
-Para operaciones administrativas tomar primero el bloqueo asesor compartido. Después bloquear usuarios involucrados en orden estable, sus credenciales y finalmente las sesiones necesarias. Omitir las filas ajenas a la operación. El inicio no toma el bloqueo administrativo. La revocación global empieza por el usuario y la individual solo elimina la sesión. Los futuros servicios deben revalidar con los bloqueos adquiridos y revocar todas las sesiones afectadas antes de confirmar. Por sí sola la sustitución privada conserva sesiones existentes.
+Para operaciones administrativas tomar primero el bloqueo asesor compartido. Después bloquear usuarios involucrados en orden estable, sus credenciales y finalmente las sesiones necesarias. Omitir las filas ajenas a la operación. El inicio no toma el bloqueo administrativo. La revocación global empieza por el usuario y la individual solo elimina la sesión. El cambio personal revalida con los bloqueos adquiridos y revoca todas las sesiones afectadas antes de confirmar. El futuro restablecimiento deberá hacerlo también.
 
-La garantía de concurrencia depende de que todos los participantes respeten este orden de bloqueo. Mientras estén bloqueadas las filas del usuario y de la credencial, evitar operaciones externas o innecesarias. Los servicios B y C deberán integrar la modificación de la credencial, la actualización del estado del usuario, la revocación y la auditoría en una misma transacción. Ante cada actualización de Better Auth, revisar la validación estructural del hash.
+La garantía de concurrencia depende de que todos los participantes respeten este orden de bloqueo. Mientras estén bloqueadas las filas del usuario y de la credencial, evitar operaciones externas o innecesarias. La sustitución privada por sí sola conserva las sesiones existentes. Ante cada actualización de Better Auth, revisar la validación estructural del hash.
 
 En TEST, `credentials.test.ts` observa `pg_blocking_pids` con tres conexiones y tiempos acotados. Si el inicio confirma primero, el escritor que espera revoca su sesión. Si el escritor confirma primero, el inicio en espera lee la nueva credencial y rechaza la anterior. Otro usuario puede entrar en paralelo. Se verifican también dos cambios competidores, revocación tras ROLLBACK, visibilidad antes y después del COMMIT, y reversión conjunta ante fallo SQL. Las fixtures se eliminan por correo sintético y UUID en `finally` y se comprueban las diez tablas vacías.
+
+## Cambio personal de contraseña
+
+`src/server/services/password.service.ts` ofrece `changePassword(input)` únicamente en servidor. Obtiene los encabezados de Next.js y la conexión de la aplicación. `changePasswordWithDatabase(db, env, requestHeaders, input)` permite inyectar una conexión raíz y un entorno verificados en TEST. Rechaza transacciones Drizzle anidadas para no confundir la liberación de un punto de guardado con el COMMIT.
+
+El esquema estricto acepta solo `currentPassword` y `newPassword`. La actual debe ser una cadena no vacía de hasta 256 unidades UTF-16. La nueva usa `passwordSchema` sin transformar la entrada. La confirmación corresponde al futuro formulario. La sesión determina al titular sin identificadores del cliente ni permisos RBAC adicionales.
+
+Better Auth puede realizar escrituras al comprobar una sesión, incluida la eliminación de sesiones vencidas. Al definir los límites transaccionales de futuras operaciones, determinar qué efectos de esa comprobación deben revertirse si se rechaza la solicitud.
+
+1. Abrir una transacción READ COMMITTED y consultar la sesión antes de bloquear. Si Better Auth elimina una sesión vencida durante la lectura, el rechazo revierte también esa eliminación. Se admiten AUTHENTICATED y PASSWORD_CHANGE_REQUIRED. La ausencia de sesión válida produce 401 y el acceso denegado, 403.
+2. Bloquear usuario y credencial, luego todas sus sesiones por UUID en orden estable. El cambio personal no toma el bloqueo administrativo global. Revalidar la misma sesión y usuario con `getSessionAccess`. Conservar los metadatos bloqueados y los límites temporales originales.
+3. Usar exclusivamente `changeCredential` para verificar la clave vigente, rechazar equivalencias y sustituir la credencial. Desactivar `mustChangePassword`, limpiar `temporaryPasswordExpiresAt` y actualizar `updatedBy` y `updatedAt` del titular. Conservar perfil, roles, verificación del correo, actividad y último acceso.
+4. Revocar todas sus sesiones, incluida la solicitante, mediante `revokeUserSessions` dentro de la transacción exterior. Registrar solo `users.password-changed`, con actor igual al destinatario y los dos metadatos de credencial anteriores y posteriores. El vencimiento se representa en ISO UTC o como nulo. El cambio voluntario también genera evidencia aunque esos valores coincidan.
+5. Antes de terminar, comprobar de nuevo la vigencia absoluta de la sesión y de la temporal original, incluso tras esperas al auditar. Un fallo anterior al envío del COMMIT revierte el conjunto. Si se pierde la conexión durante la confirmación, el resultado puede ser incierto. No reintentar automáticamente.
+6. Solo después del COMMIT devolver `{ reauthenticationRequired: true }`. Las cookies anteriores pierden acceso y se exige un nuevo inicio de sesión. No se emiten cookies ni se convierte una sesión restringida en ordinaria. El futuro flujo HTTP deberá eliminar las cookies del navegador. Siguen pendientes los eventos de seguridad fallidos, el restablecimiento administrativo y la protección integral del último administrador.
+
+En `password.test.ts`, el alta empresarial produce la temporal y los roles iniciales. Se comprueba el paso a una sesión ordinaria mediante nueva autenticación y la conservación de permisos. También se prueba un titular sin permisos. Tres conexiones TEST observan bloqueos mediante `pg_blocking_pids` en cambios simultáneos, revocación, inicio concurrente y vencimiento durante la auditoría. Fallos SQL inducidos solo en pruebas antes de actualizar el usuario, revocar, auditar o enviar COMMIT permiten contrastar la reversión desde otra conexión. La limpieza dirigida usa correos y UUID de las fixtures y verifica las diez tablas vacías.
 
 ## Servicio empresarial de alta
 

@@ -61,7 +61,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.5.6.B | Servicio empresarial de creación de usuarios | Completada y aprobada |
 | 2.5.7 | Gestión de contraseñas | En curso |
 | 2.5.7.A | Infraestructura transaccional de credenciales | Completada y aprobada |
-| 2.5.7.B | Cambio obligatorio y voluntario de contraseña | Pendiente |
+| 2.5.7.B | Cambio obligatorio y voluntario de contraseña | Completada y aprobada |
 | 2.5.7.C | Restablecimiento administrativo de contraseña | Pendiente |
 | 2.5.8 | Primer administrador e integración | Pendiente |
 | 2.6 | Layout principal y rutas protegidas | Pendiente |
@@ -78,7 +78,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 - **2.5.6.A** crea identidad inactiva y credencial en una transacción inyectada. Incluye generación de claves temporales y control de duplicados.
 - **2.5.6.B** coordina autorización, concurrencia administrativa, autoridad delegable, roles, vencimiento, activación y auditoría. La entrega de la temporal exige un COMMIT exitoso.
 - **2.5.7.A** reutiliza la política Unicode y coordina la verificación y sustitución privada de credenciales con el inicio de sesión.
-- **2.5.7.B** unificará cambio obligatorio y voluntario con revalidación, revocación y auditoría.
+- **2.5.7.B** unifica cambio obligatorio y voluntario con revalidación, revocación y auditoría.
 - **2.5.7.C** restablecerá credenciales con autorización, protección del último administrador, emisión temporal, revocación y auditoría.
 - **2.5.8** creará de forma segura el primer administrador, habilitará los endpoints de forma controlada y validará integralmente la autenticación y la autorización.
 

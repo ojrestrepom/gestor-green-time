@@ -44,6 +44,10 @@ async function lockCredential(tx: Tx, userId: string) {
   return readLocked(tx, user.id);
 }
 
+export async function lockUserCredential(tx: Tx, userId: string): Promise<void> {
+  await lockCredential(tx, userId);
+}
+
 export async function lockLoginIdentity(tx: Tx, email: string) {
   checkTransaction(tx);
   const [user] = await tx.select({ id: users.id }).from(users)

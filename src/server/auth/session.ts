@@ -28,6 +28,12 @@ export function credentialStatus(user: Pick<typeof users.$inferSelect, keyof typ
     ? "PASSWORD_CHANGE_REQUIRED" : "DENIED";
 }
 
+export function isSessionCurrent(created: Date, expires: Date) {
+  const now = Date.now();
+  return created.getTime() <= now && now < expires.getTime() &&
+    now < created.getTime() + sessionLifetimeSeconds * 1000;
+}
+
 export async function getSessionAccess(
   db: SessionDb, auth: SessionAuth, headers: Headers,
 ): Promise<SessionAccess> {
@@ -40,9 +46,7 @@ export async function getSessionAccess(
   }).from(sessions).innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.id, sessionId), eq(sessions.userId, userId)));
 
-  const now = Date.now();
-  if (!row || !(row.created.getTime() <= now && now < row.expires.getTime() &&
-    now < row.created.getTime() + sessionLifetimeSeconds * 1000)) {
+  if (!row || !isSessionCurrent(row.created, row.expires)) {
     return { status: "UNAUTHENTICATED" };
   }
   const status = credentialStatus(row);

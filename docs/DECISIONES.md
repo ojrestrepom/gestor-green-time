@@ -155,7 +155,7 @@ En TEST se verificaron INT-AUTH-001 a 012, los ocho límites ASCII y Unicode y l
 - **DT-2.5.2-01 · Dos controles.** El hook oficial anterior a la creación de sesión consulta y bloquea la fila del usuario en la transacción de inicio. La inactividad y las temporales sin vigencia comprobable producen el mismo rechazo que las credenciales incorrectas. En cada uso se verifica la cookie con Better Auth y se consulta la sesión unida al usuario. Un fallo de infraestructura se propaga e impide conceder acceso.
 - **DT-2.5.2-02 · Duración absoluta.** PostgreSQL conserva sesiones simultáneas con caducidad máxima de 24 horas. Se exige tanto la vigencia almacenada como el tope desde la creación. Sin renovación por actividad. En Better Auth 1.7.30 ambas variantes de `rememberMe` duran como máximo un día en la base. Con `false` la cookie es de sesión del navegador.
 - **DT-2.5.2-03 · Revocación.** Drizzle elimina por UUID de sesión o usuario para aceptar una transacción del llamador sin depender de la cookie de un administrador ni manejar tokens. Sin almacenamiento secundario ni caché de cookies, Better Auth deja de reconocer la sesión eliminada. La revocación global bloquea la misma fila de usuario que el inicio. El cierre actual usa Better Auth y comprueba que la cookie anterior ya no recupera una sesión. Las operaciones internas carecen de autorización administrativa implícita.
-- **DT-2.5.2-04 · Restricción.** Si hay cambio obligatorio, solo una temporal con vencimiento futuro permite autenticación restringida. Hasta implementar 2.5.7.B solo se puede consultar el estado y salir. Los hooks permiten únicamente las operaciones previstas para cada instancia y bloquean incluso cambios nativos de contraseña con entradas válidas. Cerrar sesión sigue disponible tras perder acceso.
+- **DT-2.5.2-04 · Restricción.** Si hay cambio obligatorio, solo una temporal con vencimiento futuro permite autenticación restringida. El titular puede consultar el estado, cambiar la contraseña mediante el servicio personal y salir. Los hooks permiten únicamente las operaciones previstas para cada instancia y bloquean incluso cambios nativos de contraseña con entradas válidas. Cerrar sesión sigue disponible tras perder acceso.
 - **DT-2.5.2-05 · Sin caché compartida.** Ni las sesiones ni las decisiones de acceso se reutilizan entre solicitudes. La decisión refleja la lectura actual. No bloquea cambios posteriores durante una operación empresarial. Las operaciones sensibles deberán coordinar su propia comprobación transaccional.
 - **DT-2.5.2-06 · Último acceso.** Se ejecuta el inicio oficial con un adaptador ligado a la transacción Drizzle. Tras el éxito se actualiza `lastLoginAt`, se vuelve a comprobar la elegibilidad y solo al confirmar se entregan las cabeceras. Un error revierte ambas escrituras. Se probó la reversión conjunta en TEST. La entrega efectiva de la cookie al navegador queda fuera de la transacción.
 
@@ -218,24 +218,28 @@ Dos conexiones TEST verificadas mostraron que identidad y credencial solo se hic
 
 ### Gestión de contraseñas · 2.5.7
 
-El responsable aprobó las catorce decisiones de diseño y, tras revisar la implementación, aprobó la infraestructura transaccional de 2.5.7.A. Siguen pendientes los servicios de cambio obligatorio y voluntario (B) y restablecimiento administrativo (C), su autorización y auditoría, la protección del último administrador y la exposición HTTP.
+El responsable aprobó las catorce decisiones de diseño y revisó y aprobó la infraestructura transaccional de 2.5.7.A y el cambio obligatorio y voluntario de contraseña de 2.5.7.B.
+
+**Línea base aprobada al cierre de 2.5.7.B.** Las 103 pruebas unitarias y 92 pruebas de integración suman 195 pruebas distintas. Se verificó el ciclo empresarial completo de incorporación de usuarios, desde el alta y el acceso restringido con contraseña temporal hasta el cambio obligatorio y la nueva autenticación con los permisos asignados.
+
+Siguen pendientes el restablecimiento administrativo (2.5.7.C) con su autorización y auditoría, la protección integral del último administrador, la recuperación extraordinaria, los eventos de seguridad fallidos, el endurecimiento de privilegios de PostgreSQL antes de producción y la exposición HTTP.
 
 | Decisión | Diseño aprobado | Estado |
 | --- | --- | --- |
 | DT-2.5.7-01 | Usar mecanismos oficiales de Better Auth sin algoritmos propios ni plugin administrativo. | A usa `better-auth/crypto` y Drizzle. |
-| DT-2.5.7-02 | Confirmar en conjunto credencial, estado, revocación y auditoría. | A exige transacción exterior. Estado y revocación probados con fixtures. Integración empresarial pendiente. |
-| DT-2.5.7-03 | Aceptar solo `currentPassword` y `newPassword`. Resolver identidad y estado en servidor. | Pendiente en B. |
+| DT-2.5.7-02 | Confirmar en conjunto credencial, estado, revocación y auditoría. | A exige transacción exterior. B integra los cuatro efectos. Pendiente en C. |
+| DT-2.5.7-03 | Aceptar solo `currentPassword` y `newPassword`. Resolver identidad y estado en servidor. | Implementada en B. |
 | DT-2.5.7-04 | Validar 15 a 128 puntos Unicode intactos. Solo el proveedor aplica NFKC. Rechazar equivalencia con la clave vigente. Sin historial ni caducidad periódica de definitivas. | Aplicada en A. |
-| DT-2.5.7-05 | Admitir AUTHENTICATED y PASSWORD_CHANGE_REQUIRED con clave actual, sin permiso adicional. Revalidar identidad, sesión, actividad y vigencia temporal en la transacción. | Pendiente en B. |
-| DT-2.5.7-06 | Al cambiar, desactivar `mustChangePassword`, limpiar `temporaryPasswordExpiresAt`, revocar todas las sesiones y exigir autenticación nueva. | Pendiente en B. |
-| DT-2.5.7-07 | Unificar cambio obligatorio y voluntario sin devolver datos de credenciales. | Pendiente en B. |
+| DT-2.5.7-05 | Admitir AUTHENTICATED y PASSWORD_CHANGE_REQUIRED con clave actual, sin permiso adicional. Revalidar identidad, sesión, actividad y vigencia temporal en la transacción. | Implementada en B. |
+| DT-2.5.7-06 | Al cambiar, desactivar `mustChangePassword`, limpiar `temporaryPasswordExpiresAt`, revocar todas las sesiones y exigir autenticación nueva. | Implementada en B. |
+| DT-2.5.7-07 | Unificar cambio obligatorio y voluntario sin devolver datos de credenciales. | Implementada en B. |
 | DT-2.5.7-08 | Exigir `users.reset-password` y autoridad delegable sobre todos los permisos efectivos reconocidos del destinatario. Prohibir el autorrestablecimiento. Verificar identidad mediante recuperación asistida. | Pendiente en C. |
 | DT-2.5.7-09 | Admitir únicamente otro usuario activo, incluso con temporal vencida. Nunca activar al restablecer. | Pendiente en C. |
 | DT-2.5.7-10 | Conservar al menos un administrador activo con capacidades esenciales y credencial definitiva utilizable. Reutilizar `hasEssentialAdminPermissions`. Recuperación extraordinaria independiente. | Pendiente en C. |
 | DT-2.5.7-11 | Recibir solo `userId`. Usar `generateTemporaryPassword` y `temporaryPasswordLifetimeMs` para emitir por 24 horas, exigir cambio y revocar todas las sesiones. Entregar tras COMMIT. Conservar roles, actividad y verificación del correo. | Pendiente en C. |
-| DT-2.5.7-12 | Coordinar lectura, sustitución y revocación bajo bloqueos ordenados. Evitar sesiones nuevas con la clave sustituida. | A coordina el inicio y la escritura. B y C deben incluir la revocación. |
-| DT-2.5.7-13 | Registrar una sola evidencia por éxito, `users.password-changed` o `users.password-reset`, con metadatos permitidos. La revocación forma parte del evento. | Pendiente en B y C. |
-| DT-2.5.7-14 | Mantener operaciones privadas, sin rutas alternativas, formularios, recuperación autónoma por correo ni recuperación extraordinaria. | A conserva el cierre de vías nativas. |
+| DT-2.5.7-12 | Coordinar lectura, sustitución y revocación bajo bloqueos ordenados. Evitar sesiones nuevas con la clave sustituida. | A coordina el inicio y la escritura. B incluye la revocación. Pendiente en C. |
+| DT-2.5.7-13 | Registrar una sola evidencia por éxito, `users.password-changed` o `users.password-reset`, con metadatos permitidos. La revocación forma parte del evento. | B registra un cambio incluso con metadatos iguales. Restablecimiento pendiente en C. |
+| DT-2.5.7-14 | Mantener operaciones privadas, sin rutas alternativas, formularios, recuperación autónoma por correo ni recuperación extraordinaria. | A y B conservan el cierre de vías nativas. |
 
 #### Evaluación de Better Auth y adaptador Drizzle 1.7.30
 
