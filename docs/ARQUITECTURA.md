@@ -57,9 +57,9 @@ Better Auth autentica por correo y contraseña en Node.js. Gestor Green Time com
 
 **Archivos existentes.** Dentro de Next.js ambas instancias reutilizarán Drizzle y el pool de `src/server/db/index.ts`, protegido por `server-only`. El adaptador usa las exportaciones del esquema de esa conexión con `usePlural: true`. La validación de entorno parte de `src/server/env.ts`.
 
-En `src/server/auth/`, `auth.config.ts` recibe la conexión Drizzle del proceso y prepara las políticas compartidas sin importar módulos exclusivos de Next.js. La fábrica `createAuthInstances` recibe la conexión y el entorno. `auth.ts`, protegido con `server-only`, inyecta la conexión del aplicativo y expone `signIn`, `getAccess`, `signOut` y la operación privada `provision`. Esta última no activa cuentas ni acredita por sí sola la creación real ante duplicados. No conectar las instancias a rutas hasta completar los controles empresariales.
+En `src/server/auth/`, `auth.config.ts` y `auth.ts` están protegidos con `server-only`. La fábrica `createAuthInstances` recibe la conexión y el entorno. `auth.ts` inyecta la conexión del aplicativo y expone `signIn`, `getAccess` y `signOut`. Se retiró la exportación directa de `provision`. No conectar las instancias a rutas hasta completar los controles empresariales.
 
-**Archivos proyectados.** El Route Handler `src/app/api/auth/[...all]/route.ts` solo expondrá la instancia pública con registro cerrado. El aprovisionamiento privado carecerá de handler HTTP y usará `autoSignIn` desactivado. El script independiente `scripts/create-admin.ts` cargará su entorno y cerrará su pool temporal sin importar módulos `server-only`, ni siquiera indirectamente.
+**Archivos proyectados.** El Route Handler `src/app/api/auth/[...all]/route.ts` solo expondrá la instancia pública con registro cerrado. El aprovisionamiento privado no tiene handler HTTP y usa `autoSignIn` desactivado. El futuro script `scripts/create-admin.ts` deberá cargar su entorno y cerrar su pool temporal. La integración de ese script con módulos protegidos queda para 2.5.8.
 
 ```mermaid
 flowchart TD
@@ -139,6 +139,17 @@ Cada función devuelve un `AuthorizedActor` con `userId`, `sessionId` y `permiss
 
 `assertDelegablePermissions(actor.permissions, solicitados)` valida un subconjunto. `hasEssentialAdminPermissions(actor.permissions)` comprueba las diez capacidades. Ambas funciones son puras. Las [decisiones](DECISIONES.md) detallan las comprobaciones transaccionales aún pendientes.
 
+## Aprovisionamiento transaccional
+
+La única entrada interna de alta es `provisionUser(tx, input, temporaryPassword, env)` en `auth.config.ts`. Se mantiene junto a la configuración privada para no exportar un fabricante de instancias con registro abierto. Recibe una transacción Drizzle de node-postgres, el perfil estricto, la clave por separado y el entorno explícito. En TEST se inyectan la transacción del cliente verificado y `getTestAuthEnvironment()`. No se importa el pool DEV.
+
+1. Validar con `provisionIdentitySchema` y derivar el nombre con `provisionUserSchema`. El primero se podrá componer en B. Recortar nombres, correo, teléfono y cargo. Normalizar el correo a minúsculas. Solo teléfono y cargo son opcionales.
+2. Comprobar ausencia previa y abrir un punto de guardado. La instancia privada ligada a la transacción llama a `signUpEmail`. El adaptador oficial con `transaction: true` anida su trabajo mediante otro punto de guardado. Liberarlo no confirma la transacción exterior.
+3. Rechazar tokens o cookies de sesión. Comprobar por correo la identidad persistida, el UUID devuelto, el perfil, el estado inicial y una única cuenta asociada del proveedor `credential`. Verificar la contraseña con el verificador oficial de Better Auth. No escribir hashes directamente.
+4. Devolver únicamente `id`, `firstName`, `lastName`, `email`, `phone`, `jobTitle` e `isActive: false`. Son los datos de referencia y perfil para las siguientes operaciones. El servicio llamador deberá propagar los errores y confirmar todo el alta antes de entregar una credencial.
+
+`temporary-password.ts` genera la contraseña con 18 bytes criptográficos en base64url. La operación acepta la política general de 15 a 128 puntos de código y no altera la entrada. Solo el hash oficial usa NFKC. La cuenta queda con cambio obligatorio, correo sin verificar y fechas de último acceso y vencimiento nulas. Mientras permanezca inactiva no puede iniciar sesión.
+
 ## Auditoría transaccional
 
 El catálogo de `src/constants/audit.constants.ts` distingue acciones ejecutadas de permisos para operar. `src/validators/audit.validation.ts` permite seleccionar atributos de instantáneas confiables con `selectAuditValues(action, before, after)`. Devuelve el par anterior y nuevo, o `null` si una edición o asignación no cambia. El selector descarta campos ajenos. El servicio `src/server/services/audit.service.ts` vuelve a validar estrictamente el registro, incluso si el llamador omite el selector. Rechaza atributos adicionales o combinaciones inválidas con un error interno sin valores de entrada.
@@ -188,5 +199,7 @@ Los scripts de comprobación y migración de TEST y las pruebas de `tests/integr
 Node.js y tsx ejecutan un archivo de integración por vez. Mantener las pruebas internas secuenciales hasta definir aislamiento. La suite requiere TEST migrado. `auth.test.ts` importa la fábrica sin inicializar DEV y usa la configuración exclusiva de TEST. Abre una transacción en el cliente verificado. Las operaciones del adaptador usan transacciones anidadas mediante puntos de guardado. Un fallo deliberado al finalizar, o cualquier excepción anterior, revierte exclusivamente la fixture, incluidas las filas auxiliares. Se contrastan los conteos antes y después. Solo la fixture activa una identidad con clave definitiva. Ver [comandos](../README.md).
 
 La suite de integración activa la condición de Node.js `react-server` para importar el servicio protegido por `server-only`. En `audit.test.ts` dos clientes TEST verificados comprueban la visibilidad antes y después de un COMMIT real. La limpieza de la prueba elimina primero sus evidencias identificadas por UUID, actor y entidad y después su usuario por UUID y correo sintético. Se comprueba la ausencia de ambas clases de registros. Esta excepción solo existe en TEST.
+
+En `provisioning.test.ts` dos conexiones independientes comprueban visibilidad, reversión, bloqueo controlado de inserción de credenciales y concurrencia. La limpieza identifica al usuario por el correo sintético único y su UUID, elimina su credencial antes del usuario y comprueba las diez tablas vacías. El generador se prueba en un proceso aislado con `react-server` para no alterar las condiciones de las pruebas unitarias de Next.js.
 
 La verificación general (`npm run verify`) encadena los scripts de pruebas unitarias, lint, tipos y compilación. La verificación de integración (`npm run verify:integration`) encadena la comprobación de TEST y su suite. Cada prueba vuelve a validar su sesión. npm ejecuta los pasos en orden y se detiene ante un fallo. Las migraciones permanecen separadas de ambas verificaciones.

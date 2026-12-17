@@ -6,7 +6,7 @@ import { verifyPassword } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { getTestAuthEnvironment, withTestDatabase } from "../../scripts/lib/test-db";
-import { createAuthInstances } from "../../src/server/auth/auth.config";
+import { createAuthInstances, provisionUser } from "../../src/server/auth/auth.config";
 import * as schema from "../../src/server/db/schema";
 import { uuidSchema } from "../../src/validators/common.validation";
 
@@ -51,7 +51,7 @@ test("Better Auth en TEST", async (t) => {
 
     try {
       await db.transaction(async (tx) => {
-        const { auth, provision, signIn } = createAuthInstances(tx, env);
+        const { auth, signIn } = createAuthInstances(tx, env);
         await scenario("INT-AUTH-001 inicialización", async () => {
           assert.ok((await auth.$context).adapter);
         });
@@ -59,11 +59,12 @@ test("Better Auth en TEST", async (t) => {
           await assert.rejects(auth.api.signUpEmail({ body }), rejectsCode("EMAIL_PASSWORD_SIGN_UP_DISABLED"));
           assert.deepEqual(await counts(), initial);
         });
+        const profile = { firstName: body.firstName, lastName: body.lastName, email: body.email };
         let userId = "";
         await scenario("INT-AUTH-003 alta privada sin sesión", async () => {
-          const created = await provision({ body });
-          userId = uuidSchema.parse(created.user.id);
-          assert.ok(!created.token);
+          const created = await provisionUser(tx, profile, password, env);
+          userId = uuidSchema.parse(created.id);
+          assert.ok(!("token" in created));
           assert.deepEqual(await counts(), [initial[0] + 1, initial[1] + 1, ...initial.slice(2)]);
         });
         const readUser = () => tx.select().from(users).where(eq(users.email, address));
@@ -78,9 +79,11 @@ test("Better Auth en TEST", async (t) => {
           uuidSchema.parse(account.id);
           assert.equal(account.accountId, userId);
           assert.equal(account.providerId, "credential");
-          const forged = { ...body, email: email(), createdBy: randomUUID() };
-          await assert.rejects(provision({ body: forged }),
-            rejectsCode("FIELD_NOT_ALLOWED"));
+          for (const extra of [{ createdBy: randomUUID() }, { isActive: true },
+            { mustChangePassword: false }, { emailVerified: true }, { name: "Ignorado" }]) {
+            const forged = { ...profile, email: email(), ...extra };
+            await assert.rejects(provisionUser(tx, forged, password, env), { code: "VALIDATION_ERROR" });
+          }
         });
         await scenario("INT-AUTH-005 hash oficial", async () => {
           const [{ password: hash }] = await readAccount();
@@ -90,7 +93,7 @@ test("Better Auth en TEST", async (t) => {
         });
         await scenario("INT-AUTH-006 duplicado sin efectos", async () => {
           const before = [await readUser(), await readAccount(), await counts()];
-          await provision({ body: { ...body, email: address, password: randomUUID() } });
+          await assert.rejects(provisionUser(tx, { ...profile, email: address }, randomUUID(), env), { code: "CONFLICT" });
           assert.deepEqual([await readUser(), await readAccount(), await counts()], before);
         });
 
@@ -127,15 +130,15 @@ test("Better Auth en TEST", async (t) => {
             await scenario(kind + " " + length, async () => {
               const symbols = Array.from(kind === "ASCII" ? randomUUID() : "😀😃😄😁😆😅😂🤣😊😇");
               const key = Array.from({ length }, (_, i) => symbols[i % symbols.length]).join("");
-              const input = { ...body, email: email(), password: key };
+              const input = { ...profile, email: email() };
               if (length < 15 || length > 128) {
-                await assert.rejects(provision({ body: input }), rejectsCode("INVALID_PASSWORD_LENGTH"));
+                await assert.rejects(provisionUser(tx, input, key, env), { code: "VALIDATION_ERROR" });
                 await assert.rejects(auth.api.changePassword({
                   headers, body: { currentPassword: password, newPassword: key },
                 }), rejectsCode("INVALID_PASSWORD_LENGTH"));
               } else {
-                const created = await provision({ body: input });
-                uuidSchema.parse(created.user.id);
+                const created = await provisionUser(tx, input, key, env);
+                uuidSchema.parse(created.id);
               }
             });
           }

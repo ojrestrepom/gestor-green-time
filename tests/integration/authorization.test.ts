@@ -7,7 +7,7 @@ import { getTestAuthEnvironment, withTestDatabase } from "../../scripts/lib/test
 import {
   ESSENTIAL_ADMIN_PERMISSIONS as essential, PERMISSIONS, type PermissionCode,
 } from "../../src/constants/permissions";
-import { createAuthInstances } from "../../src/server/auth/auth.config";
+import { createAuthInstances, provisionUser } from "../../src/server/auth/auth.config";
 import {
   createAuthorization, getEffectivePermissions, hasEssentialAdminPermissions,
 } from "../../src/server/auth/authorization.service";
@@ -44,16 +44,17 @@ test("RBAC con sesiones y asignaciones reales en TEST", async t => {
     try {
       await db.transaction(async tx => {
         const admin = (await syncPermissions(tx)).role.id;
-        const { auth, provision, signIn } = createAuthInstances(tx, getTestAuthEnvironment());
+        const env = getTestAuthEnvironment();
+        const { auth, signIn } = createAuthInstances(tx, env);
         const resolve = (id: string) => getEffectivePermissions(tx, id);
         const guards = (headers: Headers) =>
           createAuthorization(() => getSessionAccess(tx, auth, headers), resolve);
 
         async function identity() {
           const login = { email: randomUUID() + "@example.invalid", password: randomUUID() };
-          const { user } = await provision({ body: {
-            ...login, name: "Prueba RBAC", firstName: "Prueba", lastName: "RBAC",
-          } });
+          const user = await provisionUser(tx, {
+            email: login.email, firstName: "Prueba", lastName: "RBAC",
+          }, login.password, env);
           await tx.update(users).set({ isActive: true, mustChangePassword: false })
             .where(eq(users.id, user.id));
           const cookies = (await signIn(login)).getSetCookie().map(c => c.split(";")[0]).join("; ");

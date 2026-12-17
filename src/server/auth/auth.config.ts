@@ -1,9 +1,16 @@
+import "server-only";
+
+import { verifyPassword } from "better-auth/crypto";
+import { NodePgTransaction } from "drizzle-orm/node-postgres";
+import { ERROR_STATUS } from "../../constants/error.constants";
+import { provisionUserSchema, type ProvisionUserInput } from "../../validators/user.validation";
+import { AppError } from "../errors/app-error";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { passwordSchema, emailSchema, firstNameSchema, lastNameSchema } from "../../validators/common.validation";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { eq } from "drizzle-orm";
-import { users } from "../db/schema";
+import { accounts, users } from "../db/schema";
 import { credentialFields, credentialStatus, sessionLifetimeSeconds, type SessionDb } from "./session";
 import { getBetterAuthSecret, getBetterAuthUrl } from "../env";
 
@@ -129,7 +136,6 @@ function createAuthConfig(
 
 export function createAuthInstances(db: SessionDb, env: NodeJS.Dict<string>) {
   const auth = betterAuth(createAuthConfig(db, "public", env));
-  const provisioning = betterAuth(createAuthConfig(db, "provisioning", env));
   async function signIn(body: { email: string; password: string; rememberMe?: boolean }, headers?: Headers) {
     return db.transaction(async (tx) => {
       const login = betterAuth(createAuthConfig(tx, "login", env));
@@ -145,5 +151,70 @@ export function createAuthInstances(db: SessionDb, env: NodeJS.Dict<string>) {
     });
   }
 
-  return { auth, signIn, provision: provisioning.api.signUpEmail };
+  return { auth, signIn };
+}
+
+type ProvisionTransaction = Parameters<Parameters<SessionDb["transaction"]>[0]>[0];
+
+function assertTransaction(value: unknown): asserts value is ProvisionTransaction {
+  if (!(value instanceof NodePgTransaction)) throw new TypeError("El alta requiere una transacción.");
+}
+
+function duplicateEmail() {
+  return new AppError("El correo electrónico ya está registrado.", ERROR_STATUS.CONFLICT, "CONFLICT");
+}
+
+export async function provisionUser(
+  tx: ProvisionTransaction,
+  input: ProvisionUserInput,
+  temporaryPassword: string,
+  env: NodeJS.Dict<string>,
+) {
+  assertTransaction(tx);
+  const data = provisionUserSchema.safeParse(input);
+  if (!data.success || !passwordSchema.safeParse(temporaryPassword).success) {
+    throw new AppError("Datos de aprovisionamiento inválidos.", ERROR_STATUS.VALIDATION_ERROR, "VALIDATION_ERROR");
+  }
+  const profile = data.data;
+  const matches = eq(users.email, profile.email);
+  const exists = async () => (await tx.select({ id: users.id }).from(users).where(matches)).length > 0;
+  if (await exists()) throw duplicateEmail();
+
+  // El punto de guardado incluye las comprobaciones posteriores al registro.
+  const ambiguous = new Error("No se pudo confirmar la nueva identidad y su credencial.");
+  try {
+    return await tx.transaction(async nested => {
+      const privateAuth = betterAuth(createAuthConfig(nested, "provisioning", env));
+      const { response, headers } = await privateAuth.api.signUpEmail({
+        body: { ...profile, password: temporaryPassword }, returnHeaders: true,
+      });
+      if (response.token !== null || headers.has("set-cookie")) throw ambiguous;
+
+      const rows = await nested.select({
+        id: users.id, email: users.email, name: users.name, firstName: users.firstName,
+        lastName: users.lastName, phone: users.phone, jobTitle: users.jobTitle,
+        isActive: users.isActive, mustChangePassword: users.mustChangePassword,
+        emailVerified: users.emailVerified, lastLoginAt: users.lastLoginAt,
+        expires: users.temporaryPasswordExpiresAt, accountId: accounts.accountId,
+        provider: accounts.providerId, hash: accounts.password,
+      }).from(users).leftJoin(accounts, eq(accounts.userId, users.id)).where(matches);
+      const row = rows[0];
+      if (rows.length !== 1 || row.id !== response.user.id || row.email !== response.user.email ||
+          row.name !== profile.name || row.firstName !== profile.firstName || row.lastName !== profile.lastName ||
+          row.phone !== (profile.phone ?? null) || row.jobTitle !== (profile.jobTitle ?? null) ||
+          row.isActive || !row.mustChangePassword || row.emailVerified || row.lastLoginAt || row.expires ||
+          row.provider !== "credential" || row.accountId !== row.id || !row.hash ||
+          row.hash === temporaryPassword || !await verifyPassword({ password: temporaryPassword, hash: row.hash })) {
+        throw ambiguous;
+      }
+      const { id, firstName, lastName, email, phone, jobTitle } = row;
+      return { id, firstName, lastName, email, phone, jobTitle, isActive: false as const };
+    });
+  } catch (error) {
+    // Better Auth puede ocultar el UNIQUE tras FAILED_TO_CREATE_USER o devolver un usuario sintético.
+    // Tras revertir el punto de guardado, una fila visible ya no puede ser la de este intento.
+    if ((error === ambiguous || (error instanceof APIError && error.body?.code === "FAILED_TO_CREATE_USER"))
+        && await exists()) throw duplicateEmail();
+    throw error;
+  }
 }

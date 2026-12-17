@@ -99,7 +99,7 @@ El único registro de `drizzle.__drizzle_migrations` tiene ID 1. Su hash coincid
 
 Para las siguientes migraciones se conserva la separación entre generación, revisión y aprobación, ejecución autorizada y comprobación de catálogo e historial según el [procedimiento del proyecto](../README.md). Conservar juntos el SQL aprobado y sus metadatos sin reescribir los archivos ya aplicados.
 
-Quedan pendientes la integración funcional de Better Auth con PostgreSQL, las actualizaciones de `updated_at` por Drizzle, las pruebas de correo normalizado y nombre coherente, la posible unicidad de `accounts(provider_id, account_id)`, el aprovisionamiento transaccional, la persistencia y concurrencia del limitador, la inmutabilidad de auditoría y el RBAC con protección del último administrador. Se conserva la deuda de esbuild.
+Al cierre de 2.3.3 quedaban pendientes la integración funcional de Better Auth con PostgreSQL, las actualizaciones de `updated_at` por Drizzle, las pruebas de correo normalizado y nombre coherente, la posible unicidad de `accounts(provider_id, account_id)`, el aprovisionamiento transaccional, la persistencia y concurrencia del limitador, la inmutabilidad de auditoría y el RBAC con protección del último administrador. Se conserva la deuda de esbuild.
 
 ### Infraestructura transversal · Actividad 2.4
 
@@ -192,3 +192,24 @@ Las pruebas secuenciales cubren el límite absoluto, los cambios de estado y la 
 - **DT-2.5.5-06 · Actor.** Usar la identidad RBAC del servidor, nunca un identificador recibido del cliente. El cambio propio obligatorio usará la identidad validada del flujo restringido. Solo el alta inicial del administrador exige actor nulo y señala al usuario creado como entidad. El UUID y la FK acreditan formato y referencia, no autenticación ni autorización. La auditoría no repite RBAC ni lee sesiones.
 - **DT-2.5.5-07 · Solo inserción.** La aplicación no expone edición ni eliminación de evidencias. El propietario de DEV aún puede modificar la tabla. Antes de producción separar propietario, cuenta de migración y cuenta de ejecución, limitar los privilegios de auditoría y comprobar que la cuenta ordinaria no pueda alterar ni borrar evidencia.
 - **DT-2.5.5-08 · Alcance.** Infraestructura para integrar progresivamente en servicios futuros. Sin auditoría retroactiva del catálogo, consultas de usuario final, exportaciones, retención, interfaz, permisos adicionales ni registro de fallos. En TEST se verificaron confirmación conjunta de múltiples eventos, reversión por validación, FK o fallo posterior y limpieza específica.
+
+### Creación controlada de usuarios · 2.5.6
+
+El responsable aprobó las diez decisiones siguientes. La intervención A cubre el aprovisionamiento técnico. La intervención B conserva las responsabilidades empresariales.
+
+| Decisión | Alcance y estado |
+| --- | --- |
+| DT-2.5.6-01 · Contrato estricto | A valida nombres, apellidos, correo, teléfono y cargo sin campos protegidos. El contrato empresarial con `roleIds` corresponde a B. |
+| DT-2.5.6-02 · Autorización | B deberá exigir conjuntamente `users.create` y `users.assign-roles`. |
+| DT-2.5.6-03 · Roles | B comprobará roles activos y autoridad delegable con datos vigentes. |
+| DT-2.5.6-04 · Transacción privada | A usa Better Auth 1.7.30 y el adaptador Drizzle oficial en una transacción exterior. Registro público cerrado y alta privada sin inicio automático. |
+| DT-2.5.6-05 · Clave temporal | A genera 24 caracteres ASCII mediante `randomBytes(18)` y base64url, con 144 bits de aleatoriedad. B establecerá el vencimiento de 24 horas al activar y gestionará la entrega. |
+| DT-2.5.6-06 · Correo único | A combina normalización, comprobación previa, UNIQUE y verificación de la persistencia. Solo un duplicado confirmado produce `CONFLICT` 409. |
+| DT-2.5.6-07 · Activación | A conserva la identidad inactiva y con cambio obligatorio. B completará responsabilidades, vencimiento, roles y activación. |
+| DT-2.5.6-08 · Evidencia | B registrará creación, asignaciones y activación en la misma transacción. |
+| DT-2.5.6-09 · Concurrencia | A verificó la competencia por correo. El protocolo administrativo compartido y las garantías empresariales siguen pendientes para B. |
+| DT-2.5.6-10 · Resultado seguro | A devuelve el perfil mínimo comprobado sin secretos. B solo podrá entregar la temporal tras confirmar la transacción. |
+
+**Resultados de A.** Con `autoSignIn: false`, Better Auth puede responder con un usuario sintético ante duplicados y traducir errores de inserción a `FAILED_TO_CREATE_USER`. Ante esa señal o una respuesta ambigua, se revierte primero el punto de guardado y se comprueba la existencia del correo. Si no hay duplicado confirmado, se propaga el fallo. Los errores de validación del contrato producen 400. No se completan ni modifican cuentas preexistentes.
+
+Dos conexiones TEST verificadas mostraron que identidad y credencial solo se hicieron visibles juntas tras el COMMIT exterior. El ROLLBACK posterior y el fallo de inserción de cuenta por espera de bloqueo no dejaron filas. Con READ COMMITTED, una segunda transacción esperó a la primera por el mismo correo normalizado. Tras confirmar la primera, la segunda recibió 409 y la identidad y credencial ganadoras permanecieron intactas. No se observaron sesiones nuevas ni envíos externos durante el alta. Estas pruebas no acreditan todavía la creación empresarial completa ni la protección concurrente del último administrador.

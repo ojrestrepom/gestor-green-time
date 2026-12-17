@@ -5,7 +5,7 @@ import { APIError } from "better-auth/api";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { getTestAuthEnvironment, withTestDatabase } from "../../scripts/lib/test-db";
-import { createAuthInstances } from "../../src/server/auth/auth.config";
+import { createAuthInstances, provisionUser } from "../../src/server/auth/auth.config";
 import { credentialStatus, getSessionAccess } from "../../src/server/auth/session";
 import { revokeSession, revokeUserSessions, signOut } from "../../src/server/auth/session.service";
 import * as schema from "../../src/server/db/schema";
@@ -28,7 +28,7 @@ test("Sesiones empresariales en TEST", async (t) => {
   const password = "Ａ" + suffix;
   const equivalent = "A" + suffix;
   const login = { email, password };
-  const profile = { name: "Prueba Temporal", firstName: "Prueba", lastName: "Temporal" };
+  const profile = { firstName: "Prueba", lastName: "Temporal" };
   const other = { email: randomUUID() + "@example.invalid", password: randomUUID() };
   async function check(label: string, run: () => Promise<void>) {
     let ok = false;
@@ -48,9 +48,9 @@ test("Sesiones empresariales en TEST", async (t) => {
     const db = drizzle(client, { schema });
     try {
       await db.transaction(async tx => {
-        const { auth, signIn, provision } = createAuthInstances(tx, env);
-        const id = (await provision({ body: { ...profile, ...login } })).user.id;
-        const otherId = (await provision({ body: { ...profile, ...other } })).user.id;
+        const { auth, signIn } = createAuthInstances(tx, env);
+        const id = (await provisionUser(tx, { ...profile, email }, password, env)).id;
+        const otherId = (await provisionUser(tx, { ...profile, email: other.email }, other.password, env)).id;
         const edit = async (fields: Partial<typeof users.$inferInsert>) => {
           await tx.update(users).set(fields).where(eq(users.id, id));
         };
