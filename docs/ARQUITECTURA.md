@@ -53,7 +53,7 @@ Las pruebas por responsabilidad viven en `tests/unit/*.test.ts`. Usan solicitude
 
 ## Administración y seguridad · Diseño aprobado
 
-Better Auth autentica por correo y contraseña en Node.js. Gestor Green Time resolverá la autorización con su propio RBAC. El [modelo compartido](MODELO_DATOS.md) mantiene una identidad en `users`. PostgreSQL conserva credenciales protegidas, sesiones, asignaciones, contadores de solicitudes y auditoría administrativa.
+Better Auth autentica por correo y contraseña en Node.js. Gestor Green Time comprueba los permisos en el servidor mediante su propio RBAC. El [modelo compartido](MODELO_DATOS.md) mantiene una identidad en `users`. PostgreSQL conserva credenciales protegidas, sesiones, asignaciones, contadores de solicitudes y auditoría administrativa.
 
 **Archivos existentes.** Dentro de Next.js ambas instancias reutilizarán Drizzle y el pool de `src/server/db/index.ts`, protegido por `server-only`. El adaptador usa las exportaciones del esquema de esa conexión con `usePlural: true`. La validación de entorno parte de `src/server/env.ts`.
 
@@ -118,9 +118,26 @@ La suite requiere TEST migrado y vacío. Las pruebas de sincronización usan tra
 | `UNAUTHENTICATED` | Falta una sesión válida o se alcanzó su caducidad. Solicitar autenticación. |
 | `DENIED` | Sesión existente sin usuario activo o con temporal no vigente. Permitir salir. |
 | `PASSWORD_CHANGE_REQUIRED` | Restringir al futuro cambio obligatorio y a la salida. |
-| `AUTHENTICATED` | Continuar a la futura comprobación de permisos. No concede permisos por sí mismo. |
+| `AUTHENTICATED` | Continuar a la comprobación de permisos. No concede permisos por sí mismo. |
 
 El [registro de decisiones](DECISIONES.md) detalla la vigencia, la exclusión concurrente y sus límites.
+
+## Autorización RBAC
+
+`src/server/auth/authorization.ts` está protegido por `server-only`. En cada comprobación obtiene las cabeceras de la solicitud con `await headers()` y usa `getAccess`. La identidad procede de la sesión. El servicio reutilizable `authorization.service.ts` recibe las funciones de acceso y resolución para usar también transacciones verificadas de TEST sin importar DEV.
+
+| Llamada de servidor | Requisito |
+| --- | --- |
+| `await requireAuthenticatedUser()` | Sesión con acceso normal, incluso sin roles |
+| `await requirePermission(PERMISSIONS.USERS_READ)` | Un permiso específico |
+| `await requireAllPermissions([PERMISSIONS.USERS_CREATE, PERMISSIONS.USERS_ASSIGN_ROLES])` | Todos los permisos |
+| `await requireAnyPermission([PERMISSIONS.ROLES_READ, PERMISSIONS.USERS_READ])` | Al menos un permiso |
+
+Cada función devuelve un `AuthorizedActor` con `userId`, `sessionId` y `permissions` de solo lectura. Para una operación empresarial con permisos exigidos, seleccionar una comprobación que cubra el requisito completo. El cierre de sesión y el futuro cambio obligatorio se gestionan por separado.
+
+`getEffectivePermissions(db, userId)` acepta Drizzle o una transacción. Una consulta une usuarios, asignaciones, roles activos, concesiones y permisos. Resuelve capacidades asociadas incluso si la identidad carece de acceso normal. Solo las funciones anteriores comprueban la sesión del actor. No conservar el resultado entre solicitudes.
+
+`assertDelegablePermissions(actor.permissions, solicitados)` valida un subconjunto. `hasEssentialAdminPermissions(actor.permissions)` comprueba las diez capacidades. Ambas funciones son puras. Las [decisiones](DECISIONES.md) detallan las comprobaciones transaccionales aún pendientes.
 
 ## Aislamiento de las pruebas de integración
 

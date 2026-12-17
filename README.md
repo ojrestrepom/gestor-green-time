@@ -45,6 +45,22 @@ Configura manualmente estas variables en `.env.local` sin sobrescribir `DATABASE
 
 No uses el prefijo `NEXT_PUBLIC_` para estas variables. La plantilla `.env.example` deja el secreto vacío deliberadamente.
 
+## Autorización en el servidor
+
+La infraestructura RBAC comprueba la sesión y los permisos actuales en PostgreSQL. Cada servicio futuro deberá exigir explícitamente las capacidades que necesita. Por ejemplo, para una operación que requiera crear usuarios y asignar roles, dentro de una función de servidor:
+
+```ts
+import { PERMISSIONS } from "@/constants/permissions";
+import { requireAllPermissions } from "@/server/auth/authorization";
+
+const actor = await requireAllPermissions([
+  PERMISSIONS.USERS_CREATE,
+  PERMISSIONS.USERS_ASSIGN_ROLES,
+]);
+```
+
+El actor corresponde solo a esa comprobación. Consulta la [arquitectura](docs/ARQUITECTURA.md) para requisitos individuales, alternativos y límites de delegación.
+
 ## Documentación técnica
 
 - [Instrucciones para agentes](AGENTS.md)
@@ -86,7 +102,7 @@ El archivo está excluido de Git. No copies credenciales de DEV. El lector usa v
 | --- | --- |
 | `npm test` | Solo pruebas unitarias sintéticas, sin PostgreSQL |
 | `npm run db:test:check` | Comprueba la conexión e identidad de TEST |
-| `npm run test:integration` | Pruebas en serie sobre TEST ya migrado. Cubren autenticación, vigencia, restricciones y revocación con datos sintéticos en transacciones que se revierten |
+| `npm run test:integration` | Pruebas en serie sobre TEST ya migrado. Cubren autenticación, vigencia, restricciones, revocación, sincronización y autorización RBAC con datos sintéticos en transacciones que se revierten |
 | `npm run db:test:migrate` | Aplica migraciones pendientes a TEST. Ejecutar por separado con autorización |
 
 No se requiere Next.js en ejecución. La falta de configuración o conexión causa un fallo explícito. Antes de migrar comprueba la identidad con el primer comando de base de datos. Cada operación vuelve a validar destino, usuarios, esquema y ruta en su propia sesión. No ejecutes migraciones simultáneas. Consulta la [arquitectura](docs/ARQUITECTURA.md).
