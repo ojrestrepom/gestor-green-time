@@ -7,6 +7,12 @@ Gestor Green Time adopta un monolito modular. La aplicación se despliega como u
 | Directorio | Responsabilidad |
 | --- | --- |
 | `src/app/` | Páginas y layouts de App Router. También alojará los Route Handlers cuando se necesiten. |
+| `src/constants/` | Códigos, estados HTTP y mensajes controlados de servidor |
+| `src/types/` | Contratos TypeScript compartidos entre cliente y servidor |
+| `src/validators/` | Esquemas Zod independientes de la base de datos |
+| `src/server/errors/` | AppError y traducción segura de errores de Zod y pg |
+| `src/server/api/` | Lectura JSON, respuestas de éxito y conversión de errores a HTTP |
+| `tests/unit/` | Pruebas de errores, validadores y contratos con Node.js Test Runner y tsx |
 | `src/server/` | Código del servidor y validación del entorno en `env.ts` |
 | `src/server/auth/` | Opciones tipadas de autenticación, sin servicio operativo |
 | `src/server/models/` | Diez tablas de administración y seguridad, una por archivo con su tipo inferido |
@@ -25,16 +31,11 @@ Estos directorios se crearán al incorporar su primer contenido.
 | Directorio | Responsabilidad prevista |
 | --- | --- |
 | `src/components/` | Componentes visuales |
-| `src/constants/` | Constantes controladas por código |
-| `src/types/` | Tipos compartidos |
 | `src/utils/` | Funciones auxiliares |
-| `src/validators/` | Esquemas de validación de Zod |
 | `src/services/` | Comunicación HTTP desde el cliente cuando sea necesaria |
 | `src/server/repositories/` | Consultas y persistencia |
 | `src/server/services/` | Reglas de negocio y transacciones |
-| `src/server/errors/` | Gestión centralizada de errores |
 | `src/server/storage/` | Almacenamiento de archivos |
-| `tests/` | Pruebas |
 
 ## Flujo de responsabilidades
 
@@ -43,6 +44,12 @@ Estos directorios se crearán al incorporar su primer contenido.
 Cuando el cliente necesita HTTP, el Route Handler recibe la solicitud, valida la entrada, comprueba el acceso y traduce el resultado a HTTP. Un Server Component puede consultar directamente un servicio del servidor sin una petición HTTP interna. Las comprobaciones de acceso deben cubrir ambos caminos.
 
 El servicio aplica las reglas, coordina las operaciones y delimita la transacción. Los repositorios ejecutan consultas y escrituras dentro de esa misma transacción cuando corresponda. Mantén las reglas complejas fuera de los repositorios y evita capas que solo reenvíen llamadas.
+
+### Límites de validación y errores
+
+En las futuras API JSON propias, el Route Handler leerá el cuerpo con `readJson`, validará la entrada con el esquema de la operación y responderá mediante `apiSuccess` o `handleApiError`. Los servicios podrán lanzar `AppError` sin importar Next.js. El traductor de persistencia reconoce la causa de pg dentro del error de Drizzle sin abrir conexiones. Las [convenciones](CONVENCIONES.md) delimitan la información pública y las excepciones al contrato.
+
+Las pruebas por responsabilidad viven en `tests/unit/*.test.ts`. Usan solicitudes y respuestas en memoria. La comprobación de la conexión y las futuras pruebas de integración con PostgreSQL se mantienen separadas.
 
 ## Administración y seguridad · Diseño aprobado
 

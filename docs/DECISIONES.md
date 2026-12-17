@@ -101,9 +101,26 @@ Para las siguientes migraciones se conserva la separación entre generación, re
 
 Quedan pendientes la integración funcional de Better Auth con PostgreSQL, las actualizaciones de `updated_at` por Drizzle, las pruebas de correo normalizado y nombre coherente, la posible unicidad de `accounts(provider_id, account_id)`, el aprovisionamiento transaccional, la persistencia y concurrencia del limitador, la inmutabilidad de auditoría y el RBAC con protección del último administrador. Se conserva la deuda de esbuild.
 
-## Propuestas
+### Infraestructura transversal · Actividad 2.4
 
-La gestión centralizada mediante `AppError` y `handleApiError` se describe en las [convenciones](CONVENCIONES.md). Su contrato definitivo sigue abierto.
+Decisiones aprobadas para las [API JSON propias](CONVENCIONES.md). El 17 de diciembre de 2026, el responsable del proyecto revisó y aprobó la implementación de las actividades 2.4.1 a 2.4.4, las decisiones técnicas adicionales y los resultados de las 40 pruebas unitarias. Se cierra la actividad 2.4.
+
+Se mantiene el seguimiento de `esbuild`, de la API `unstable_rethrow` y de los tres paquetes que npm identificó como `extraneous` (`@emnapi/runtime`, `@img/sharp-wasm32` y `tslib`).
+
+1. Representar errores controlados mediante `AppError`.
+2. Usar la unión discriminada `ApiResponse<T>`.
+3. Expresar los detalles de validación mediante `field` y `message`.
+4. Devolver HTTP 400 ante errores Zod.
+5. Incluir `data: null` en éxitos sin datos.
+6. Clasificar errores PostgreSQL por SQLSTATE.
+7. Restringir los diagnósticos internos para impedir la divulgación de datos sensibles.
+8. Concentrar las funciones HTTP en `src/server/api/`.
+9. Ejecutar pruebas unitarias con Node.js Test Runner y tsx.
+10. Incorporar validadores y códigos específicos con cada módulo.
+
+Se usa la API estándar Request/Response, sin endpoints. Se separa la lectura del análisis JSON. La traducción de errores de pg exige la clase del controlador y examina hasta ocho causas, con detección de ciclos. El límite también protege la propagación de señales de Next.js mediante `unstable_rethrow` de su versión 16.5.2. Revisar esta API inestable cuando se actualice Next.js. No se agregó logging ni se escriben errores técnicos en auditoría.
+
+**Pendiente para la actividad 2.5.** Zod 4.6.7 mide puntos de código y Better Auth 1.7.30 compara unidades UTF-16 en sus controles de longitud. La diferencia se reproduce con emojis. Se conserva el intervalo aprobado de 15 a 128 en ambos componentes. Resolver la discrepancia y comunicar los límites Unicode antes de habilitar la creación y modificación de contraseñas. El validador entrega el valor intacto. La utilidad scrypt de Better Auth aplica NFKC posteriormente al calcular el hash.
 
 ## Pendientes
 

@@ -42,13 +42,17 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.3.3.A | Generación de la migración | Completada |
 | 2.3.3.B | Revisión y aprobación | Completada |
 | 2.3.3.C | Ejecución y verificación | Completada |
-| 2.4 | Infraestructura transversal de validación y errores | Pendiente |
+| 2.4 | Infraestructura transversal de validación y errores | Completada |
+| 2.4.1 | Gestión centralizada de errores | Completada |
+| 2.4.2 | Validaciones reutilizables | Completada |
+| 2.4.3 | Contratos de comunicación | Completada |
+| 2.4.4 | Pruebas automatizadas | Completada |
 | 2.5 | Autenticación, autorización y aprovisionamiento inicial | Pendiente |
 | 2.6 | Layout principal y rutas protegidas | Pendiente |
 | 2.7 | Gestión de usuarios y roles | Pendiente |
 | 2.8 | Validación integral | Pendiente |
 
-La primera migración se aprobó, aplicó y [verificó en desarrollo](MODELO_DATOS.md). La actividad 2.4 sigue pendiente de inicio. En 2.5, antes de crear cuentas, disponer de los servicios y comprobar los controles de identidad, credenciales, roles, auditoría, recuperación de fallos y exclusión concurrente del primer administrador. Validar la recuperación extraordinaria antes de producción.
+La primera migración se aprobó, aplicó y [verificó en desarrollo](MODELO_DATOS.md). El responsable del proyecto aprobó la actividad 2.4. En 2.5 se deberá conciliar el cómputo de la longitud de contraseñas Unicode entre Zod y Better Auth antes de habilitar la creación y modificación de contraseñas. En 2.5, antes de crear cuentas, disponer de los servicios y comprobar los controles de identidad, credenciales, roles, auditoría, recuperación de fallos y exclusión concurrente del primer administrador. Validar la recuperación extraordinaria antes de producción.
 
 ### 03 · Catálogos y productos — Pendiente
 

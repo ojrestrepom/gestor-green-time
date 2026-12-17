@@ -8,8 +8,11 @@
 
 ## Verificación
 
+- `npm run test` ejecuta las pruebas unitarias de errores, validación y respuestas HTTP con Node.js y tsx.
 - `npm run lint` revisa el código con ESLint.
 - `npm run typecheck` genera los tipos de rutas de Next.js y ejecuta la comprobación de TypeScript.
+
+Las pruebas de `tests/unit/` usan datos sintéticos y clases reales de pg y Drizzle, sin ejecutar consultas. Funcionan sin servidor Next.js, PostgreSQL, variables de autenticación ni servicios externos. Las futuras pruebas de integración deberán verificar la persistencia real y los flujos completos por separado.
 
 ## PostgreSQL y Drizzle ORM
 
