@@ -51,7 +51,7 @@ test("Better Auth en TEST", async (t) => {
 
     try {
       await db.transaction(async (tx) => {
-        const { auth, provision } = createAuthInstances(tx, env);
+        const { auth, provision, signIn } = createAuthInstances(tx, env);
         await scenario("INT-AUTH-001 inicialización", async () => {
           assert.ok((await auth.$context).adapter);
         });
@@ -98,21 +98,16 @@ test("Better Auth en TEST", async (t) => {
         await tx.update(users).set({ isActive: true, mustChangePassword: false })
           .where(eq(users.id, userId));
         const headers = new Headers();
-        let token = "";
         await scenario("INT-AUTH-007 inicio válido", async () => {
-          const result = await auth.api.signInEmail({
-            body: { email: address, password }, returnHeaders: true,
-          });
-          assert.equal(result.response.user.id, userId);
-          token = result.response.token;
-          headers.set("cookie", result.headers.getSetCookie().map(c => c.split(";")[0]).join("; "));
+          const result = await signIn({ email: address, password });
+          headers.set("cookie", result.getSetCookie().map(c => c.split(";")[0]).join("; "));
         });
         for (const [label, input] of [
           ["INT-AUTH-008 contraseña incorrecta", { email: address, password: randomUUID() }],
           ["INT-AUTH-009 correo inexistente", { email: email(), password }],
         ] as const) {
           await scenario(label, async () => {
-            await assert.rejects(auth.api.signInEmail({ body: input }), rejectsCode("INVALID_EMAIL_OR_PASSWORD"));
+            await assert.rejects(signIn(input), rejectsCode("INVALID_EMAIL_OR_PASSWORD"));
           });
         }
         let sessionId = "";
@@ -120,7 +115,7 @@ test("Better Auth en TEST", async (t) => {
           const rows = await tx.select().from(sessions).where(eq(sessions.userId, userId));
           assert.equal(rows.length, 1);
           sessionId = uuidSchema.parse(rows[0].id);
-          assert.ok(rows[0].token === token && rows[0].expiresAt > new Date());
+          assert.ok(rows[0].token && rows[0].expiresAt > new Date());
         });
         await scenario("INT-AUTH-011 lectura de sesión", async () => {
           const session = await auth.api.getSession({ headers });

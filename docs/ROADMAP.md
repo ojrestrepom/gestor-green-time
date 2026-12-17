@@ -29,7 +29,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 - **Dependencias** — 01 y validación de responsabilidades.
 - **Entregables** — Gestión de cuentas, autenticación y autorización.
 - **Aceptación** — Una cuenta activa realiza las acciones permitidas, las restricciones se aplican en el servidor y se identifica al responsable.
-- **Decisiones pendientes** — Concretar la matriz operativa de roles y permisos y los límites por IP y cuenta. La [integración aprobada](DECISIONES.md) requiere pruebas de aprovisionamiento, sesiones y limitación de solicitudes.
+- **Decisiones pendientes** — Concretar la matriz operativa de roles y permisos y los límites por IP y cuenta. La [integración aprobada](DECISIONES.md) requiere pruebas de aprovisionamiento empresarial, concurrencia y limitación de solicitudes.
 
 | Actividad | Alcance | Estado |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.5.1.A | Preparación del entorno PostgreSQL TEST | Completada |
 | 2.5.1.B | Infraestructura de pruebas de integración | Completada |
 | 2.5.1.C | Integración funcional de Better Auth | Completada |
-| 2.5.2 | Gestión de sesiones | Pendiente |
+| 2.5.2 | Gestión de sesiones | Completada |
 | 2.5.3 | Catálogo de permisos y rol administrador | Pendiente |
 | 2.5.4 | Autorización RBAC | Pendiente |
 | 2.5.5 | Auditoría | Pendiente |
@@ -66,7 +66,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 **Alcance de las intervenciones**
 
 - **2.5.1.C** cubre identidades sintéticas, almacenamiento de credenciales, autenticación nativa, persistencia y recuperación de sesiones y la [política Unicode](DECISIONES.md).
-- **2.5.2** aplicará vigencia, revocación, validación de usuarios activos y restricciones de acceso según el estado de las credenciales.
+- **2.5.2** aplica vigencia, revocación, validación de usuarios activos y restricciones de acceso según el estado de las credenciales.
 - **2.5.3** definirá permisos en código, su sincronización con PostgreSQL y el rol administrador del sistema.
 - **2.5.4** resolverá permisos efectivos y bloqueará operaciones no autorizadas mediante RBAC.
 - **2.5.5** incorporará infraestructura y servicios de auditoría.

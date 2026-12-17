@@ -2,8 +2,9 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { passwordSchema, emailSchema, firstNameSchema, lastNameSchema } from "../../validators/common.validation";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
-import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import type * as schema from "../db/schema";
+import { eq } from "drizzle-orm";
+import { users } from "../db/schema";
+import { credentialFields, credentialStatus, sessionLifetimeSeconds, type SessionDb } from "./session";
 import { getBetterAuthSecret, getBetterAuthUrl } from "../env";
 
 export function getUserFields(mode: "public" | "provisioning") {
@@ -30,10 +31,10 @@ export function getUserFields(mode: "public" | "provisioning") {
   } as const;
 }
 
-export function createAuthConfig(
-  db: NodePgDatabase<typeof schema>,
-  mode: "public" | "provisioning" = "public",
-  env: NodeJS.Dict<string> = process.env,
+function createAuthConfig(
+  db: SessionDb,
+  mode: "public" | "provisioning" | "login",
+  env: NodeJS.Dict<string>,
 ) {
   const baseURL = getBetterAuthUrl(env);
 
@@ -50,17 +51,37 @@ export function createAuthConfig(
     hooks: {
       before: createAuthMiddleware(async ({ path, body }) => {
         // Las rutas de cambio, establecimiento y restablecimiento usan newPassword.
-        if (path !== "/sign-up/email" && body?.newPassword === undefined) return;
-        const password = path === "/sign-up/email" ? body?.password : body.newPassword;
-        if (!passwordSchema.safeParse(password).success) {
-          throw new APIError("BAD_REQUEST", {
-            code: "INVALID_PASSWORD_LENGTH",
-            message: "La contraseña debe tener de 15 a 128 puntos de código Unicode.",
-          });
+        const allowed = mode === "login" ? path === "/sign-in/email"
+          : mode === "provisioning" ? path === "/sign-up/email"
+          : ["/get-session", "/sign-out", "/sign-up/email"].includes(path);
+        if (path === "/sign-up/email" || body?.newPassword !== undefined) {
+          const password = path === "/sign-up/email" ? body?.password : body.newPassword;
+          if (!passwordSchema.safeParse(password).success) {
+            throw new APIError("BAD_REQUEST", {
+              code: "INVALID_PASSWORD_LENGTH",
+              message: "La contraseña debe tener de 15 a 128 puntos de código Unicode.",
+            });
+          }
+        }
+        if (!allowed) {
+          throw new APIError("FORBIDDEN", { code: "OPERATION_NOT_ALLOWED", message: "Operación no permitida." });
         }
       }),
     },
     databaseHooks: {
+      session: {
+        create: {
+          async before(session) {
+            const [user] = await db.select(credentialFields).from(users)
+              .where(eq(users.id, session.userId)).for("update");
+            if (mode !== "login" || !user || credentialStatus(user) === "DENIED") {
+              throw new APIError("UNAUTHORIZED", {
+                code: "INVALID_EMAIL_OR_PASSWORD", message: "Invalid email or password",
+              });
+            }
+          },
+        },
+      },
       user: {
         create: {
           async before(user) {
@@ -75,7 +96,7 @@ export function createAuthConfig(
         },
       },
     },
-    user: { additionalFields: getUserFields(mode) },
+    user: { additionalFields: getUserFields(mode === "login" ? "public" : mode) },
     emailAndPassword: {
       enabled: true,
       disableSignUp: mode !== "provisioning",
@@ -88,7 +109,7 @@ export function createAuthConfig(
     },
     session: {
       storeSessionInDatabase: true,
-      expiresIn: 24 * 60 * 60,
+      expiresIn: sessionLifetimeSeconds,
       disableSessionRefresh: true,
       cookieCache: { enabled: false },
     },
@@ -106,8 +127,23 @@ export function createAuthConfig(
   } satisfies BetterAuthOptions;
 }
 
-export function createAuthInstances(db: NodePgDatabase<typeof schema>, env: NodeJS.Dict<string>) {
+export function createAuthInstances(db: SessionDb, env: NodeJS.Dict<string>) {
   const auth = betterAuth(createAuthConfig(db, "public", env));
   const provisioning = betterAuth(createAuthConfig(db, "provisioning", env));
-  return { auth, provision: provisioning.api.signUpEmail };
+  async function signIn(body: { email: string; password: string; rememberMe?: boolean }, headers?: Headers) {
+    return db.transaction(async (tx) => {
+      const login = betterAuth(createAuthConfig(tx, "login", env));
+      const result = await login.api.signInEmail({ body, headers, returnHeaders: true });
+      const [updated] = await tx.update(users).set({ lastLoginAt: new Date() })
+        .where(eq(users.id, result.response.user.id)).returning(credentialFields);
+      if (!updated || credentialStatus(updated) === "DENIED") {
+        throw new APIError("UNAUTHORIZED", {
+          code: "INVALID_EMAIL_OR_PASSWORD", message: "Invalid email or password",
+        });
+      }
+      return result.headers;
+    });
+  }
+
+  return { auth, signIn, provision: provisioning.api.signUpEmail };
 }

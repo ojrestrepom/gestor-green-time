@@ -78,7 +78,7 @@ El archivo está excluido de Git. No copies credenciales de DEV. El lector usa v
 | --- | --- |
 | `npm test` | Solo pruebas unitarias sintéticas, sin PostgreSQL |
 | `npm run db:test:check` | Comprueba la conexión e identidad de TEST |
-| `npm run test:integration` | Pruebas en serie sobre TEST ya migrado. Incluyen autenticación con datos sintéticos dentro de una transacción que se revierte |
+| `npm run test:integration` | Pruebas en serie sobre TEST ya migrado. Cubren autenticación, vigencia, restricciones y revocación con datos sintéticos en transacciones que se revierten |
 | `npm run db:test:migrate` | Aplica migraciones pendientes a TEST. Ejecutar por separado con autorización |
 
 No se requiere Next.js en ejecución. La falta de configuración o conexión causa un fallo explícito. Antes de migrar comprueba la identidad con el primer comando de base de datos. Cada operación vuelve a validar destino, usuarios, esquema y ruta en su propia sesión. No ejecutes migraciones simultáneas. Consulta la [arquitectura](docs/ARQUITECTURA.md).

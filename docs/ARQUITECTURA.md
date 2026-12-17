@@ -53,11 +53,11 @@ Las pruebas por responsabilidad viven en `tests/unit/*.test.ts`. Usan solicitude
 
 ## Administración y seguridad · Diseño aprobado
 
-Better Auth autenticará por correo y contraseña en Node.js. Gestor Green Time resolverá la autorización con su propio RBAC. El [modelo compartido](MODELO_DATOS.md) mantiene una identidad en `users`. PostgreSQL conserva credenciales protegidas, sesiones, asignaciones, contadores de solicitudes y auditoría administrativa.
+Better Auth autentica por correo y contraseña en Node.js. Gestor Green Time resolverá la autorización con su propio RBAC. El [modelo compartido](MODELO_DATOS.md) mantiene una identidad en `users`. PostgreSQL conserva credenciales protegidas, sesiones, asignaciones, contadores de solicitudes y auditoría administrativa.
 
 **Archivos existentes.** Dentro de Next.js ambas instancias reutilizarán Drizzle y el pool de `src/server/db/index.ts`, protegido por `server-only`. El adaptador usa las exportaciones del esquema de esa conexión con `usePlural: true`. La validación de entorno parte de `src/server/env.ts`.
 
-En `src/server/auth/`, `auth.config.ts` recibe la conexión Drizzle del proceso y prepara las políticas compartidas sin importar módulos exclusivos de Next.js. La fábrica `createAuthInstances` recibe la conexión y el entorno. `auth.ts`, protegido con `server-only`, inyecta la conexión del aplicativo y exporta `auth` con registro cerrado y solo la operación `provision` de la instancia privada. Esta operación nativa no activa cuentas ni acredita por sí sola la creación real ante duplicados. No conectar las instancias a rutas hasta completar los controles empresariales.
+En `src/server/auth/`, `auth.config.ts` recibe la conexión Drizzle del proceso y prepara las políticas compartidas sin importar módulos exclusivos de Next.js. La fábrica `createAuthInstances` recibe la conexión y el entorno. `auth.ts`, protegido con `server-only`, inyecta la conexión del aplicativo y expone `signIn`, `getAccess`, `signOut` y la operación privada `provision`. Esta última no activa cuentas ni acredita por sí sola la creación real ante duplicados. No conectar las instancias a rutas hasta completar los controles empresariales.
 
 **Archivos proyectados.** El Route Handler `src/app/api/auth/[...all]/route.ts` solo expondrá la instancia pública con registro cerrado. El aprovisionamiento privado carecerá de handler HTTP y usará `autoSignIn` desactivado. El script independiente `scripts/create-admin.ts` cargará su entorno y cerrará su pool temporal sin importar módulos `server-only`, ni siquiera indirectamente.
 
@@ -78,7 +78,7 @@ flowchart TD
     J --> K[Credencial, roles y auditoría antes de activar]
 ```
 
-Proteger Route Handlers y servicios, incluidas las llamadas desde Server Components. Revalidar actividad, contraseña y permisos efectivos en cada solicitud. Aplicar las [restricciones de acceso](REGLAS_NEGOCIO.md) también a rutas nativas. Las llamadas a `auth.api` requieren controles propios. Coordinar cambios administrativos y auditoría en la transacción correspondiente. La integración transaccional del alta está [pendiente de prueba](DECISIONES.md).
+Proteger Route Handlers y servicios, incluidas las llamadas desde Server Components. Revalidar actividad, contraseña y permisos efectivos en cada solicitud. Aplicar las [restricciones de acceso](REGLAS_NEGOCIO.md) también a rutas nativas. Las llamadas a `auth.api` requieren controles propios. Coordinar cambios administrativos y auditoría en la transacción correspondiente. La integración transaccional del alta empresarial completa está [pendiente de prueba](DECISIONES.md).
 
 Con `cacheComponents` y `partialPrefetching`, separar la interfaz pública reutilizable del contenido dependiente de la solicitud. No compartir datos privados, sesiones ni permisos en cachés entre solicitudes. Comprobar que precarga, navegación hacia atrás y cambio de usuario no revelen contenido anterior ni conserven privilegios revocados.
 
@@ -96,6 +96,21 @@ Quedan abiertos el diseño de tablas, atributos y estados, así como el método 
 Desarrollo local usa `green_time_dev`. La producción futura usará `green_time_prod`. Cada ambiente tendrá credenciales independientes y recibirá migraciones versionadas y revisadas. En producción se prevé separar los permisos operativos de los necesarios para migrar.
 
 Los documentos se conservarán en almacenamiento persistente y privado, fuera de `public/`, con acceso autorizado desde el servidor.
+
+## Sesiones en el servidor
+
+- `auth.config.ts` limita las vías nativas. Para iniciar sesión crea una instancia de uso transaccional con registro cerrado. El hook de emisión bloquea la fila del usuario una vez comprobada la contraseña. El inicio y el último acceso se confirman juntos.
+- `session.ts` valida la sesión firmada y lee su vigencia y el estado de credenciales actual en PostgreSQL. Solo entrega el estado y, cuando procede, identificadores de usuario y sesión. Ante errores de infraestructura se interrumpe la operación y se conserva el error para el tratamiento del servidor.
+- `session.service.ts` acepta una conexión o transacción para revocar por identificador. El cierre de sesión es independiente de la elegibilidad y devuelve las cabeceras de eliminación de cookies. La futura capa HTTP deberá trasladar las cabeceras de inicio y cierre al navegador.
+
+| Resultado de `getAccess` | Decisión |
+| --- | --- |
+| `UNAUTHENTICATED` | Falta una sesión válida o se alcanzó su caducidad. Solicitar autenticación. |
+| `DENIED` | Sesión existente sin usuario activo o con temporal no vigente. Permitir salir. |
+| `PASSWORD_CHANGE_REQUIRED` | Restringir al futuro cambio obligatorio y a la salida. |
+| `AUTHENTICATED` | Continuar a la futura comprobación de permisos. No concede permisos por sí mismo. |
+
+El [registro de decisiones](DECISIONES.md) detalla la vigencia, la exclusión concurrente y sus límites.
 
 ## Aislamiento de las pruebas de integración
 
