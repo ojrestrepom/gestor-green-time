@@ -28,14 +28,24 @@ export function parseTestConfig(contents: string) {
   }
 }
 
-function loadTestConfig() {
+function readTestEnvironment() {
   let contents: string;
   try {
     contents = readFileSync(".env.test.local", "utf8");
   } catch {
     throw new Error("No se pudo leer .env.test.local.");
   }
-  return parseTestConfig(contents);
+  return contents;
+}
+
+export function getTestAuthEnvironment() {
+  // La lista de rotación heredada tendría prioridad sobre el secreto explícito.
+  if (process.env.BETTER_AUTH_SECRETS) throw new Error("Lista de secretos heredada incompatible con TEST.");
+  const { BETTER_AUTH_SECRET, BETTER_AUTH_URL } = parseEnv(readTestEnvironment());
+  if (!BETTER_AUTH_SECRET || !BETTER_AUTH_URL) {
+    throw new Error("Configuración de Better Auth incompleta en TEST.");
+  }
+  return { BETTER_AUTH_SECRET, BETTER_AUTH_URL };
 }
 
 type Identity = {
@@ -58,7 +68,7 @@ export function verifyTestIdentity(row: Identity) {
 export async function withTestDatabase<T>(
   operation: (client: Client, identity: Identity) => Promise<T>,
 ) {
-  const config = loadTestConfig();
+  const config = parseTestConfig(readTestEnvironment());
   let failure = "No se pudo conectar a PostgreSQL de pruebas.";
   let client: Client | undefined;
   try {

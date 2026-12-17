@@ -48,24 +48,33 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.4.3 | Contratos de comunicación | Completada |
 | 2.4.4 | Pruebas automatizadas | Completada |
 | 2.5 | Autenticación, autorización y aprovisionamiento inicial | En curso |
-| 2.5.1 | Entorno de integración | En curso |
-| 2.5.1.A | Creación y verificación manual de TEST | Completada |
+| 2.5.1 | Integración funcional de Better Auth | Completada |
+| 2.5.1.A | Preparación del entorno PostgreSQL TEST | Completada |
 | 2.5.1.B | Infraestructura de pruebas de integración | Completada |
-| 2.5.1.C | Verificación posterior a la migración | Pendiente |
-| 2.5.2 | Configuración funcional de Better Auth y límites Unicode | Pendiente |
-| 2.5.3 | Aprovisionamiento privado | Pendiente |
-| 2.5.4 | Sesiones y controles de acceso | Pendiente |
-| 2.5.5 | Roles y permisos | Pendiente |
-| 2.5.6 | Auditoría y recuperación ante fallos | Pendiente |
-| 2.5.7 | Primer administrador | Pendiente |
-| 2.5.8 | Exposición controlada de autenticación y validación integral | Pendiente |
+| 2.5.1.C | Integración funcional de Better Auth | Completada |
+| 2.5.2 | Gestión de sesiones | Pendiente |
+| 2.5.3 | Catálogo de permisos y rol administrador | Pendiente |
+| 2.5.4 | Autorización RBAC | Pendiente |
+| 2.5.5 | Auditoría | Pendiente |
+| 2.5.6 | Creación controlada de usuarios | Pendiente |
+| 2.5.7 | Gestión de contraseñas | Pendiente |
+| 2.5.8 | Primer administrador e integración | Pendiente |
 | 2.6 | Layout principal y rutas protegidas | Pendiente |
 | 2.7 | Gestión de usuarios y roles | Pendiente |
 | 2.8 | Validación integral | Pendiente |
 
-Los títulos de 2.5.1.C y 2.5.2 a 2.5.8 son propuestas de organización pendientes de confirmar.
+**Alcance de las intervenciones**
 
-La primera migración se aprobó, aplicó y [verificó en desarrollo](MODELO_DATOS.md). El responsable del proyecto aprobó la actividad 2.4. En 2.5 se deberá conciliar el cómputo de la longitud de contraseñas Unicode entre Zod y Better Auth antes de habilitar la creación y modificación de contraseñas. En 2.5, antes de crear cuentas, disponer de los servicios y comprobar los controles de identidad, credenciales, roles, auditoría, recuperación de fallos y exclusión concurrente del primer administrador. Validar la recuperación extraordinaria antes de producción.
+- **2.5.1.C** cubre identidades sintéticas, almacenamiento de credenciales, autenticación nativa, persistencia y recuperación de sesiones y la [política Unicode](DECISIONES.md).
+- **2.5.2** aplicará vigencia, revocación, validación de usuarios activos y restricciones de acceso según el estado de las credenciales.
+- **2.5.3** definirá permisos en código, su sincronización con PostgreSQL y el rol administrador del sistema.
+- **2.5.4** resolverá permisos efectivos y bloqueará operaciones no autorizadas mediante RBAC.
+- **2.5.5** incorporará infraestructura y servicios de auditoría.
+- **2.5.6** coordinará el alta empresarial, la asignación de roles y la activación con consistencia transaccional.
+- **2.5.7** reutilizará la política Unicode de 2.5.1.C para claves temporales, vencimiento, cambio obligatorio y restablecimiento, con revocación de sesiones.
+- **2.5.8** creará de forma segura el primer administrador, habilitará los endpoints de forma controlada y validará integralmente la autenticación y la autorización.
+
+La primera migración se aprobó, aplicó y [verificó en desarrollo](MODELO_DATOS.md). El responsable del proyecto aprobó la actividad 2.4. En 2.5, antes de crear cuentas, disponer de los servicios y comprobar los controles de identidad, credenciales, roles, auditoría, recuperación de fallos y exclusión concurrente del primer administrador. Validar la recuperación extraordinaria antes de producción.
 
 ### 03 · Catálogos y productos — Pendiente
 

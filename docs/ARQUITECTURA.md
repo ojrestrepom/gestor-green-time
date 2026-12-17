@@ -14,7 +14,7 @@ Gestor Green Time adopta un monolito modular. La aplicación se despliega como u
 | `src/server/api/` | Lectura JSON, respuestas de éxito y conversión de errores a HTTP |
 | `tests/unit/` | Pruebas de errores, validadores y contratos con Node.js Test Runner y tsx |
 | `src/server/` | Código del servidor y validación del entorno en `env.ts` |
-| `src/server/auth/` | Opciones tipadas de autenticación, sin servicio operativo |
+| `src/server/auth/` | Configuración y dos instancias internas de Better Auth sin rutas HTTP |
 | `src/server/models/` | Diez tablas de administración y seguridad, una por archivo con su tipo inferido |
 | `src/server/db/` | Pool de PostgreSQL, conexión de Drizzle y esquema central |
 | `public/` | Recursos públicos de la interfaz |
@@ -49,7 +49,7 @@ El servicio aplica las reglas, coordina las operaciones y delimita la transacci�
 
 En las futuras API JSON propias, el Route Handler leerá el cuerpo con `readJson`, validará la entrada con el esquema de la operación y responderá mediante `apiSuccess` o `handleApiError`. Los servicios podrán lanzar `AppError` sin importar Next.js. El traductor de persistencia reconoce la causa de pg dentro del error de Drizzle sin abrir conexiones. Las [convenciones](CONVENCIONES.md) delimitan la información pública y las excepciones al contrato.
 
-Las pruebas por responsabilidad viven en `tests/unit/*.test.ts`. Usan solicitudes y respuestas en memoria. La comprobación de la conexión y las futuras pruebas de integración con PostgreSQL se mantienen separadas.
+Las pruebas por responsabilidad viven en `tests/unit/*.test.ts`. Usan solicitudes y respuestas en memoria. La comprobación de la conexión y las pruebas de integración con PostgreSQL se mantienen separadas.
 
 ## Administración y seguridad · Diseño aprobado
 
@@ -57,7 +57,7 @@ Better Auth autenticará por correo y contraseña en Node.js. Gestor Green Time 
 
 **Archivos existentes.** Dentro de Next.js ambas instancias reutilizarán Drizzle y el pool de `src/server/db/index.ts`, protegido por `server-only`. El adaptador usa las exportaciones del esquema de esa conexión con `usePlural: true`. La validación de entorno parte de `src/server/env.ts`.
 
-En `src/server/auth/`, `auth.config.ts` recibe la conexión Drizzle del proceso y prepara las políticas compartidas sin importar módulos exclusivos de Next.js. El módulo `auth.ts`, protegido con `server-only`, prepara solo las opciones públicas con la conexión existente. Ninguno inicia Better Auth. La validación de las nuevas variables se difiere hasta solicitar las opciones.
+En `src/server/auth/`, `auth.config.ts` recibe la conexión Drizzle del proceso y prepara las políticas compartidas sin importar módulos exclusivos de Next.js. La fábrica `createAuthInstances` recibe la conexión y el entorno. `auth.ts`, protegido con `server-only`, inyecta la conexión del aplicativo y exporta `auth` con registro cerrado y solo la operación `provision` de la instancia privada. Esta operación nativa no activa cuentas ni acredita por sí sola la creación real ante duplicados. No conectar las instancias a rutas hasta completar los controles empresariales.
 
 **Archivos proyectados.** El Route Handler `src/app/api/auth/[...all]/route.ts` solo expondrá la instancia pública con registro cerrado. El aprovisionamiento privado carecerá de handler HTTP y usará `autoSignIn` desactivado. El script independiente `scripts/create-admin.ts` cargará su entorno y cerrará su pool temporal sin importar módulos `server-only`, ni siquiera indirectamente.
 
@@ -103,6 +103,6 @@ DEV usa `green_time_dev` con `green_time_app` y conserva sus scripts y configura
 
 Los scripts de comprobación y migración de TEST y las pruebas de `tests/integration/*.test.ts` usan `withTestDatabase` de `scripts/lib/test-db.ts`. La operación recibe el mismo cliente verificado. El ayudante espera su finalización y cierra la sesión incluso ante errores. Cada módulo debe usar ese cliente para sus consultas. Las pruebas de `tests/unit/` solo ejercitan las funciones puras con datos sintéticos cuando prueban estas protecciones.
 
-Node.js y tsx ejecutan un archivo de integración por vez. Mantener las pruebas internas secuenciales hasta definir aislamiento. La suite no migra ni limpia datos automáticamente. Ver [comandos](../README.md).
+Node.js y tsx ejecutan un archivo de integración por vez. Mantener las pruebas internas secuenciales hasta definir aislamiento. La suite requiere TEST migrado. `auth.test.ts` importa la fábrica sin inicializar DEV y usa la configuración exclusiva de TEST. Abre una transacción en el cliente verificado. Las operaciones del adaptador usan transacciones anidadas mediante puntos de guardado. Un fallo deliberado al finalizar, o cualquier excepción anterior, revierte exclusivamente la fixture, incluidas las filas auxiliares. Se contrastan los conteos antes y después. Solo la fixture activa una identidad con clave definitiva. Ver [comandos](../README.md).
 
 La verificación general (`npm run verify`) encadena los scripts de pruebas unitarias, lint, tipos y compilación. La verificación de integración (`npm run verify:integration`) encadena la comprobación de TEST y su suite. Cada prueba vuelve a validar su sesión. npm ejecuta los pasos en orden y se detiene ante un fallo. Las migraciones permanecen separadas de ambas verificaciones.

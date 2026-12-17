@@ -120,7 +120,7 @@ Se mantiene el seguimiento de `esbuild`, de la API `unstable_rethrow` y de los t
 
 Se usa la API estándar Request/Response, sin endpoints. Se separa la lectura del análisis JSON. La traducción de errores de pg exige la clase del controlador y examina hasta ocho causas, con detección de ciclos. El límite también protege la propagación de señales de Next.js mediante `unstable_rethrow` de su versión 16.5.2. Revisar esta API inestable cuando se actualice Next.js. No se agregó logging ni se escriben errores técnicos en auditoría.
 
-**Pendiente para la actividad 2.5.** Zod 4.6.7 mide puntos de código y Better Auth 1.7.30 compara unidades UTF-16 en sus controles de longitud. La diferencia se reproduce con emojis. Se conserva el intervalo aprobado de 15 a 128 en ambos componentes. Resolver la discrepancia y comunicar los límites Unicode antes de habilitar la creación y modificación de contraseñas. El validador entrega el valor intacto. La utilidad scrypt de Better Auth aplica NFKC posteriormente al calcular el hash.
+**Longitud Unicode.** La discrepancia entre Zod y Better Auth se resolvió en DT-2.5.1.C-03.
 
 ## Pendientes
 
@@ -140,3 +140,12 @@ En 2.5.1.A el responsable creó y verificó manualmente `green_time_test` con su
 **Cierre aprobado de 2.5.1.B.** El responsable corrigió los archivos locales y aplicó la migración inicial en TEST. Una segunda ejecución manual no duplicó el registro. DEV y TEST mantienen una migración con SHA-256 `9fc86d41b61320966790138b31b89f38cb64499c0f73827e7af09fc6288240f4` y `created_at` igual a `1797461058709`. Se confirmaron en TEST 10 tablas vacías, 78 columnas, 10 PK, 13 FK, 4 UNIQUE, 2 CHECK y 21 índices. La aprobación incluye 57 pruebas unitarias y una de integración satisfactorias, sin fallos ni omisiones.
 
 **Mejora pendiente.** Durante la configuración, `.env.local` llegó a apuntar a TEST. Proteger la identidad de destino de los comandos de desarrollo, especialmente `db:migrate`, antes de operar y en la misma sesión que ejecutará la operación. Las verificaciones consolidadas no sustituyen esta protección.
+
+### Integración funcional de Better Auth · 2.5.1.C
+
+- **DT-2.5.1.C-01 · Configuración compartida.** Dos instancias de Better Auth 1.7.30 usan las mismas tablas, políticas y adaptador Drizzle. Solo la privada permite registro, sin inicio automático. El alta deriva el nombre, normaliza el correo y preserva los valores iniciales de inactividad y cambio obligatorio. Ante duplicados, comprobar la persistencia porque la biblioteca puede devolver una identidad sintética.
+- **DT-2.5.1.C-02 · Aislamiento.** Inyectar la transacción del cliente TEST comprobado y los valores explícitos de `.env.test.local`. Rechazar una lista de rotación heredada que pueda prevalecer sobre el secreto. Revertir los datos sintéticos y comprobar los conteos de usuarios, cuentas, sesiones, verificaciones y límites. La [arquitectura](ARQUITECTURA.md) describe el aislamiento.
+- **DT-2.5.1.C-03 · Contraseñas.** El hook oficial previo usa `passwordSchema` sobre la entrada intacta en alta, establecimiento, cambio y restablecimiento. Se exigen 15 a 128 puntos de código. El límite interno de 256 unidades UTF-16 admite 128 caracteres suplementarios. Zod rechaza cualquier exceso de puntos de código. El responsable autorizó NFKC exclusivamente dentro del hash oficial scrypt y su verificación. Por ello dos representaciones equivalentes bajo NFKC pueden autenticar la misma credencial. Revisar los hooks al incorporar nuevas rutas o actualizar Better Auth.
+- **DT-2.5.1.C-04 · Exposición diferida.** Se utiliza solo la API programática. Se posponen los endpoints hasta 2.5.8. La autenticación nativa no aplica por sí sola las reglas empresariales de acceso.
+
+En TEST se verificaron INT-AUTH-001 a 012, los ocho límites ASCII y Unicode y las vías alternativas de establecimiento y restablecimiento. Se recuperó la sesión persistida y se comprobó la reversión ante fallo. Quedan fuera de esta prueba la concurrencia, el limitador HTTP y el alta empresarial con roles y auditoría.

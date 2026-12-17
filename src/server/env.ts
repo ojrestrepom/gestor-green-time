@@ -20,16 +20,16 @@ const authUrl = z.string().trim().refine((value) => {
   return url.protocol === "https:" || process.env.NODE_ENV !== "production";
 });
 
-export function getBetterAuthSecret() {
-  const result = authSecret.safeParse(process.env.BETTER_AUTH_SECRET);
+export function getBetterAuthSecret(env: NodeJS.Dict<string> = process.env) {
+  const result = authSecret.safeParse(env.BETTER_AUTH_SECRET);
   if (!result.success) {
     throw new Error("BETTER_AUTH_SECRET requiere al menos 32 caracteres aleatorios sin espacios.");
   }
   return result.data;
 }
 
-export function getBetterAuthUrl() {
-  const result = authUrl.safeParse(process.env.BETTER_AUTH_URL);
+export function getBetterAuthUrl(env: NodeJS.Dict<string> = process.env) {
+  const result = authUrl.safeParse(env.BETTER_AUTH_URL);
   if (!result.success) {
     throw new Error("BETTER_AUTH_URL requiere un origen HTTP o HTTPS. En producción exige HTTPS.");
   }

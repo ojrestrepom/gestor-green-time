@@ -12,7 +12,7 @@
 - `npm run lint` revisa el código con ESLint.
 - `npm run typecheck` genera los tipos de rutas de Next.js y ejecuta la comprobación de TypeScript.
 
-Las pruebas de `tests/unit/` usan datos sintéticos y clases reales de pg y Drizzle, sin ejecutar consultas. Funcionan sin servidor Next.js, PostgreSQL, variables de autenticación ni servicios externos. Las futuras pruebas de integración deberán verificar la persistencia real y los flujos completos por separado.
+Las pruebas de `tests/unit/` usan datos sintéticos y clases reales de pg y Drizzle, sin ejecutar consultas. Funcionan sin servidor Next.js, PostgreSQL, variables de autenticación ni servicios externos. Las pruebas de integración verifican por separado la persistencia real en TEST.
 
 ## PostgreSQL y Drizzle ORM
 
@@ -36,7 +36,7 @@ Ejecuta `npm run db:studio` y abre [Drizzle Studio](https://local.drizzle.studio
 
 ## Configuración de Better Auth
 
-La actividad 2.3.1 prepara las opciones de servidor. La actividad 2.3.2 define el esquema Drizzle. La integración funcional de Better Auth, las rutas y la interfaz de acceso siguen pendientes. Los comandos actuales de base de datos no requieren las variables de autenticación.
+La actividad 2.3.1 prepara las opciones de servidor. La actividad 2.3.2 define el esquema Drizzle. Better Auth funciona mediante su API interna. La exposición HTTP y la interfaz de acceso siguen pendientes. Los comandos actuales de base de datos no requieren las variables de autenticación.
 
 Configura manualmente estas variables en `.env.local` sin sobrescribir `DATABASE_URL`. En producción usa secretos independientes del entorno de desarrollo.
 
@@ -63,14 +63,14 @@ Desde PowerShell en la raíz del proyecto, ejecuta cada comando según el alcanc
 - `npm run verify` ejecuta pruebas unitarias, ESLint, comprobación de tipos y compilación, en ese orden.
 - `npm run verify:integration` comprueba la identidad de TEST y ejecuta su suite en serie. Requiere PostgreSQL y `.env.test.local`.
 
-Ambos se detienen en el primer fallo. Ninguno ejecuta migraciones ni limpia datos.
+Ambos se detienen en el primer fallo. Ninguno aplica migraciones. La suite revierte únicamente sus propias escrituras en TEST.
 
 ## Pruebas con PostgreSQL
 
 Desde la raíz, usa Node.js 24 y crea localmente `.env.test.local` con estas variables independientes de desarrollo.
 
 - `DATABASE_URL` con formato `postgresql://green_time_test_app:CLAVE_CODIFICADA@localhost:5432/green_time_test`. Sustituye el marcador por la clave de TEST codificada para URL. No agregues parámetros ni fragmentos.
-- `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL` propios de TEST, reservados para la integración posterior. Los comandos de base de datos solo necesitan la primera variable.
+- `BETTER_AUTH_SECRET` y `BETTER_AUTH_URL` propios de TEST, obligatorios para la suite de integración. Los comandos de base de datos solo necesitan la primera variable.
 
 El archivo está excluido de Git. No copies credenciales de DEV. El lector usa valores literales del archivo, sin expansión, variables heredadas ni respaldo en otros archivos.
 
@@ -78,7 +78,7 @@ El archivo está excluido de Git. No copies credenciales de DEV. El lector usa v
 | --- | --- |
 | `npm test` | Solo pruebas unitarias sintéticas, sin PostgreSQL |
 | `npm run db:test:check` | Comprueba la conexión e identidad de TEST |
-| `npm run test:integration` | Pruebas en serie contra TEST. La inicial solo lee la identidad y verifica el cierre |
+| `npm run test:integration` | Pruebas en serie sobre TEST ya migrado. Incluyen autenticación con datos sintéticos dentro de una transacción que se revierte |
 | `npm run db:test:migrate` | Aplica migraciones pendientes a TEST. Ejecutar por separado con autorización |
 
 No se requiere Next.js en ejecución. La falta de configuración o conexión causa un fallo explícito. Antes de migrar comprueba la identidad con el primer comando de base de datos. Cada operación vuelve a validar destino, usuarios, esquema y ruta en su propia sesión. No ejecutes migraciones simultáneas. Consulta la [arquitectura](docs/ARQUITECTURA.md).
