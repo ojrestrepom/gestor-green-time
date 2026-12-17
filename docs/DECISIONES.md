@@ -195,7 +195,7 @@ Las pruebas secuenciales cubren el límite absoluto, los cambios de estado y la 
 
 ### Creación controlada de usuarios · 2.5.6
 
-El responsable aprobó las diez decisiones siguientes. La intervención A cubre el aprovisionamiento técnico. B implementa el servicio empresarial. Las diez decisiones están aplicadas en el alta. La implementación de B y del conjunto 2.5.6 queda pendiente de revisión y aprobación.
+El responsable aprobó las diez decisiones siguientes, aplicadas en el alta. Tras aprobar el aprovisionamiento técnico de 2.5.6.A, revisó y aprobó el servicio empresarial de 2.5.6.B y la actividad completa 2.5.6.
 
 | Decisión | Alcance y estado |
 | --- | --- |

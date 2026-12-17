@@ -56,9 +56,9 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.5.3 | Catálogo de permisos y rol administrador | Completada |
 | 2.5.4 | Autorización RBAC | Completada y aprobada |
 | 2.5.5 | Auditoría | Completada y aprobada |
-| 2.5.6 | Creación controlada de usuarios | Implementada y verificada, pendiente de revisión y aprobación |
+| 2.5.6 | Creación controlada de usuarios | Completada y aprobada |
 | 2.5.6.A | Aprovisionamiento transaccional y credenciales temporales | Completada y aprobada |
-| 2.5.6.B | Servicio empresarial de creación de usuarios | Implementada y verificada, pendiente de revisión y aprobación |
+| 2.5.6.B | Servicio empresarial de creación de usuarios | Completada y aprobada |
 | 2.5.7 | Gestión de contraseñas | Pendiente |
 | 2.5.8 | Primer administrador e integración | Pendiente |
 | 2.6 | Layout principal y rutas protegidas | Pendiente |
