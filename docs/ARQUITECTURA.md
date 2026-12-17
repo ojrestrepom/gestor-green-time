@@ -78,7 +78,7 @@ flowchart TD
     J --> K[Credencial, roles y auditoría antes de activar]
 ```
 
-Proteger Route Handlers y servicios, incluidas las llamadas desde Server Components. Revalidar actividad, contraseña y permisos efectivos en cada solicitud. Aplicar las [restricciones de acceso](REGLAS_NEGOCIO.md) también a rutas nativas. Las llamadas a `auth.api` requieren controles propios. Coordinar cambios administrativos y auditoría en la transacción correspondiente. La integración transaccional del alta empresarial completa está [pendiente de prueba](DECISIONES.md).
+Proteger Route Handlers y servicios, incluidas las llamadas desde Server Components. Revalidar actividad, contraseña y permisos efectivos en cada solicitud. Aplicar las [restricciones de acceso](REGLAS_NEGOCIO.md) también a rutas nativas. Las llamadas a `auth.api` requieren controles propios. Coordinar cambios administrativos y auditoría en la transacción correspondiente. La integración transaccional del alta empresarial completa está [verificada en TEST](DECISIONES.md).
 
 Con `cacheComponents` y `partialPrefetching`, separar la interfaz pública reutilizable del contenido dependiente de la solicitud. No compartir datos privados, sesiones ni permisos en cachés entre solicitudes. Comprobar que precarga, navegación hacia atrás y cambio de usuario no revelen contenido anterior ni conserven privilegios revocados.
 
@@ -141,14 +141,29 @@ Cada función devuelve un `AuthorizedActor` con `userId`, `sessionId` y `permiss
 
 ## Aprovisionamiento transaccional
 
-La única entrada interna de alta es `provisionUser(tx, input, temporaryPassword, env)` en `auth.config.ts`. Se mantiene junto a la configuración privada para no exportar un fabricante de instancias con registro abierto. Recibe una transacción Drizzle de node-postgres, el perfil estricto, la clave por separado y el entorno explícito. En TEST se inyectan la transacción del cliente verificado y `getTestAuthEnvironment()`. No se importa el pool DEV.
+La operación interna de aprovisionamiento es `provisionUser(tx, input, temporaryPassword, env)` en `auth.config.ts`. Se mantiene junto a la configuración privada para no exportar un fabricante de instancias con registro abierto. Recibe una transacción Drizzle de node-postgres, el perfil estricto, la clave por separado y el entorno explícito. En TEST se inyectan la transacción del cliente verificado y `getTestAuthEnvironment()`. No se importa el pool DEV.
 
-1. Validar con `provisionIdentitySchema` y derivar el nombre con `provisionUserSchema`. El primero se podrá componer en B. Recortar nombres, correo, teléfono y cargo. Normalizar el correo a minúsculas. Solo teléfono y cargo son opcionales.
+1. Validar con `provisionIdentitySchema` y derivar el nombre con `provisionUserSchema`. El contrato empresarial extiende el primero. Recortar nombres, correo, teléfono y cargo. Normalizar el correo a minúsculas. Solo teléfono y cargo son opcionales.
 2. Comprobar ausencia previa y abrir un punto de guardado. La instancia privada ligada a la transacción llama a `signUpEmail`. El adaptador oficial con `transaction: true` anida su trabajo mediante otro punto de guardado. Liberarlo no confirma la transacción exterior.
 3. Rechazar tokens o cookies de sesión. Comprobar por correo la identidad persistida, el UUID devuelto, el perfil, el estado inicial y una única cuenta asociada del proveedor `credential`. Verificar la contraseña con el verificador oficial de Better Auth. No escribir hashes directamente.
 4. Devolver únicamente `id`, `firstName`, `lastName`, `email`, `phone`, `jobTitle` e `isActive: false`. Son los datos de referencia y perfil para las siguientes operaciones. El servicio llamador deberá propagar los errores y confirmar todo el alta antes de entregar una credencial.
 
 `temporary-password.ts` genera la contraseña con 18 bytes criptográficos en base64url. La operación acepta la política general de 15 a 128 puntos de código y no altera la entrada. Solo el hash oficial usa NFKC. La cuenta queda con cambio obligatorio, correo sin verificar y fechas de último acceso y vencimiento nulas. Mientras permanezca inactiva no puede iniciar sesión.
+
+## Servicio empresarial de alta
+
+En `src/server/services/user.service.ts`, `createUser(input)` obtiene los encabezados de Next.js y la conexión de la aplicación solo al invocarse. El núcleo `createUserWithDatabase(db, env, requestHeaders, input)` recibe una conexión raíz libre de transacciones externas y rechaza transacciones Drizzle anidadas. Solo código de servidor puede proporcionar estas dependencias. TEST inyecta su propio cliente y entorno.
+
+1. Validar el perfil estricto más `roleIds`, un arreglo no vacío de UUID únicos en minúsculas. Separar los roles del perfil. Rechazar campos adicionales, incluidos actor, permisos y contraseña. Exigir sesión habilitada y ambos permisos `users.create` y `users.assign-roles`.
+2. Abrir la transacción READ COMMITTED. Tomar `acquireAdministrationLock(tx)` de `administration-lock.ts`, después bloquear con FOR UPDATE al usuario actor y por último su sesión. Repetir la autenticación y el control RBAC en esa conexión y exigir la misma pareja usuario/sesión. Se aplican los límites y estados de acceso existentes.
+3. Consultar de una vez los roles activos y sus concesiones. Exigir el conjunto exacto. La unión de códigos reconocidos debe ser subconjunto de los permisos actuales del actor, incluso para SYSTEM_ADMIN. No se exige compartir rol. Un rol sin códigos vigentes es admisible.
+4. Generar la temporal y aprovisionar la identidad inactiva. Insertar las asignaciones con fecha de PostgreSQL y `assignedBy` del actor. Contrastar el conjunto devuelto. Activar solo ese UUID inactivo con `createdBy` y `updatedBy` del actor, cambio obligatorio, correo sin verificar y último acceso nulo. La emisión es el instante de servidor usado como `updatedAt` al activar. Sumar las 24 horas de `temporaryPasswordLifetimeMs` para el vencimiento.
+5. Registrar en la misma transacción `users.created` con perfil inicial inactivo, `users.roles-changed` de vacío a roles persistidos y `users.activated` de inactivo a activo. Las tres inserciones deben devolver identificador. Cualquier fallo revierte el alta. Tras confirmar, la temporal vigente permite entrar solo en `PASSWORD_CHANGE_REQUIRED`.
+6. Devolver tras el COMMIT únicamente `userId`, `firstName`, `lastName`, `email`, `roleIds`, `temporaryPassword` y `temporaryPasswordExpiresAt` en ISO. El futuro endpoint deberá aplicar límites de solicitudes, transporte seguro y `Cache-Control: no-store`, sin registrar la respuesta. Si se pierde tras confirmar, usar el futuro restablecimiento autorizado. No recuperar la clave ni repetir automáticamente el alta.
+
+La sincronización comparte el bloqueo asesor transaccional del alta. Toda futura modificación de usuarios, asignaciones, roles o permisos y la inicialización del administrador deben adquirirlo antes de las lecturas definitivas y conservarlo hasta el COMMIT o ROLLBACK. La garantía de delegación depende de que todos los escritores respeten este protocolo. No esperar interacción humana ni servicios externos bajo bloqueo.
+
+Las sesiones requieren además coordinación por fila. El inicio y la revocación global toman primero el usuario. La revocación individual elimina directamente la sesión. Si esta desapareció antes de bloquearla, el alta falla. Si ya se bloqueó, la eliminación espera al fin de la transacción.
 
 ## Auditoría transaccional
 
@@ -201,5 +216,7 @@ Node.js y tsx ejecutan un archivo de integración por vez. Mantener las pruebas 
 La suite de integración activa la condición de Node.js `react-server` para importar el servicio protegido por `server-only`. En `audit.test.ts` dos clientes TEST verificados comprueban la visibilidad antes y después de un COMMIT real. La limpieza de la prueba elimina primero sus evidencias identificadas por UUID, actor y entidad y después su usuario por UUID y correo sintético. Se comprueba la ausencia de ambas clases de registros. Esta excepción solo existe en TEST.
 
 En `provisioning.test.ts` dos conexiones independientes comprueban visibilidad, reversión, bloqueo controlado de inserción de credenciales y concurrencia. La limpieza identifica al usuario por el correo sintético único y su UUID, elimina su credencial antes del usuario y comprueba las diez tablas vacías. El generador se prueba en un proceso aislado con `react-server` para no alterar las condiciones de las pruebas unitarias de Next.js.
+
+En `user.test.ts` tres clientes verificados observan esperas mediante `pg_blocking_pids` con tiempo acotado. Un bloqueo de tabla en TEST detiene la auditoría para verificar invisibilidad y revocación concurrente. Un intermediario exclusivo de pruebas sustituye el envío de una sentencia elegida por una división por cero real en PostgreSQL, incluso antes de enviar COMMIT. La conexión independiente contrasta el estado anterior y posterior. Con las tablas inicialmente vacías, la limpieza en `finally` usa correos sintéticos, UUID y códigos del catálogo de prueba y verifica las diez tablas.
 
 La verificación general (`npm run verify`) encadena los scripts de pruebas unitarias, lint, tipos y compilación. La verificación de integración (`npm run verify:integration`) encadena la comprobación de TEST y su suite. Cada prueba vuelve a validar su sesión. npm ejecuta los pasos en orden y se detiene ante un fallo. Las migraciones permanecen separadas de ambas verificaciones.

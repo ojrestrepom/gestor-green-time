@@ -1,4 +1,5 @@
-import { eq, sql } from "drizzle-orm";
+import { acquireAdministrationLock } from "../db/administration-lock";
+import { eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { isPermissionCode, permissionCatalog, SYSTEM_ADMIN } from "../../constants/permissions";
 import * as schema from "../db/schema";
@@ -14,7 +15,7 @@ export class ReservedRoleConflict extends Error {
 export async function syncPermissions(db: NodePgDatabase<typeof schema>) {
   return db.transaction(async tx => {
     // Clave estable del catálogo, hasta el fin de la transacción exterior.
-    await tx.execute(sql`select pg_advisory_xact_lock(1196708436, 253)`);
+    await acquireAdministrationLock(tx);
     const stored = await tx.select().from(permissions).orderBy(permissions.code);
     const byCode = new Map(stored.map(p => [p.code, p]));
     const obsolete = stored.filter(p => !isPermissionCode(p.code)).map(p => p.code);

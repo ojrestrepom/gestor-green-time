@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { provisionUserSchema } from "../../src/validators/user.validation";
+import { createUserSchema, provisionUserSchema } from "../../src/validators/user.validation";
 
 const identity = { firstName: " Ana ", lastName: " López ", email: " ANA@EXAMPLE.INVALID " };
 
@@ -38,5 +38,34 @@ test("rechaza individualmente atributos protegidos, credenciales y propiedades e
     "temporaryPasswordExpiresAt", "createdBy", "updatedBy", "roles", "roleIds", "permissions",
     "token", "hash", "password", "extra"]) {
     assert.ok(!provisionUserSchema.safeParse({ ...identity, [key]: "synthetic" }).success);
+  }
+});
+
+const id = "abcdef01-1234-4123-8123-123456789abc";
+const input = { ...identity, roleIds: [id.toUpperCase()] };
+
+test("el alta normaliza UUID y conserva el contrato privado del perfil", () => {
+  for (const optional of [{}, { phone: "001", jobTitle: "Técnica" }]) {
+    const { roleIds, ...profile } = createUserSchema.parse({ ...input, ...optional });
+    assert.deepEqual(roleIds, [id]);
+    assert.equal(profile.email, "ana@example.invalid");
+    assert.deepEqual(provisionUserSchema.parse(profile), provisionUserSchema.parse({ ...identity, ...optional }));
+  }
+});
+
+test("el alta exige identidad y roles únicos válidos", () => {
+  for (const key of Object.keys(input)) {
+    assert.ok(!createUserSchema.safeParse({ ...input, [key]: undefined }).success);
+  }
+  for (const roleIds of [id, [], ["x"], [id, id], [id, id.toUpperCase()]]) {
+    assert.ok(!createUserSchema.safeParse({ ...input, roleIds }).success);
+  }
+});
+
+test("el alta rechaza credenciales, permisos y atributos de servidor", () => {
+  for (const key of ["id", "name", "password", "temporaryPassword", "isActive", "emailVerified",
+    "mustChangePassword", "temporaryPasswordExpiresAt", "lastLoginAt", "createdBy", "updatedBy",
+    "actorId", "permissions", "extra"]) {
+    assert.ok(!createUserSchema.safeParse({ ...input, [key]: "extra" }).success);
   }
 });

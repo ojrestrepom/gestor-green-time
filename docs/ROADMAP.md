@@ -29,7 +29,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 - **Dependencias** — 01 y validación de responsabilidades.
 - **Entregables** — Gestión de cuentas, autenticación y autorización.
 - **Aceptación** — Una cuenta activa realiza las acciones permitidas, las restricciones se aplican en el servidor y se identifica al responsable.
-- **Decisiones pendientes** — Concretar la matriz operativa de roles y permisos y los límites por IP y cuenta. La [integración aprobada](DECISIONES.md) requiere pruebas de aprovisionamiento empresarial, concurrencia y limitación de solicitudes.
+- **Decisiones pendientes** — Concretar la matriz operativa de roles y permisos y los límites por IP y cuenta. La [integración aprobada](DECISIONES.md) requiere aún pruebas del primer administrador, protección concurrente del último administrador y limitación de solicitudes.
 
 | Actividad | Alcance | Estado |
 | --- | --- | --- |
@@ -56,9 +56,9 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.5.3 | Catálogo de permisos y rol administrador | Completada |
 | 2.5.4 | Autorización RBAC | Completada y aprobada |
 | 2.5.5 | Auditoría | Completada y aprobada |
-| 2.5.6 | Creación controlada de usuarios | En curso |
+| 2.5.6 | Creación controlada de usuarios | Implementada y verificada, pendiente de revisión y aprobación |
 | 2.5.6.A | Aprovisionamiento transaccional y credenciales temporales | Completada y aprobada |
-| 2.5.6.B | Servicio empresarial de creación de usuarios | Pendiente |
+| 2.5.6.B | Servicio empresarial de creación de usuarios | Implementada y verificada, pendiente de revisión y aprobación |
 | 2.5.7 | Gestión de contraseñas | Pendiente |
 | 2.5.8 | Primer administrador e integración | Pendiente |
 | 2.6 | Layout principal y rutas protegidas | Pendiente |
@@ -70,10 +70,10 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 - **2.5.1.C** cubre identidades sintéticas, almacenamiento de credenciales, autenticación nativa, persistencia y recuperación de sesiones y la [política Unicode](DECISIONES.md).
 - **2.5.2** aplica vigencia, revocación, validación de usuarios activos y restricciones de acceso según el estado de las credenciales.
 - **2.5.3** define los permisos en código y sincroniza el catálogo y el rol administrador del sistema. La inicialización de DEV fue autorizada, ejecutada y verificada.
-- **2.5.4** aporta resolución de permisos efectivos y comprobaciones RBAC por solicitud. La protección de cada servicio futuro y los controles transaccionales de delegación y último administrador quedan pendientes.
-- **2.5.5** aporta contratos y registro transaccional de auditoría. Quedan pendientes la integración en operaciones empresariales y la separación de privilegios antes de producción.
+- **2.5.4** aporta resolución de permisos efectivos y comprobaciones RBAC por solicitud. El alta ya aplica la delegación transaccional. Faltan los demás servicios y la protección del último administrador.
+- **2.5.5** aporta contratos y registro transaccional de auditoría. Quedan pendientes la integración en las demás operaciones empresariales y la separación de privilegios antes de producción.
 - **2.5.6.A** crea identidad inactiva y credencial en una transacción inyectada. Incluye generación de claves temporales y control de duplicados.
-- **2.5.6.B** coordinará autorización, concurrencia administrativa, autoridad delegable, roles, vencimiento, activación y auditoría. La entrega de la temporal exigirá un COMMIT exitoso.
+- **2.5.6.B** coordina autorización, concurrencia administrativa, autoridad delegable, roles, vencimiento, activación y auditoría. La entrega de la temporal exige un COMMIT exitoso.
 - **2.5.7** reutilizará la política Unicode de 2.5.1.C para claves temporales, vencimiento, cambio obligatorio y restablecimiento, con revocación de sesiones.
 - **2.5.8** creará de forma segura el primer administrador, habilitará los endpoints de forma controlada y validará integralmente la autenticación y la autorización.
 

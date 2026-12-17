@@ -195,21 +195,23 @@ Las pruebas secuenciales cubren el límite absoluto, los cambios de estado y la 
 
 ### Creación controlada de usuarios · 2.5.6
 
-El responsable aprobó las diez decisiones siguientes. La intervención A cubre el aprovisionamiento técnico. La intervención B conserva las responsabilidades empresariales.
+El responsable aprobó las diez decisiones siguientes. La intervención A cubre el aprovisionamiento técnico. B implementa el servicio empresarial. Las diez decisiones están aplicadas en el alta. La implementación de B y del conjunto 2.5.6 queda pendiente de revisión y aprobación.
 
 | Decisión | Alcance y estado |
 | --- | --- |
-| DT-2.5.6-01 · Contrato estricto | A valida nombres, apellidos, correo, teléfono y cargo sin campos protegidos. El contrato empresarial con `roleIds` corresponde a B. |
-| DT-2.5.6-02 · Autorización | B deberá exigir conjuntamente `users.create` y `users.assign-roles`. |
-| DT-2.5.6-03 · Roles | B comprobará roles activos y autoridad delegable con datos vigentes. |
-| DT-2.5.6-04 · Transacción privada | A usa Better Auth 1.7.30 y el adaptador Drizzle oficial en una transacción exterior. Registro público cerrado y alta privada sin inicio automático. |
-| DT-2.5.6-05 · Clave temporal | A genera 24 caracteres ASCII mediante `randomBytes(18)` y base64url, con 144 bits de aleatoriedad. B establecerá el vencimiento de 24 horas al activar y gestionará la entrega. |
-| DT-2.5.6-06 · Correo único | A combina normalización, comprobación previa, UNIQUE y verificación de la persistencia. Solo un duplicado confirmado produce `CONFLICT` 409. |
-| DT-2.5.6-07 · Activación | A conserva la identidad inactiva y con cambio obligatorio. B completará responsabilidades, vencimiento, roles y activación. |
-| DT-2.5.6-08 · Evidencia | B registrará creación, asignaciones y activación en la misma transacción. |
-| DT-2.5.6-09 · Concurrencia | A verificó la competencia por correo. El protocolo administrativo compartido y las garantías empresariales siguen pendientes para B. |
-| DT-2.5.6-10 · Resultado seguro | A devuelve el perfil mínimo comprobado sin secretos. B solo podrá entregar la temporal tras confirmar la transacción. |
+| DT-2.5.6-01 · Contrato estricto | A valida nombres, apellidos, correo, teléfono y cargo sin campos protegidos. B exige además `roleIds` no vacío con UUID únicos normalizados. |
+| DT-2.5.6-02 · Autorización | B exige al inicio y dentro de la transacción `users.create` y `users.assign-roles`. |
+| DT-2.5.6-03 · Roles | B comprueba roles activos y la unión de permisos reconocidos contra la autoridad vigente. |
+| DT-2.5.6-04 · Transacción privada | A usa Better Auth 1.7.30 y el adaptador Drizzle oficial en una transacción exterior. B controla su COMMIT. Registro público cerrado y alta privada sin inicio automático. |
+| DT-2.5.6-05 · Clave temporal | A genera 24 caracteres ASCII mediante `randomBytes(18)` y base64url, con 144 bits de aleatoriedad. B fija 24 horas desde la emisión al activar. |
+| DT-2.5.6-06 · Correo único | A combina normalización, comprobación previa, UNIQUE y verificación de la persistencia. B preserva el mismo `CONFLICT` 409 solo ante duplicado confirmado, incluso concurrente. |
+| DT-2.5.6-07 · Activación | A conserva la identidad inactiva y con cambio obligatorio. B completa responsabilidades, vencimiento, roles y activación. |
+| DT-2.5.6-08 · Evidencia | B registra creación, asignaciones y activación en la misma transacción. |
+| DT-2.5.6-09 · Concurrencia | A verificó la competencia por correo. B serializa alta y sincronización y bloquea actor y sesión antes de revalidar. |
+| DT-2.5.6-10 · Resultado seguro | A devuelve el perfil mínimo comprobado sin secretos. B solo entrega la temporal tras confirmar la transacción. |
 
 **Resultados de A.** Con `autoSignIn: false`, Better Auth puede responder con un usuario sintético ante duplicados y traducir errores de inserción a `FAILED_TO_CREATE_USER`. Ante esa señal o una respuesta ambigua, se revierte primero el punto de guardado y se comprueba la existencia del correo. Si no hay duplicado confirmado, se propaga el fallo. Los errores de validación del contrato producen 400. No se completan ni modifican cuentas preexistentes.
 
-Dos conexiones TEST verificadas mostraron que identidad y credencial solo se hicieron visibles juntas tras el COMMIT exterior. El ROLLBACK posterior y el fallo de inserción de cuenta por espera de bloqueo no dejaron filas. Con READ COMMITTED, una segunda transacción esperó a la primera por el mismo correo normalizado. Tras confirmar la primera, la segunda recibió 409 y la identidad y credencial ganadoras permanecieron intactas. No se observaron sesiones nuevas ni envíos externos durante el alta. Estas pruebas no acreditan todavía la creación empresarial completa ni la protección concurrente del último administrador.
+Dos conexiones TEST verificadas mostraron que identidad y credencial solo se hicieron visibles juntas tras el COMMIT exterior. El ROLLBACK posterior y el fallo de inserción de cuenta por espera de bloqueo no dejaron filas. Con READ COMMITTED, una segunda transacción esperó a la primera por el mismo correo normalizado. Tras confirmar la primera, la segunda recibió 409 y la identidad y credencial ganadoras permanecieron intactas. No se observaron sesiones nuevas ni envíos externos durante el alta. La protección integral del último administrador sigue pendiente.
+
+**Resultados de B.** En TEST, dos altas concurrentes del mismo correo produjeron una creación y un conflicto. La pérdida de permisos, la desactivación del rol solicitado y la revocación confirmada durante la espera impidieron el alta. Una revocación posterior al bloqueo de sesión esperó al COMMIT. Los fallos en asignación, activación y auditoría revirtieron el conjunto. La coordinación se liberó tanto al confirmar como al revertir. Ver [protocolo y pruebas](ARQUITECTURA.md).
