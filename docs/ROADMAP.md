@@ -86,7 +86,10 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.6.3.A | Implementación visual del formulario de inicio de sesión | Completada y aprobada |
 | 2.6.3.B | Integración funcional con autenticación, sesiones y gestión de errores | Completada y aprobada |
 | 2.6.3.C | Validación integral en navegador, autenticación real controlada y cierre | Completada y aprobada |
-| 2.6.4 | Cambio obligatorio de contraseña | Pendiente de autorización |
+| 2.6.4 | Cambio obligatorio de contraseña | En curso |
+| 2.6.4.A | Implementación visual | Completada y aprobada |
+| 2.6.4.B | Integración funcional | Pendiente de autorización |
+| 2.6.4.C | Validación integral y cierre | Pendiente |
 | 2.6.5 | Layout privado, encabezado y menú de navegación. | Pendiente |
 | 2.6.6 | Protección de rutas y navegación basada en permisos. | Pendiente |
 | 2.6.7 | Página inicial del espacio de trabajo y estados de acceso. | Pendiente |

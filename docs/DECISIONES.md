@@ -549,7 +549,7 @@ La huella final observada se acepta únicamente como referencia histórica del c
 
 ## Validación integral y cierre del inicio de sesión · 2.6.3.C
 
-**2.6.3.C y 2.6.3 · Completadas y aprobadas.** Dictamen final aprobado **VALIDACIÓN INTEGRAL CONFORME**. Se conservan las 17 decisiones generales y las 15 complementarias. El cambio obligatorio de contraseña (2.6.4) queda pendiente de autorización.
+**2.6.3.C y 2.6.3 · Completadas y aprobadas.** Dictamen final aprobado **VALIDACIÓN INTEGRAL CONFORME**. Se conservan las 17 decisiones generales y las 15 complementarias.
 
 **Recorrido manual (2.6.3.C.2).** El 18 de diciembre de 2026 Oscar realizó satisfactoriamente las siete comprobaciones antes de 2.6.3.C.1.
 
@@ -572,3 +572,36 @@ La huella final observada se acepta únicamente como referencia histórica del c
 **Interpretación aprobada.** La confirmación de Oscar permite reconocer como legítima la actualización de las dos marcas de tiempo del administrador. Las variaciones de los contadores son compatibles con el recorrido, pero por sí solas no permiten determinar el resultado de cada solicitud de autenticación.
 
 **Línea base.** Se mantienen las 325 pruebas automatizadas permanentes aprobadas en B (168 unitarias, 137 de integración PostgreSQL, 12 de Route Handlers y 8 HTTPS reales), sin fallos ni omisiones. Las siete comprobaciones manuales se contabilizan por separado. Siguen pendientes las validaciones con lectores de pantalla y gestores de credenciales reales y con teclados virtuales en dispositivos físicos. No se acredita conformidad integral con WCAG 2.2 AA.
+
+## Cambio obligatorio de contraseña · 2.6.4
+
+**2.6.4.A · Completada y aprobada.** Oscar aprobó la implementación visual en escritorio y móvil. Se conservan las dieciocho decisiones técnicas y la división en tres intervenciones. La actividad 2.6.4 sigue en curso. La integración funcional (B) queda pendiente de autorización y la validación integral y el cierre (C) siguen pendientes.
+
+| Decisión | Acuerdo | Aplicación |
+| --- | --- | --- |
+| DT-2.6.4-01 | Reutilizar AuthShell y conservar la identidad visual aprobada. | A |
+| DT-2.6.4-02 | Integrar inicialmente el formulario dentro del flujo existente de /login, sin crear una ruta independiente. | A |
+| DT-2.6.4-03 | Mostrar el formulario únicamente cuando el servidor confirme PASSWORD_CHANGE_REQUIRED. | A |
+| DT-2.6.4-04 | Crear un componente reutilizable ChangePasswordForm.tsx. | A |
+| DT-2.6.4-05 | Solicitar contraseña actual, nueva contraseña y confirmación. | A |
+| DT-2.6.4-06 | Reutilizar changePasswordSchema y la política de contraseñas existente. | A |
+| DT-2.6.4-07 | Validar la confirmación exclusivamente en el cliente y no enviarla al servidor. | A |
+| DT-2.6.4-08 | Conservar exactamente las contraseñas, sin recortes ni normalizaciones adicionales. | A |
+| DT-2.6.4-09 | Reutilizar Button, Input, PasswordInput, FormField y Alert, según corresponda. | A |
+| DT-2.6.4-10 | Conservar los mecanismos de envío seguro y bloqueo de solicitudes simultáneas aprobados en 2.6.3. | A bloquea el envío. B gestionará la concurrencia. |
+| DT-2.6.4-11 | Ampliar posteriormente el servicio cliente de autenticación existente, sin crear un cliente HTTP paralelo. | B |
+| DT-2.6.4-12 | Utilizar exclusivamente POST /api/auth/change-password para modificar la credencial durante la integración funcional. | B |
+| DT-2.6.4-13 | Exigir una nueva autenticación después del cambio satisfactorio. | B |
+| DT-2.6.4-14 | Gestionar los resultados inciertos mediante la consulta de sesión, sin repetir automáticamente el cambio. | B |
+| DT-2.6.4-15 | Permitir cerrar sesión sin completar el cambio obligatorio. | A |
+| DT-2.6.4-16 | No persistir contraseñas en almacenamiento del navegador, URL, registros ni estados globales. | A |
+| DT-2.6.4-17 | Ejecutar las pruebas funcionales con identidades sintéticas exclusivamente en TEST. | A, B y C |
+| DT-2.6.4-18 | No modificar dependencias, modelos, migraciones ni infraestructura de seguridad, salvo necesidad demostrada y autorización independiente. | A, B y C |
+
+**Alcance aprobado de A.** Oscar aprobó `ChangePasswordForm.tsx` y su integración en `SessionStatus.tsx` exclusivamente para la sesión restringida confirmada por el servidor. Se conservaron sin cambios `LoginAccess.tsx`, `login-flow.ts` y `auth.service.ts`. La aprobación incluye la reutilización de los componentes visuales y de `changePasswordSchema`, las validaciones locales, la conservación literal de las contraseñas y la acción secundaria de cierre de sesión. La comprobación definitiva de equivalencia corresponde al servidor.
+
+**Protecciones provisionales aprobadas.** El formulario cancela el envío nativo y carece de destino y de acción de cambio. El botón permanece inhabilitado incluso con datos válidos. La vista de procesamiento se comprobó de forma aislada. Durante 2.6.4.B será obligatorio revisar `method="dialog"` y la ausencia de atributos `name` en los campos de contraseña, comprobar su compatibilidad con el envío funcional y los gestores de credenciales y conservar la protección frente al envío nativo accidental. Esta revisión no condiciona el cierre de A.
+
+**Línea base aprobada de A.** Se conservaron las 325 pruebas anteriores y se añadieron ocho unitarias. Pasaron 333 pruebas automatizadas permanentes (176 unitarias, 137 de integración PostgreSQL, 12 de Route Handlers y 8 HTTPS reales), sin fallos ni omisiones. ESLint, TypeScript y compilación satisfactorios. Las comprobaciones de navegador descritas en la [guía visual](DISENO_VISUAL.md#cambio-obligatorio-de-contraseña) son adicionales.
+
+**Evidencia histórica de integridad de A.** Se verificaron las identidades de ambos entornos. DEV se consultó en modo de solo lectura y tenía 35 registros al inicio y al final, sin sesiones ni variaciones de contadores. Las huellas completas inicial y final coincidieron en `d67183804b3689856072644b702b2a7f03283d46952cdbb720df52925d670f2f`. TEST recuperó sus diez tablas vacías tras retirar los datos sintéticos, con huella final `1c2de76611bbc02ff70d3591239a41ea0bfc0fa1d3439d27552e2050c4b02b42`. Ambos entornos conservaron el esquema y el historial de migraciones. No se modificaron credenciales reales. Las huellas corresponden exclusivamente a la intervención y no acreditan el estado actual de los entornos.

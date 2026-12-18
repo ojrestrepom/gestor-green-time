@@ -1,4 +1,5 @@
-import { KeyRound, LoaderCircle, ShieldCheck } from "lucide-react";
+import { LoaderCircle, ShieldCheck } from "lucide-react";
+import { ChangePasswordForm } from "./ChangePasswordForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 
@@ -33,22 +34,20 @@ export function SessionStatus({ state, onCheck, onLogout }: Props) {
     );
   }
 
-  const restricted = state.status === "PASSWORD_CHANGE_REQUIRED";
-  const Icon = restricted ? KeyRound : ShieldCheck;
+  if (state.status === "PASSWORD_CHANGE_REQUIRED") {
+    return <ChangePasswordForm closing={state.closing} onLogout={onLogout} />;
+  }
+
   return (
     <section className="grid gap-4">
-      <Icon aria-hidden="true" className="size-10 text-primary" />
+      <ShieldCheck aria-hidden="true" className="size-10 text-primary" />
       <h1 tabIndex={-1} className={heading}>
-        {restricted ? "Cambio de contraseña requerido" : "Sesión iniciada"}
+        Sesión iniciada
       </h1>
       <p className="text-base text-secondary">
-        {restricted
-          ? "Debes establecer una contraseña definitiva antes de acceder."
-          : "Tu identidad ha sido verificada correctamente."}
+        Tu identidad ha sido verificada correctamente.
       </p>
-      <Alert>{restricted
-        ? "Esta funcionalidad estará disponible próximamente."
-        : "El espacio de trabajo se encuentra en desarrollo."}</Alert>
+      <Alert>El espacio de trabajo se encuentra en desarrollo.</Alert>
       <Button size="lg" loading={state.closing} loadingText="Cerrando sesión…" onClick={onLogout}>
         Cerrar sesión
       </Button>
