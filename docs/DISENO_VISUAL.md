@@ -23,7 +23,7 @@ El símbolo funcional combina aro, hoja bicolor y gota sin texto para espacios d
 
 ## 3. Paleta de colores aprobada
 
-La paleta se inspira en el logotipo. Los valores fueron propuestos para el aplicativo y no proceden de una medición exacta del original. Centralizarlos en variables CSS y exponerlos a Tailwind CSS por función. Evitar hexadecimales repetidos en componentes. Aunque dos usos compartan valor, distinguir su significado, por ejemplo acción principal y éxito.
+La paleta se inspira en el logotipo. Los valores fueron propuestos para el aplicativo y no proceden de una medición exacta del original. En `src/app/globals.css`, `:root` define los valores y `@theme inline` los expone a Tailwind CSS 4 mediante `--color-*`, sin duplicar hexadecimales. Evitar hexadecimales repetidos en componentes. Aunque dos usos compartan valor, distinguir su significado, por ejemplo acción principal y éxito.
 
 ### Identidad
 
@@ -43,8 +43,8 @@ La paleta se inspira en el logotipo. Los valores fueron propuestos para el aplic
 | Fondo general | `#F5F7F8` | Espacio de trabajo |
 | Superficies | `#FFFFFF` | Formularios, tablas, tarjetas y diálogos |
 | Bordes | `#E2E8F0` | Separadores discretos |
-| Texto secundario | `#64748B` | Ayudas sobre blanco |
-| Texto habitual | `#334155` | Contenido, etiquetas y valores |
+| Texto atenuado (`--muted-foreground`) | `#64748B` | Ayudas sobre blanco |
+| Texto habitual (`--text-secondary`) | `#334155` | Contenido, etiquetas y valores |
 | Texto principal | `#0F172A` | Títulos y datos prioritarios |
 
 ### Semánticos
@@ -56,6 +56,17 @@ La paleta se inspira en el logotipo. Los valores fueron propuestos para el aplic
 | Error | `#B91C1C` | Valor que debe corregirse |
 | Información | `#1D4ED8` | Orientación contextual |
 
+### Variables y utilidades de 2.6.2.B
+
+| Grupo | Variables de `:root` |
+| --- | --- |
+| Identidad | `--brand`, `--primary`, `--primary-hover`, `--primary-soft`, `--accent` |
+| Superficies y navegación | `--background`, `--surface`, `--border`, `--sidebar` |
+| Texto | `--foreground`, `--text-secondary`, `--muted-foreground` |
+| Estados | `--success`, `--warning`, `--danger`, `--info` |
+
+Las utilidades conservan el nombre semántico, como `bg-surface`, `hover:bg-primary-hover` y `border-border`. Para `--text-secondary` se usa `text-secondary`. Se reutiliza `text-surface` sobre acciones principales y navegación oscura. Reservar `border-muted-foreground` para límites esenciales sobre blanco o fondo general. No se necesitaron colores adicionales.
+
 ### Combinaciones de referencia
 
 Contrastes aproximados calculados para colores sólidos sin transparencia. Para texto de tamaño normal, tomar como referencia mínima 4,5:1. Comprobar de nuevo cada estado en su fondo efectivo.
@@ -66,24 +77,35 @@ Contrastes aproximados calculados para colores sólidos sin transparencia. Para 
 | Blanco sobre verde corporativo | 3,30:1 | Evitar para texto normal |
 | Blanco sobre verde profundo | 9,11:1 | Mensaje institucional |
 | Blanco sobre navegación oscura | 13,27:1 | Etiquetas de navegación |
-| Texto secundario sobre blanco | 4,76:1 | Ayuda de formulario |
-| Texto secundario sobre fondo general | 4,43:1 | Usar texto habitual en su lugar |
+| Texto atenuado sobre blanco | 4,76:1 | Ayuda de formulario |
+| Texto atenuado sobre fondo general | 4,43:1 | Usar texto habitual en su lugar |
+| Texto principal sobre blanco / fondo general | 17,85 / 16,61:1 | Lectura principal |
+| Texto habitual sobre blanco / fondo general | 10,35 / 9,64:1 | Contenido y ayudas |
+| Verde profundo sobre verde suave | 8,30:1 | Estado de la portada |
+| Éxito, advertencia, error e información sobre blanco | 5,02 / 5,02 / 6,47 / 6,70:1 | Acompañar el color con texto |
+| Selección de texto principal sobre verde suave | 16,26:1 | Selección global |
+
+Según la luminancia relativa de los colores sRGB, exigir al menos 3:1 para indicadores y límites esenciales frente al color adyacente y para texto grande (18 pt o 14 pt en negrita). El borde atenuado alcanza 4,76:1 sobre blanco y 4,43:1 sobre fondo general. El foco de teclado combina un contorno azul de 2 px (6,70:1 sobre blanco y 6,24:1 sobre fondo general) con una franja blanca de 2 px para fondos oscuros (13,27:1 sobre navegación). En colores forzados se utiliza el indicador del sistema `Highlight`.
 
 El borde discreto sobre blanco alcanza solo 1,23:1. Cuando identificar un control dependa de su contorno, emplear un color de mayor contraste. Los indicadores de foco y los estados deben distinguirse también sobre superficies oscuras.
 
 ## 4. Tipografía e iconografía
 
-Usar **Geist Sans** como fuente principal, aprovechando la configuración existente. No añadir fuentes. Mantener una jerarquía estable entre título de página, subtítulos, etiquetas, contenido y ayudas. Usar tamaño y peso para ordenar la lectura sin depender de textos tenues.
+El cuerpo usa **Geist Sans** a 0,875 rem (14 px de referencia) con interlineado 1,5. Geist Mono sigue disponible. Mantener la raíz ajustable por el navegador. Como guía, usar 0,75–0,8125 rem para texto secundario (12–13 px), 1,5 rem para títulos de página (24 px) y 1,125 rem para secciones (18 px). La portada institucional conserva su escala propia. No añadir fuentes. Mantener una jerarquía estable entre título de página, subtítulos, etiquetas, contenido y ayudas. Usar tamaño y peso para ordenar la lectura sin depender de textos tenues.
 
 Alinear los números comparables por columna y utilizar cifras tabulares cuando faciliten leer cantidades, importes o totales. Mantener visibles unidades y encabezados.
 
-**Lucide React** será la biblioteca de iconos a partir de 2.6.2. Mantener tamaños y trazos consistentes y usar un mismo símbolo para la misma acción. Evitar adornos. Un botón que solo muestra un icono necesita nombre accesible y foco visible. Los iconos redundantes junto a texto se omiten de la lectura asistida.
+**Lucide React 1.94.0** está disponible desde 2.6.2.B. Importar explícitamente cada icono necesario. Mantener tamaños y trazos consistentes y usar un mismo símbolo para la misma acción. Evitar adornos. Un botón que solo muestra un icono necesita nombre accesible y foco visible. Los iconos redundantes junto a texto se omiten de la lectura asistida.
 
 ## 5. Tema y densidad visual
 
-El tema inicial será claro, con navegación lateral oscura. Usar superficies blancas sobre el fondo general, bordes discretos y sombras moderadas para capas superpuestas. El modo oscuro completo queda para una evolución posterior.
+El tema es claro estable (`color-scheme: light`), con navegación lateral oscura prevista. Se respeta la reducción de movimiento con desplazamiento inmediato y sin animaciones globales. Para futuras transiciones, preferir `motion-safe:`. Usar superficies blancas sobre el fondo general, bordes discretos y sombras moderadas para capas superpuestas. El modo oscuro completo queda para una evolución posterior.
+
+Referencias flexibles en píxeles con la escala de espaciado de Tailwind. Campos de 40, botones de 36–40, filas de 40–44, radios de 6–8, encabezado de 56 y navegación de 240 desplegada o 64 plegada. Permitir que el contenido crezca con el texto. Procurar objetivos de al menos 24 × 24 px CSS con separación suficiente.
 
 Aplicar una escala de espaciado compartida. Dejar menos separación entre etiqueta, campo y ayuda que entre grupos de campos. Aprovechar el ancho en escritorio para relacionar datos y comparar filas. En tablas administrativas, distinguir encabezados, filas, selección y acciones sin reducir las áreas táctiles para ganar densidad.
+
+**Comprobación en Edge de 2.6.2.B.** La portada compilada mantuvo la superficie blanca, Geist a 14/21 px en el cuerpo y los colores previstos a 1280 × 800 y 390 × 844, con preferencia oscura en móvil. Sin desbordamiento horizontal, también al simular 200 % mediante 640 × 400 píxeles CSS a escala 2. En una comprobación temporal aislada se verificaron las utilidades de color, el cambio al pasar el puntero, el foco con Tab y los colores forzados. Queda pendiente validar el contraste de cada estado, el recorrido con teclado y la visibilidad del foco en los componentes y flujos de las interfaces funcionales. Estas comprobaciones parciales no acreditan conformidad integral con WCAG 2.2 AA.
 
 ## 6. Diseño del inicio de sesión
 
