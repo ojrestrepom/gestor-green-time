@@ -45,6 +45,10 @@ Configura manualmente estas variables en `.env.local` sin sobrescribir `DATABASE
 
 No uses el prefijo `NEXT_PUBLIC_` para estas variables. La plantilla `.env.example` deja el secreto vacío deliberadamente.
 
+## Seguridad HTTP de autenticación
+
+B.1 incorpora [controles internos de origen, JSON y límites persistentes](docs/ARQUITECTURA.md#seguridad-http-de-autenticación). Las rutas siguen pendientes. En DEV se omite la dimensión IP. No se requieren variables nuevas. Antes de producción hay que organizar la limpieza periódica de contadores propios y verificar la fuente de IP si se habilita esa dimensión.
+
 ## Credenciales privadas
 
 El inicio de sesión y la sustitución de credenciales se coordinan por usuario en PostgreSQL. Las [operaciones privadas](docs/ARQUITECTURA.md) requieren una transacción del servidor. El titular con sesión ordinaria o restringida puede usar `changePassword` en el servidor con su clave actual y una nueva. El éxito revoca todas sus sesiones y exige autenticarse de nuevo. `resetPassword({ userId })` exige una sesión ordinaria, `users.reset-password` y autoridad sobre los permisos del destinatario. Revoca sus sesiones y devuelve la temporal de 24 horas solo tras confirmar la operación. Verificar externamente la identidad del solicitante y proteger la entrega. No registrar ni almacenar la respuesta. No hay formularios ni endpoints para estas operaciones.

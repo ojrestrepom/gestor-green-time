@@ -21,7 +21,7 @@ Tras la evaluación 2.2.1 se aprobó integrar `better-auth@1.7.30` y `@better-au
 - **Aprovisionamiento.** Crear la cuenta inactiva y activarla únicamente tras completar credenciales, roles y auditoría. Comprobar la identidad y la persistencia efectiva antes de declarar el alta exitosa, incluso ante un correo existente. Usar el flujo oficial sin escribir credenciales directamente.
 - **Contraseñas y correo.** Exigir entre 15 y 128 caracteres y aplicar el hash oficial de Better Auth. Exigir el cambio de contraseña inicial. La verificación del correo es opcional en esta etapa. Solo una verificación real permite marcar `emailVerified` como verdadero.
 - **Sesiones.** Persistir en PostgreSQL y permitir sesiones simultáneas. Aplicar un máximo absoluto de 24 horas desde la emisión, sin renovación automática ni caché de sesión en cookies. Usar cookies `HttpOnly` y exigir `Secure` y HTTPS en producción.
-- **Limitación de solicitudes.** Persistir los contadores en PostgreSQL. Evaluar límites por IP y por cuenta y revisar por separado las llamadas directas a `auth.api`, sin presumir cobertura del limitador HTTP.
+- **Limitación de solicitudes.** Persistir los contadores en PostgreSQL. Aplicar las políticas de B.1 en las futuras rutas que invoquen `auth.api` directamente.
 
 - **Ciclo de acceso.** El cambio inicial y el posterior a un restablecimiento administrativo son obligatorios. Las claves temporales vencen en un máximo de 24 horas desde su emisión. Validar también su vigencia en solicitudes protegidas. Limitar el acceso al cambio o cierre de sesión, limpiar el vencimiento al completar el cambio y exigir nueva autenticación. Revocar todas las sesiones tras cambio, restablecimiento o inactivación. El restablecimiento será administrativo, con identidad verificada y entrega segura sin correo.
 - **Integridad.** Conservar una identidad única sin borrado físico ordinario. Comprobar actividad, estado de contraseña y permisos por solicitud, sin cachés compartidas de datos privados. Proteger los roles esenciales y el último administrador efectivo incluso bajo concurrencia. Aplicar las [reglas de delegación y auditoría](REGLAS_NEGOCIO.md) sobre el [modelo aprobado](MODELO_DATOS.md).
@@ -276,10 +276,41 @@ La interacción de terminal se comprobó mediante simulaciones. La validación r
 | DT-2.5.8-11 | Solo `system.admin-created`. Actor, creador, actualizador y asignador nulos. | Implementada en A. |
 | DT-2.5.8-12 | Sin sesión, cookies, tokens ni devolución de contraseña. | Implementada en A. |
 | DT-2.5.8-13 | Rutas empresariales de inicio, cierre, consulta de sesión y cambio personal en B. Alta y restablecimiento HTTP en 2.7. | Pendiente. |
-| DT-2.5.8-14 | CSRF, origen, cookies, límites, respuestas sin enumeración ni caché. Definir límites por IP y cuenta antes de B. | Pendiente. |
+| DT-2.5.8-14 | CSRF, origen, cookies, límites, respuestas sin enumeración ni caché. Límites definidos en B.1. | Infraestructura implementada. Integración pendiente. |
 | DT-2.5.8-15 | La inicialización no permite recuperación, reactivación, cambios de roles ni altas posteriores. | Separación implementada. Recuperación extraordinaria pendiente antes de producción. |
 
 **Correcciones del alta ordinaria completadas y aprobadas en 2.5.8.A**
 
 1. Asignar `SYSTEM_ADMIN` exige que el rol esté protegido mediante `isSystem` y que el actor posea todos los permisos reconocidos del catálogo de código, aunque falten concesiones persistidas. Se conserva la comprobación de autoridad delegable para todos los roles.
 2. Las comprobaciones de sesión que pueden producir escrituras se realizan dentro de la transacción empresarial desde la primera autorización. Así, un rechazo revierte también la eliminación de sesiones vencidas por Better Auth. Se revalidan identidad, sesión y autoridad tras los bloqueos y al finalizar el alta.
+
+## Seguridad HTTP y limitación de solicitudes (2.5.8.B)
+
+El responsable revisó y aprobó la implementación y verificación de 2.5.8.B.1. La [arquitectura](ARQUITECTURA.md#seguridad-http-de-autenticación) describe los controles internos, las cuotas y la persistencia. La exposición de rutas, la gestión HTTP de cookies y la integración con los servicios quedan pendientes para B.2.
+
+**Línea base aprobada al cierre de 2.5.8.B.1.** Las 121 pruebas unitarias y 137 de integración suman 258 pruebas distintas. Se conservaron las 237 anteriores y se añadieron 21. Las dos ejecuciones definitivas de integración fueron satisfactorias.
+
+| Identificador | Decisión |
+| --- | --- |
+| DT-2.5.8.B-01 | **Exposición HTTP explícita.** Exponer exclusivamente `POST /api/auth/sign-in`, `POST /api/auth/sign-out`, `GET /api/auth/session` y `POST /api/auth/change-password`. Excluir rutas catch-all nativas de Better Auth. |
+| DT-2.5.8.B-02 | **Contrato de inicio de sesión.** Aceptar exclusivamente `email` y `password`, sin `rememberMe`. Normalizar el correo. Conservar la contraseña sin recortarla ni normalizarla en la frontera HTTP. En caso de éxito, devolver `authenticated: true` y enviar las cookies mediante encabezados. |
+| DT-2.5.8.B-03 | **Errores de autenticación no enumerables.** Responder de forma uniforme con HTTP 401 ante correo inexistente, contraseña incorrecta, usuario inactivo o credencial temporal inválida o vencida. Conservar el tratamiento diferenciado de errores internos y las mitigaciones temporales existentes. |
+| DT-2.5.8.B-04 | **Consulta segura del estado de sesión.** Devolver HTTP 200 con `UNAUTHENTICATED`, `DENIED`, `PASSWORD_CHANGE_REQUIRED` o `AUTHENTICATED`. Solo en `AUTHENTICATED` incluir `user` con `id`, `firstName`, `lastName` y `email`, además de los `permissions` reconocidos. Excluir tokens, identificadores de sesión y objetos internos de Better Auth. |
+| DT-2.5.8.B-05 | **Cierre de sesión.** Reutilizar el servicio existente para un cierre idempotente con `authenticated: false`. No comunicar éxito si la sesión que debía revocarse sigue siendo válida. |
+| DT-2.5.8.B-06 | **Cambio personal de contraseña.** Reutilizar `ChangePasswordInput` y el servicio empresarial existente. Tras confirmar el `COMMIT`, devolver `reauthenticationRequired: true` y eliminar las cookies sin crear sesiones automáticamente. |
+| DT-2.5.8.B-07 | **Gestión segura de cookies.** Usar mecanismos compatibles con Better Auth 1.7.30 y propagar cada `Set-Cookie` por separado. Exigir `HttpOnly`, `Secure` bajo HTTPS, `SameSite=Lax`, alcance restringido y duración absoluta máxima de sesión de 24 horas. |
+| DT-2.5.8.B-08 | **Protección CSRF y validación de origen.** Exigir el `Origin` autorizado exacto en los tres POST. Rechazar orígenes ausentes, nulos o distintos y solicitudes explícitamente cross-site. No confiar en `Host` ni en encabezados de proxy. Mantener las protecciones nativas sin habilitar CORS externo. |
+| DT-2.5.8.B-09 | **Validación y tamaño de solicitudes.** Aplicar un límite real de 8192 bytes, JSON estricto y validación Zod. Contemplar respuestas HTTP 400, 403, 413, 415 y 429. |
+| DT-2.5.8.B-10 | **Limitación independiente de la transacción empresarial.** Contabilizar explícitamente en PostgreSQL en transacciones independientes. Conservar los consumos aunque la operación empresarial falle o ejecute `ROLLBACK`. |
+| DT-2.5.8.B-11 | **Límites iniciales por operación.** Sin bloqueos permanentes de cuentas. En `sign-in`, 5 por cuenta, 30 por IP confiable y 100 globales en 300 s. En `change-password`, 5 por usuario, 30 por IP confiable y 100 globales en 900 s. En `session`, 120 por IP confiable y 600 globales en 60 s. En `sign-out`, 30 por IP confiable y 120 globales en 60 s. |
+| DT-2.5.8.B-12 | **Identificación segura de direcciones IP.** Usar solo fuentes explícitamente confiables. Ignorar encabezados de IP suministrados por clientes. Sin IP confiable, conservar las demás dimensiones. Verificar la infraestructura antes de habilitar proxies en producción. |
+| DT-2.5.8.B-13 | **Persistencia y concurrencia de contadores.** Usar contadores atómicos en PostgreSQL separados por operación y dimensión, espacio de nombres independiente, identificadores protegidos con HMAC, ventanas fijas y limpieza dirigida de registros vencidos. |
+| DT-2.5.8.B-14 | **Respuesta ante límites y fallos.** Devolver HTTP 429 con `RATE_LIMIT_EXCEEDED` y `Retry-After`, o HTTP 503 si el limitador está indisponible. Evitar detalles internos y mecanismos automáticos de evasión. La excepción para `sign-out` requiere aprobación expresa. |
+| DT-2.5.8.B-15 | **Respuestas sin caché ni información sensible.** Aplicar `Cache-Control: no-store` en éxitos y errores. No registrar contraseñas, cookies, tokens, hashes, encabezados completos ni cuerpos de autenticación. |
+| DT-2.5.8.B-16 | **Verificación de la frontera HTTP.** B.1 cubrió pruebas unitarias, integración con PostgreSQL y concurrencia. B.2 deberá comprobar los futuros Route Handlers. C completará la validación integral con solicitudes HTTP reales. |
+
+**Alcance del cierre.** B.1 implementó la infraestructura de origen, lectura acotada, respuestas protegidas y limitación persistente. La aplicación de los contratos y controles a endpoints públicos sigue pendiente. Antes de producción quedan pendientes la ejecución periódica de `cleanExpiredAuthLimits`, el registro de eventos de seguridad fallidos, la recuperación extraordinaria y el endurecimiento de privilegios de PostgreSQL.
+
+La coexistencia con los contadores nativos depende de la semántica de limpieza comprobada y de la sincronización de relojes. Revalidar ambas al actualizar Better Auth. Las ventanas fijas permiten ráfagas cerca de sus límites. Rotar el secreto cambia el espacio efectivo de contadores y exige coordinación entre instancias. Distinguir los fallos anteriores al envío de `COMMIT` de los resultados inciertos durante su confirmación. No reintentar automáticamente estos últimos.
+
+**Recomendación pendiente de aprobación.** La saturación compartida o una avería del limitador podría impedir revocar una sesión comprometida. Evaluar para B.2 una vía de revocación idempotente exclusiva de la sesión presentada, con origen estricto, cookie verificada y presupuesto independiente por sesión. No permitir otras acciones por esa vía ni confirmar revocación sin constancia persistente. B.1 mantiene el rechazo por cuota o fallo sin excepciones.

@@ -59,11 +59,11 @@ Better Auth autentica por correo y contraseña en Node.js. Gestor Green Time com
 
 En `src/server/auth/`, `auth.config.ts` y `auth.ts` están protegidos con `server-only`. La fábrica `createAuthInstances` recibe la conexión y el entorno. `auth.ts` inyecta la conexión del aplicativo y expone `signIn`, `getAccess` y `signOut`. Se retiró la exportación directa de `provision`. No conectar las instancias a rutas hasta completar los controles empresariales.
 
-**Exposición pendiente.** Las rutas empresariales de sesión y cambio personal corresponden a 2.5.8.B. El registro público permanece cerrado. El aprovisionamiento privado carece de handler HTTP y usa `autoSignIn` desactivado. Alta y restablecimiento HTTP quedan para 2.7.
+**Exposición pendiente.** Las rutas empresariales de sesión y cambio personal corresponden a 2.5.8.B.2. El registro público permanece cerrado. El aprovisionamiento privado carece de handler HTTP y usa `autoSignIn` desactivado. Alta y restablecimiento HTTP quedan para 2.7.
 
 ```mermaid
 flowchart TD
-    A[Inicio de sesión] --> B[Better Auth público y limitador persistente]
+    A[Inicio de sesión] --> B[Control HTTP previsto en B.2 y autenticación privada]
     B --> C{Credencial vigente y usuario activo}
     C -->|No| X[Denegar]
     C -->|Sí| D[Sesión en PostgreSQL]
@@ -205,6 +205,43 @@ La garantía dura hasta el fin de la transacción. Las filas bloqueadas coordina
 Un fallo previo al envío del COMMIT revierte el conjunto. Solo tras confirmar se devuelve `userId`, `temporaryPassword` y `temporaryPasswordExpiresAt` en ISO. La pérdida de conexión durante la confirmación puede dejar un resultado incierto. No reintentar automáticamente. Una temporal perdida tras confirmar no puede recuperarse del hash. La entrega al titular y la futura respuesta HTTP requieren canal seguro, `Cache-Control: no-store` y exclusión de registros y cachés.
 
 En TEST se comprueba la recuperación desde una clave definitiva hasta una nueva autenticación ordinaria, pasando por una temporal y cambio obligatorio. Las pruebas usan tres conexiones, barreras y `pg_blocking_pids`. Dos restablecimientos válidos sobre el mismo destino pueden confirmarse sucesivamente y solo la última temporal funciona. También se comprueban la pérdida de autoridad o sesión, la espera de inicio, cambio y revocación, y la conservación de un administrador definitivo ante solicitudes concurrentes. Los fallos SQL inducidos en TEST antes de actualizar, revocar, auditar o enviar COMMIT se contrastan con el estado observado desde otra conexión. Las fixtures se limpian por identificadores propios y se verifican las diez tablas.
+
+## Seguridad HTTP de autenticación
+
+### Revisión de las versiones instaladas
+
+En Better Auth 1.7.30, `api/to-auth-endpoints` ejecuta hooks y validaciones de endpoint. Invocar `auth.api` directamente omite el control de cuota del router y no garantiza sus defensas de origen y CSRF. El manejador HTTP aplica el limitador antes del resultado y comprueba origen o referente según método y cookies. Algunas defensas de formularios requieren un objeto Request. En TEST, con cookie y origen ajeno, se contrastaron la llamada directa sin contador y el manejador en memoria con rechazo contabilizado y posterior 429. Conservar las defensas nativas.
+
+En `api/rate-limiter` la clave nativa combina IP y ruta con `|`. Una admisión actualiza `last_request` con el reloj de la aplicación aunque después falle la operación. El rechazo por cuota no renueva el plazo. El almacenamiento resuelve carreras de inserción mediante unicidad y relectura. El adaptador Drizzle 1.7.30 usa `incrementOne` con actualización condicional y retorno de fila. Comprueba vigencia y máximo, y condiciona el reinicio al valor temporal previo. Estas garantías por fila no cubren una ventana fija multidimensional con reloj posterior a las esperas.
+
+### Uso previsto en B.2
+
+1. En mutaciones, exigir con `requireAuthOrigin` coincidencia exacta con el origen validado de BETTER_AUTH_URL. Rechazar origen ausente, ambiguo o externo y Fetch Metadata cross-site (403). Los encabezados de host y referente no sustituyen Origin. Sin CORS externo ni token CSRF adicional.
+2. Crear un `createAuthLimiter` por solicitud con conexión raíz. Ejecutar `beforeRequest` antes del cuerpo y de resolver sesiones. Incluso una solicitud malformada consume presupuesto si supera esa etapa.
+3. Cuando corresponda, `readAuthJson` admite application/json UTF-8 sin compresión (415 en otro caso). Lee hasta 8192 bytes con control por fragmento y cancela el exceso (413). Longitud inconsistente, lectura interrumpida, UTF-8 o JSON inválido producen 400. Validar después el contrato con Zod.
+4. Usar `forIdentity` antes del trabajo empresarial. Para inicio, normalizar el correo sin consultar existencia. Para cambio, usar exclusivamente SessionAccess verificado por el servidor, AUTHENTICATED o PASSWORD_CHANGE_REQUIRED. Nunca deserializar esa identidad del cuerpo. Ambas etapas memorizan su promesa por solicitud.
+5. Usar `authSuccess` y `authError` con no-store. B.2 integrará rutas, cookies y servicios.
+
+| Operación | Global | IP confiable | Identidad | Ventana en segundos |
+| --- | ---: | ---: | --- | ---: |
+| sign-in | 100 | 30 | 5 por cuenta | 300 |
+| change-password | 100 | 30 | 5 por usuario | 900 |
+| session | 600 | 120 | — | 60 |
+| sign-out | 120 | 30 | — | 60 |
+
+La fuente de valores es `authLimits`. NextRequest ya no ofrece ip desde Next.js 15. El Route Handler no garantiza acceso al socket. Better Auth admite encabezados configurables y proxies confiables, pero la lista de encabezados actual está vacía. Una dirección local de desarrollo o una clave nativa de respaldo no acreditan la IP. Omitirla en DEV y por defecto en producción. TEST inyecta direcciones controladas. Exigir una fuente de servidor verificada que descarte encabezados del cliente antes de habilitarla. Canonizar IPv6 y unificar IPv4 mapeada con IPv4. Una IP suministrada inválida provoca 503. Las redes compartidas agregan usuarios y la rotación IPv6 puede eludir esta dimensión.
+
+### Persistencia, concurrencia y mantenimiento
+
+En `rate_limits`, la clave propia concatena `ggt:v1:`, operación, dimensión y HMAC-SHA-256 hexadecimal del dominio y valor. La clave derivada usa HMAC del secreto existente con el dominio `green-time/rate-limit/v1`. Compartir secreto entre instancias. Rotarlo separa los presupuestos y deja claves anteriores hasta su limpieza. Coordinar la rotación para evitar cuotas paralelas.
+
+Cada etapa abre una transacción corta READ COMMITTED independiente. Un UPSERT bloquea la clave principal, luego se bloquea la IP existente. El bloqueo global por operación protege la primera inserción de IP. La identidad se trata aparte. Sin bloqueo administrativo ni trabajo empresarial bajo estos bloqueos. Se rechaza una transacción Drizzle como raíz. Un fallo de autenticación o rollback empresarial conserva los consumos confirmados.
+
+Tras las esperas se consulta clock_timestamp() de PostgreSQL. La primera admisión fija count en 1 y last_request en el fin exclusivo en milisegundos Unix. Al alcanzar o superar ese instante empieza otra ventana. Las admisiones incrementan hasta el máximo sin mover el fin. Puede haber ráfagas entre ventanas. Si se agota el global no se consume ni crea IP. Si bloquea la IP se conserva el global admitido. Si bloquea la identidad se conserva la primera etapa. El 429 se genera tras confirmar, con Retry-After del mayor plazo bloqueado identificado en la etapa, redondeado hacia arriba en segundos, mínimo uno. Sin revelar la dimensión ni alterar usuarios. Un fallo de infraestructura devuelve 503 genérico sin alternativa en memoria. Antes de enviar COMMIT cabe revertir. Si se pierde la confirmación el resultado es incierto y no se reintenta automáticamente.
+
+Al reiniciar una ventana, Better Auth puede purgar filas antiguas sin filtrar claves. El vencimiento propio futuro protege las vigentes con relojes sincronizados, como se comprobó en TEST. Vigilar desfase entre aplicación y PostgreSQL y revisar este contrato al actualizar Better Auth. Un reloj de aplicación muy adelantado podría purgar filas vigentes.
+
+Antes de producción establecer pasadas periódicas de `cleanExpiredAuthLimits` y supervisar volumen y duración. Cada llamada examina hasta 100 filas propias por clave, con FOR UPDATE SKIP LOCKED. Solo elimina formatos propios vencidos tras adquirir los bloqueos. Continuar con el cursor hasta null y reiniciar en la siguiente pasada para recuperar filas omitidas. Las cuotas globales acotan altas por ventana. Sin mantenimiento efectivo se acumulan claves históricas. B.1 no instala tareas programadas.
 
 ## Inicialización única del primer administrador
 

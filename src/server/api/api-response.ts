@@ -16,7 +16,10 @@ export function apiSuccess<T>(data?: T, status = 200): Response {
 }
 
 export async function readJson(request: Request): Promise<unknown> {
-  const body = await request.text();
+  return parseJson(await request.text());
+}
+
+export function parseJson(body: string): unknown {
   try {
     return JSON.parse(body);
   } catch (cause) {

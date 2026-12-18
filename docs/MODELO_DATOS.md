@@ -198,12 +198,12 @@ El generador de Better Auth 1.7.30 confirmó los cuatro campos del limitador per
 | --- | --- | --- | --- | --- | --- |
 | `id` | `id` | UUID | Sí | PG gen_random_uuid() | PK del contador |
 | `key` | `key` | TEXT | Sí | Entrada | Clave única del límite |
-| `count` | `count` | INTEGER | Sí | Entrada | Contador gestionado por Better Auth |
-| `last_request` | `lastRequest` | BIGINT | Sí | BA Date.now() | Milisegundos Unix como number, sin DEFAULT PG |
+| `count` | `count` | INTEGER | Sí | Entrada | Contador nativo o admisiones de la dimensión propia |
+| `last_request` | `lastRequest` | BIGINT | Sí | Aplicación | Milisegundos Unix sin DEFAULT PG. Última admisión nativa o vencimiento propio |
 
 El limitador utiliza diferencias numéricas en milisegundos. Convertir este campo a TIMESTAMPTZ rompería el contrato del adaptador.
 
-Comprobar que los contadores persisten tras reinicios, que solicitudes concurrentes no pierden incrementos y que la expiración o limpieza respeta la ventana configurada. Evaluar límites por IP y cuenta, la protección de identificadores y el control independiente de llamadas directas a `auth.api`.
+Las claves propias `ggt:v1:` usan HMAC y ventanas fijas. Las claves nativas incluyen el separador `|`. Consultar la [semántica de concurrencia y limpieza](ARQUITECTURA.md#seguridad-http-de-autenticación). Verificar la continuidad entre reinicios en el despliegue.
 
 ### audit_logs
 
