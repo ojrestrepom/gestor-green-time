@@ -43,11 +43,12 @@ test("Next compilado en HTTPS local con TEST", { timeout: 90000 }, async t => {
           assert.ok(ok);
         };
         let last = "";
-        async function send(path: string, method: string, cookie = "", body?: object, site = origin) {
+        async function send(path: string, method: string, cookie = "", body?: object, site = origin, crossSite = false) {
           last = path + " " + method;
           const result = await new Promise<{ status: number; headers: import("node:http").IncomingHttpHeaders; text: string }>((resolve, reject) => {
             const req = request(origin + "/api/auth/" + path, {
               ca: cert, method, agent: false, headers: { cookie, ...(site ? { origin: site } : {}),
+                ...(crossSite ? { "sec-fetch-site": "cross-site" } : {}),
                 ...(body ? { "content-type": "application/json" } : {}) },
             }, res => {
               let text = "";
@@ -166,6 +167,35 @@ test("Next compilado en HTTPS local con TEST", { timeout: 90000 }, async t => {
           assert.equal((await send("sign-out", "POST", b)).status, 429);
           assert.equal(await db.$count(sessions, eq(sessions.userId, id)), 0);
           await state(a, "AUTHENTICATED", 13);
+        });
+        await check("HEAD comparte protección, cuota y vigencia de GET sin divulgar datos", async () => {
+          const global = eq(rateLimits.key, counterKey(env, "session", "global"));
+          const count = async () => (await db.select().from(rateLimits).where(global))[0].count;
+          const current = () => db.select().from(sessions).where(eq(sessions.userId, adminId));
+          const before = await current();
+          assert.equal(before.length, 1);
+          const head = async (status: number, crossSite = false) => {
+            const res = await send("session", "HEAD", a, undefined, "", crossSite);
+            assert.equal(res.status, status);
+            assert.equal(res.text, "");
+            assert.equal(res.headers["cache-control"], "no-store");
+            assert.ok(!res.headers["set-cookie"] && !res.headers.location);
+            const headers = JSON.stringify(res.headers);
+            for (const value of [admin, adminId, before[0].id, before[0].token, a]) {
+              assert.ok(!headers.includes(value));
+            }
+            if (status === 429) assert.ok(Number(res.headers["retry-after"]) > 0);
+          };
+          // Último escenario. La limpieza dirigida elimina el contador al finalizar.
+          await db.update(rateLimits).set({ count: 599, lastRequest: Date.now() + 60000 }).where(global);
+          await head(403, true);
+          assert.equal(await count(), 599);
+          await head(200);
+          assert.equal(await count(), 600);
+          assert.equal((await send("session", "GET", a)).status, 429);
+          await head(429);
+          assert.equal(await count(), 600);
+          assert.deepEqual(await current(), before);
         });
       });
     } finally {

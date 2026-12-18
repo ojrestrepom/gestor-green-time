@@ -336,7 +336,25 @@ El servidor compilado completó el recorrido de alta, cambios de contraseña, re
 
 **Revisiones posteriores.** Estos puntos requieren seguimiento y no constituyen defectos confirmados.
 
-- Revisar la estabilidad y resolución de la exportación pública `verifySignedCookieValue` de `better-call`, actualmente una dependencia transitiva, y evaluar si conviene declararla directamente.
-- Comprobar que HEAD mantenga los controles de seguridad y el consumo de cuota de GET. Revisar las respuestas automáticas del framework que puedan quedar fuera del contrato JSON o de `Cache-Control: no-store`.
+- Revalidar las exportaciones de `better-call` y la compatibilidad de las firmas al actualizar Better Auth.
+- Revisar las respuestas automáticas del framework que puedan quedar fuera del contrato JSON o de `Cache-Control: no-store`.
 - Evaluar la portabilidad del mecanismo HTTPS. Durante 2.6 validar cookies, formularios, redirecciones y navegación en navegador.
 - Antes de producción, verificar la infraestructura de IP confiable, establecer límites de tiempo de recepción y evaluar la contención de los contadores globales. Se mantienen las responsabilidades de limpieza, recuperación extraordinaria, registro de eventos fallidos y endurecimiento de privilegios indicadas en el alcance del cierre.
+
+### Ajuste técnico previo a 2.5.8.C completado y aprobado
+
+Se declara `better-call` 1.4.9 como dependencia directa de producción porque `session.service.ts` importa `parseCookies` y `verifySignedCookieValue`. Es la versión que ya resolvían la aplicación y `@better-auth/core` 1.7.30. La copia anidada 1.4.6 fijada por `better-auth` 1.7.30 permanece intacta y no exporta `verifySignedCookieValue`. La única diferencia en el lockfile es la declaración raíz. Se conservan todos los paquetes resueltos.
+
+**Auditoría de cierre.** Tanto `npm audit` como `npm audit --omit=dev` finalizaron con código 1 y cuatro hallazgos moderados. Corresponden a un único aviso, [GHSA-67mh-4wv8-2f99](https://github.com/advisories/GHSA-67mh-4wv8-2f99), sobre el servidor de desarrollo de `esbuild` hasta 0.24.2 inclusive. npm contabiliza la copia vulnerable y los tres paquetes que dependen de ella.
+
+La ruta es `better-auth@1.7.30` → `drizzle-kit@0.31.11` → `@esbuild-kit/esm-loader@2.6.5` → `@esbuild-kit/core-utils@3.3.2` → `esbuild@0.18.20`. Las copias 0.25.12 y 0.28.2 quedan fuera del rango afectado. El proyecto declara Drizzle Kit para desarrollo y Better Auth lo declara como dependencia par opcional. Por ello npm incluye la cadena instalada en el árbol de producción. El resultado anterior de cero con `--omit=dev` precede a esa relación. El ajuste de `better-call` conserva la situación ya documentada tras incorporar Better Auth.
+
+El aviso afecta a la lectura de respuestas del servidor de desarrollo de esbuild desde sitios externos. La presencia del paquete en el árbol no acredita que ese servidor se ejecute en producción. Antes del despliegue, revisar el artefacto para excluir las herramientas de desarrollo o evaluar una versión compatible de Drizzle Kit que elimine la cadena vulnerable. La corrección forzada propuesta por npm retrocedería a Drizzle Kit 0.18.1, fuera del rango admitido por Better Auth. No se aplicaron correcciones.
+
+La prueba HTTPS de `HEAD /api/auth/session` verificó el comportamiento automático de Next.js sin cambiar el Route Handler. Una solicitud cross-site obtuvo 403 sin consumir cuota. HEAD consumió la última admisión de GET y ambos métodos devolvieron 429 al agotar el contador. Las respuestas HEAD conservaron `Cache-Control: no-store`, sin cuerpo, cookies nuevas ni identificadores sensibles en los encabezados comprobados. La sesión persistida conservó su vigencia original.
+
+**Línea base aprobada.** Las 281 pruebas aprobadas de B.2 más una nueva prueba HTTPS suman 282 pruebas distintas según Node Test Runner, distribuidas en 125 unitarias, 149 de integración y 8 HTTPS. La verificación del ajuste confirmó la conservación de la huella de los 27 registros de DEV y la limpieza de las diez tablas de TEST. Se conserva el cierre aprobado de B y B.2. La inicialización de DEV en 2.5.8.C sigue pendiente de autorización.
+
+## Evaluación de una plantilla empresarial reutilizable
+
+Después de completar y aprobar la fase 02 y antes de iniciar la fase 03, se evaluará extraer una plantilla independiente que conserve la infraestructura transversal, los módulos administrativos, la arquitectura, la documentación generalizable y las pruebas automatizadas. Se excluirán los datos reales, secretos, credenciales y la lógica específica del negocio de Green Time. Esta decisión de planificación no autoriza iniciar la extracción, crear el repositorio ni adaptar anticipadamente la arquitectura.
