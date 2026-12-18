@@ -575,7 +575,7 @@ La huella final observada se acepta únicamente como referencia histórica del c
 
 ## Cambio obligatorio de contraseña · 2.6.4
 
-**2.6.4.A · Completada y aprobada.** Oscar aprobó la implementación visual en escritorio y móvil. Se conservan las dieciocho decisiones técnicas y la división en tres intervenciones. La actividad 2.6.4 sigue en curso.
+**2.6.4.A · Completada y aprobada.** Oscar aprobó la implementación visual en escritorio y móvil. Se conservan las dieciocho decisiones técnicas y la división en tres intervenciones.
 
 | Decisión | Acuerdo | Aplicación |
 | --- | --- | --- |
@@ -608,7 +608,7 @@ La huella final observada se acepta únicamente como referencia histórica del c
 
 ## Integración funcional del cambio obligatorio · 2.6.4.B
 
-**2.6.4.B · Completada y aprobada.** Oscar aprobó la integración funcional y la presentación en escritorio y móvil. Se conservan las 18 decisiones generales y las 18 complementarias con su numeración original. La actividad 2.6.4 continúa en curso y 2.6.4.C queda pendiente de autorización.
+**2.6.4.B · Completada y aprobada.** Oscar aprobó la integración funcional y la presentación en escritorio y móvil. Se conservan las 18 decisiones generales y las 18 complementarias con su numeración original.
 
 La aprobación incluye la reutilización de los componentes, validadores, servicio de autenticación y coordinador existentes, el bloqueo de acciones incompatibles y la recuperación mediante consulta explícita de sesión, sin reintentos automáticos ni mensajes de éxito sin confirmación. Un cambio confirmado revoca las sesiones anteriores y exige una nueva autenticación.
 
@@ -657,3 +657,13 @@ La aprobación incluye la reutilización de los componentes, validadores, servic
 **Simulaciones aisladas.** Se retuvo el envío para observar el bloqueo de controles y se simularon detalles de validación por campo. Se interrumpió el transporte antes del envío y se descartó la respuesta de otro cambio confirmado en TEST. La consulta posterior mostró respectivamente el formulario vacío y el inicio con aviso neutral, sin repetir el cambio. Estas comprobaciones quedan fuera del recuento permanente.
 
 **Integridad histórica de B.** Las lecturas inicial y final del 18 de diciembre de 2026 verificaron las identidades y el aislamiento de DEV y TEST. DEV conservó 35 registros, cero sesiones, los cuatro contadores intactos y la misma huella completa `d67183804b3689856072644b702b2a7f03283d46952cdbb720df52925d670f2f`. TEST comenzó y terminó con las diez tablas vacías y huella `1c2de76611bbc02ff70d3591239a41ea0bfc0fa1d3439d27552e2050c4b02b42`. Ambos entornos terminaron sin sesiones activas y conservaron la estructura y el historial de migraciones. Las huellas inicial y final coincidieron en cada entorno y solo acreditan el estado observado durante la intervención. No hubo escrituras en DEV ni se utilizaron credenciales reales.
+
+## Validación integral y cierre de 2.6.4.C y 2.6.4
+
+**Dictamen favorable. Ambas actividades quedan completadas y aprobadas.** La revisión estática del formulario, el coordinador, el cliente HTTP, la ruta y el servicio transaccional concuerda con las evidencias aprobadas de A y B. El servidor confirma la restricción de acceso. El formulario valida los datos y solo envía las dos contraseñas autorizadas al endpoint existente. En TEST se comprobó la revocación de las dos sesiones previas y la nueva autenticación con la contraseña definitiva.
+
+Se mantienen las protecciones de envío, el bloqueo de operaciones incompatibles y la limpieza conservadora ante rechazos ambiguos. Las simulaciones de pérdida de respuesta comprobaron la recuperación mediante consulta de sesión sin reenvío ni éxito inferido. No se detectaron problemas críticos ni carencias que exigieran nuevas ejecuciones.
+
+Se conservan las 36 decisiones y la línea base de 349 pruebas satisfactorias de B, sin fallos ni omisiones. Las comprobaciones en navegador siguen siendo adicionales. En C no se repitieron pruebas ni se consultaron bases de datos. Las huellas anteriores son históricas. Siguen pendientes las validaciones con lectores de pantalla, gestores de credenciales reales y teclados virtuales en dispositivos físicos. No se acredita conformidad integral con WCAG 2.2 AA.
+
+Este cierre adopta la [metodología incremental basada en riesgos](ROADMAP.md#metodología-de-implementación).

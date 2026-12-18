@@ -404,6 +404,6 @@ En recuperación, un GET fallido mantiene la opción de consultar. UNAUTHENTICAT
 
 ## Criterio de integridad de DEV tras 2.6.3.B
 
-Mantener el aislamiento estricto entre DEV y TEST. Ejecutar las pruebas automatizadas exclusivamente en TEST. Comparar la huella completa de DEV mediante consultas de solo lectura antes y después de cada intervención. Si difiere, comparar por tabla y localizar los registros y atributos afectados.
+Mantener el aislamiento estricto entre DEV y TEST. Ejecutar las pruebas automatizadas exclusivamente en TEST. Comparar la huella completa de DEV mediante consultas de solo lectura antes y después de cada intervención con posible impacto en los datos o el aislamiento. En cierres exclusivamente documentales sin operaciones sobre los entornos, reutilizar la evidencia histórica según la [metodología de implementación](ROADMAP.md#metodología-de-implementación). Si la huella difiere, comparar por tabla y localizar los registros y atributos afectados.
 
 Exigir la conservación exacta de información empresarial, usuarios, credenciales, roles, permisos y auditoría salvo operaciones expresamente autorizadas. Investigar y justificar por separado cada variación operativa de sesiones y contadores. No restaurar artificialmente datos operativos para reproducir una huella histórica. La aceptación del caso documentado en [2.6.3.B](DECISIONES.md) no concede permiso para escribir en DEV.

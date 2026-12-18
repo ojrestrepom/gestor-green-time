@@ -39,6 +39,11 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 
 ## Gestor Green Time
 
+**Desarrollar con calidad suficiente para operar de manera confiable, aprender del uso real y mejorar progresivamente.**
+
+- Aplica la [metodología incremental basada en riesgos](docs/ROADMAP.md#metodología-de-implementación). Prioriza funcionalidades completas, soluciones sencillas y valor empresarial. Documenta las decisiones significativas.
+- Revisa el código y las evidencias existentes antes de seleccionar las pruebas. Ajusta la verificación al alcance y al riesgo sin debilitar la seguridad, la autorización, el aislamiento de entornos ni la integridad de datos.
+
 - Para trabajar en interfaces, consulta la [guía oficial de diseño visual](docs/DISENO_VISUAL.md). Mantén la autorización en el servidor desde la primera versión de cada ruta privada.
 
 - Consulta el [modelo de datos](docs/MODELO_DATOS.md) y respeta las [reglas de negocio aprobadas](docs/REGLAS_NEGOCIO.md) durante la implementación.
@@ -47,9 +52,9 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 - Usa inglés para el código, archivos, entidades, atributos, funciones y rutas. Escribe la interfaz y la documentación en español.
 - Mantén el código compacto, legible y fácil de mantener. Prefiere soluciones sencillas y justifica cada dependencia nueva.
 - Limita los cambios a la actividad solicitada. No alteres funciones ajenas, inventes reglas de negocio ni crees directorios vacíos o estructuras anticipadas.
-- Solicita aprobación antes de refactorizaciones generales o cambios arquitectónicos. Los commits y las publicaciones requieren autorización explícita.
+- Resuelve las decisiones ordinarias de implementación dentro de las convenciones. Solicita aprobación previa de Oscar para refactorizaciones generales y decisiones empresariales, arquitectónicas o de seguridad con consecuencias relevantes. Los commits y las publicaciones requieren autorización explícita.
 - Protege las credenciales y los datos sensibles. No ejecutes operaciones destructivas en bases de datos ni `drizzle-kit push`.
-- Codex ejecuta las comprobaciones técnicas automatizables pertinentes y automatiza progresivamente las repetitivas. Usa `npm run verify` para la validación general y `npm run verify:integration` para TEST.
+- Codex ejecuta las comprobaciones técnicas automatizables pertinentes y automatiza progresivamente las repetitivas. Cuando corresponda, usa `npm run verify` para la validación general y `npm run verify:integration` para TEST.
 - Reserva al responsable las comprobaciones clave, la validación funcional y las operaciones que requieran autorización. Evita solicitar verificaciones manuales redundantes.
 - Entrega informes compactos centrados en resultados, cambios, riesgos y pendientes. Omite las salidas completas de pruebas satisfactorias.
 - Antes de implementar, consulta los [requerimientos](docs/REQUERIMIENTOS.md) y la [hoja de ruta](docs/ROADMAP.md). Los requerimientos propuestos o pendientes de validación no autorizan automáticamente su implementación.

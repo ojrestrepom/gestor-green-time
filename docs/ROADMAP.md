@@ -86,10 +86,10 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.6.3.A | Implementación visual del formulario de inicio de sesión | Completada y aprobada |
 | 2.6.3.B | Integración funcional con autenticación, sesiones y gestión de errores | Completada y aprobada |
 | 2.6.3.C | Validación integral en navegador, autenticación real controlada y cierre | Completada y aprobada |
-| 2.6.4 | Cambio obligatorio de contraseña | En curso |
+| 2.6.4 | Cambio obligatorio de contraseña | Completada y aprobada |
 | 2.6.4.A | Implementación visual | Completada y aprobada |
 | 2.6.4.B | Integración funcional | Completada y aprobada |
-| 2.6.4.C | Validación integral y cierre | Pendiente de autorización |
+| 2.6.4.C | Validación integral y cierre | Completada y aprobada |
 | 2.6.5 | Layout privado, encabezado y menú de navegación. | Pendiente |
 | 2.6.6 | Protección de rutas y navegación basada en permisos. | Pendiente |
 | 2.6.7 | Página inicial del espacio de trabajo y estados de acceso. | Pendiente |
@@ -193,17 +193,27 @@ La primera migración se aprobó, aplicó y [verificó en desarrollo](MODELO_DAT
 
 ## Metodología de implementación
 
-Aplicar el ciclo **Comprender → Proponer → Validar → Implementar → Evaluar** a cada actividad.
+**Desarrollar con calidad suficiente para operar de manera confiable, aprender del uso real y mejorar progresivamente.**
 
-1. Definir el alcance del incremento.
-2. Identificar los requerimientos por ID y las decisiones pendientes.
-3. Proponer una solución funcional y técnica.
-4. Validar con Green Time las reglas de negocio necesarias.
-5. Diseñar las entidades y relaciones correspondientes.
-6. Actualizar la documentación relevante.
-7. Implementar mediante Codex dentro del alcance autorizado.
-8. Ejecutar las [verificaciones técnicas](CONVENCIONES.md) correspondientes.
-9. Realizar validaciones funcionales con casos de la operación.
-10. Revisar los cambios y publicarlos solo con autorización explícita.
+Desde 2.6.4.C, el principal indicador de avance es el valor empresarial entregado. Trabajar por funcionalidades completas, sin subdivisiones innecesarias. Elegir la solución más sencilla que ofrezca una robustez proporcional a las consecuencias de un fallo.
+
+- Definir el resultado esperado, los requisitos aplicables y los riesgos. Codex resuelve las decisiones ordinarias dentro del alcance y las convenciones. Oscar aprueba previamente las decisiones empresariales, arquitectónicas o de seguridad con consecuencias relevantes.
+- Evaluar el resultado con casos de uso representativos. Documentar brevemente las decisiones significativas y ajustar las prioridades según el uso real. Registrar la deuda técnica con su impacto y revisar su prioridad en las iteraciones siguientes.
+- Mantener las garantías existentes de seguridad, autorización, aislamiento de entornos e integridad de datos. Los commits y las publicaciones requieren autorización explícita.
+
+### Selección de pruebas
+
+1. Revisar el código y la evidencia disponible. Probar cada regla donde se implementa y reutilizar las garantías ya comprobadas. Evitar duplicar casos entre capas.
+2. Cubrir comportamientos habituales, escenarios representativos y valores límite. Incluir excepciones cuando sus consecuencias sean significativas.
+3. Elegir las [verificaciones técnicas](CONVENCIONES.md#verificaciones) y suites relacionadas con el alcance y el riesgo del cambio. Si la evidencia sigue siendo aplicable, completar solo las comprobaciones que falten. Reservar la verificación integral para cambios que la justifiquen, cierres de módulos o fases y despliegues.
+4. Conservar las pruebas existentes y añadir regresiones para errores relevantes. No fijar cantidades mínimas de pruebas ni objetivos artificiales de incremento de cobertura.
+
+### Tratamiento de problemas
+
+| Impacto | Actuación |
+| --- | --- |
+| Crítico | Resolver antes de habilitar la funcionalidad afectada. |
+| Funcional | Resolver en la actividad o en una iteración posterior según el impacto. |
+| Menor | Registrar como mejora pendiente si permite operar de forma confiable. |
 
 Las [reglas de negocio](REGLAS_NEGOCIO.md) y el [modelo de datos](MODELO_DATOS.md) se ampliarán progresivamente conforme se diseñen los módulos.
