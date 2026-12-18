@@ -8,7 +8,7 @@ import { FormField } from "@/components/ui/FormField";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 
 const noop = () => {};
-const status = (state: SessionState) => render(h(SessionStatus, { state, onCheck: noop, onLogout: noop }));
+const status = (state: SessionState) => render(h(SessionStatus, { state, onChangePassword: noop, onCheck: noop, onLogout: noop }));
 const html = status({ status: "PASSWORD_CHANGE_REQUIRED" });
 const inputs = html.match(/<input\b[^>]*>/g) ?? [];
 const valid = " 😀".repeat(8) + " ";
@@ -43,18 +43,19 @@ test("Tres campos obligatorios con etiquetas, autocompletado y controles de visi
   assert.ok(html.includes(`id="${help}"`) && html.includes("15 y 128"));
 });
 
-test("Sin destino, datos serializables ni botón de envío, con cierre independiente", () => {
+test("Envío intencional sin navegación nativa ni confirmación serializable, con cierre independiente", () => {
   assert.match(html, /<form[^>]*method="dialog"/);
-  assert.doesNotMatch(html, / action=| name=|type="submit"|formaction|\/api\//);
-  assert.match(html, /aún no está habilitado/);
-  assert.match(html, /<button[^>]*disabled=""[^>]*>Cambiar contraseña<\/button>/);
+  assert.doesNotMatch(html, / action=|formaction|\/api\/|aún no está habilitado/);
+  assert.doesNotMatch(inputs[2], / name=/);
+  assert.doesNotMatch(html, / disabled=""/);
+  assert.match(html, /<button[^>]*type="submit"[^>]*>Cambiar contraseña<\/button>/);
   assert.match(html, /<\/form><button[^>]*type="button"[^>]*>Cerrar sesión/);
   assert.doesNotMatch(html.split("</form>")[1], / disabled=/);
 });
 
 test("El cierre y la operación aislada bloquean los ocho controles", () => {
   const closing = status({ status: "PASSWORD_CHANGE_REQUIRED", closing: true });
-  const processing = render(h(ChangePasswordForm, { onLogout: noop, processing: true }));
+  const processing = render(h(ChangePasswordForm, { onChangePassword: noop, onLogout: noop, processing: true }));
   for (const page of [closing, processing]) {
     assert.equal(page.match(/<(?:input|button)\b[^>]* disabled=""/g)?.length, 8);
     assert.match(page, /aria-busy="true"/);
@@ -92,4 +93,14 @@ test("FormField vincula el error local al PasswordInput de confirmación", () =>
   const id = field.match(/aria-describedby="([^"]+)"/)?.[1];
   assert.match(field, /aria-invalid="true"/);
   assert.ok(field.includes(`id="${id}"`) && field.includes(error));
+});
+
+test("La recuperación de cambio no atribuye éxito a la pérdida de sesión", () => {
+  const recovery = status({ status: "recovery", change: true, message: "Consulta nuevamente." });
+  assert.match(recovery, /No se pudo confirmar el cambio/);
+  assert.match(recovery, /Volver a consultar/);
+  assert.doesNotMatch(recovery, /<input|Contraseña actualizada/);
+  const restricted = status({ status: "PASSWORD_CHANGE_REQUIRED", unconfirmed: true });
+  assert.match(restricted, /No fue posible confirmar/);
+  assert.doesNotMatch(restricted, / value=|type="text"/);
 });

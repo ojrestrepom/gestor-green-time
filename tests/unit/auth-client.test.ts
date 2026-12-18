@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 import { PERMISSIONS } from "@/constants/permissions";
-import { getSession, signIn, signOut } from "@/services/auth.service";
+import { changePassword, getSession, signIn, signOut } from "@/services/auth.service";
 import { createLoginFlow, type Access } from "@/components/auth/login-flow";
 
 const input = { email: "test@example.invalid", password: "  A\u0301 🌱 " };
@@ -250,4 +250,160 @@ test("Retry-After también acepta fechas HTTP históricas con día de semana coh
     assert.ok(!result.ok);
     assert.match(result.message, /segundos/);
   }
+});
+
+const changeInput = { currentPassword: "  A\u0301 🌱 ", newPassword: " 😀 ".repeat(8) };
+const changed = () => success({ reauthenticationRequired: true });
+
+function passwordFlow() {
+  const flow = coordinator();
+  const cleared: string[] = [];
+  return {
+    ...flow, cleared,
+    change: () => flow.run({ type: "change", input: changeInput, clear: scope => cleared.push(scope) }),
+  };
+}
+
+test("Cambio envía solo los dos valores literales y rechaza redirecciones", async t => {
+  const calls = mockHttp(t, changed());
+  const extended = { ...changeInput, confirmation: "local", userId: "extra" };
+  assert.ok((await changePassword(extended)).ok);
+  const [{ url, options }] = calls;
+  assert.equal(url, "/api/auth/change-password");
+  assert.equal(options.method, "POST");
+  assert.equal(options.redirect, "error");
+  assert.equal(options.credentials, "same-origin");
+  assert.deepEqual(JSON.parse(String(options.body)), changeInput);
+});
+
+test("Cambio exige confirmación estricta, JSON y estado 200", async t => {
+  const redirect = changed();
+  Object.defineProperty(redirect, "redirected", { value: true });
+  const cases = [redirect, success({}), success({ reauthenticationRequired: false }),
+    success({ reauthenticationRequired: true, extra: true }), Response.json({ ok: true, data: {}, extra: true }),
+    new Response("{", { headers: { "Content-Type": "application/json" } }), new Response("ok"),
+    failure(200, "UNAUTHORIZED"), failure(401, "FORBIDDEN"), new Response(null, { status: 302 })];
+  mockHttp(t, ...cases);
+  for (let i = 0; i < cases.length; i++) {
+    const result = await changePassword(changeInput);
+    assert.ok(!result.ok && result.uncertain);
+  }
+});
+
+test("Solo permite el cambio tras comprobar la restricción y exige nueva autenticación", async t => {
+  const calls = mockHttp(t, restricted(), changed());
+  const flow = passwordFlow();
+  await flow.change();
+  assert.equal(calls.length, 0);
+  await flow.check();
+  await flow.change();
+  await flow.change();
+  assert.deepEqual(flow.read(), { status: "UNAUTHENTICATED", notice: "changed" });
+  assert.deepEqual(flow.cleared, ["all"]);
+  assert.equal(calls.length, 2);
+});
+
+test("Repeticiones por botón o teclado, consulta y cierre no compiten con el cambio", async t => {
+  const pending = Promise.withResolvers<Response>();
+  const calls = mockHttp(t, restricted(), pending.promise);
+  const flow = passwordFlow();
+  await flow.check();
+  const change = flow.change();
+  await Promise.all([flow.change(), flow.change(), flow.logout(), flow.check()]);
+  assert.deepEqual(flow.read(), { status: "PASSWORD_CHANGE_REQUIRED", operation: "CHANGING_PASSWORD" });
+  assert.equal(calls.length, 2);
+  pending.resolve(changed());
+  await change;
+});
+
+test("El cambio tardío cancelado no limpia campos ni sobrescribe una consulta posterior", async t => {
+  const pending = Promise.withResolvers<Response>();
+  mockHttp(t, restricted(), pending.promise, guest());
+  const flow = passwordFlow();
+  await flow.check();
+  const change = flow.change();
+  flow.cancel();
+  await flow.check();
+  pending.resolve(changed());
+  await change;
+  assert.deepEqual(flow.read(), { status: "UNAUTHENTICATED" });
+  assert.deepEqual(flow.cleared, []);
+});
+
+for (const field of ["currentPassword", "newPassword", undefined]) {
+  test("Limpieza por VALIDATION_ERROR con campo " + (field ?? "ambiguo"), async t => {
+    const response = Response.json({
+      ok: false, code: "VALIDATION_ERROR", error: "interno",
+      details: field ? [{ field, message: "privado" }] : undefined,
+    }, { status: 400 });
+    mockHttp(t, restricted(), response);
+    const flow = passwordFlow();
+    await flow.check();
+    await flow.change();
+    const state = flow.read();
+    assert.ok(state.status === "PASSWORD_CHANGE_REQUIRED");
+    assert.doesNotMatch(JSON.stringify(state), /interno|privado/);
+    assert.deepEqual(flow.cleared, field === "newPassword" ? [] : [field ? "current" : "all"]);
+  });
+}
+
+test("429 limpia todas las claves y bloquea otro intento hasta Retry-After sin reenvío", async t => {
+  const calls = mockHttp(t, restricted(), failure(429, "RATE_LIMIT_EXCEEDED", "15"), changed());
+  const clock = t.mock.method(Date, "now", () => 10000);
+  const flow = passwordFlow();
+  await flow.check();
+  await flow.change();
+  await flow.change();
+  assert.deepEqual(flow.cleared, ["all"]);
+  assert.equal(calls.length, 2);
+  clock.mock.mockImplementation(() => 25000);
+  await flow.change();
+  assert.equal(calls.length, 3);
+});
+
+test("Pérdida o denegación de sesión borra los datos sin anunciar éxito", async t => {
+  mockHttp(t, restricted(), failure(401, "UNAUTHORIZED"), restricted(), failure(403, "FORBIDDEN"));
+  const flow = passwordFlow();
+  await flow.check();
+  await flow.change();
+  assert.deepEqual(flow.read(), { status: "UNAUTHENTICATED", notice: "expired" });
+  await flow.check();
+  await flow.change();
+  assert.deepEqual(flow.read(), { status: "DENIED" });
+  assert.deepEqual(flow.cleared, ["all", "all"]);
+});
+
+for (const status of ["UNAUTHENTICATED", "PASSWORD_CHANGE_REQUIRED", "AUTHENTICATED", "DENIED"]) {
+  test("Cambio incierto mantiene recuperación tras fallo y solo consulta " + status, async t => {
+    const calls = mockHttp(t, restricted(), new TypeError(), new TypeError(),
+      success(status === "AUTHENTICATED" ? profile : { status }));
+    const flow = passwordFlow();
+    await flow.check();
+    await flow.change();
+    assert.deepEqual(flow.cleared, ["all"]);
+    assert.equal(flow.read().status, "recovery");
+    await flow.check();
+    const recovery = flow.read();
+    assert.ok(recovery.status === "recovery" && recovery.change);
+    await flow.check();
+    const state = flow.read();
+    assert.equal(state.status, status);
+    if (state.status === "UNAUTHENTICATED") assert.equal(state.notice, "uncertain");
+    if (state.status === "PASSWORD_CHANGE_REQUIRED") assert.ok(state.unconfirmed);
+    assert.deepEqual(calls.map(c => c.options.method), ["GET", "POST", "GET", "GET"]);
+  });
+}
+
+test("Tiempo agotado, fallo interno o respuesta perdida antes o después del cambio exigen consulta", async t => {
+  const cases = [new DOMException("timeout", "TimeoutError"), failure(500, "INTERNAL_SERVER_ERROR"),
+    failure(503, "SERVICE_UNAVAILABLE"), success({ reauthenticationRequired: "true" }), new TypeError()];
+  const calls = mockHttp(t, ...cases.flatMap(value => [restricted(), value]));
+  for (let i = 0; i < cases.length; i++) {
+    const flow = passwordFlow();
+    await flow.check();
+    await flow.change();
+    assert.equal(flow.read().status, "recovery");
+    assert.deepEqual(flow.cleared, ["all"]);
+  }
+  assert.equal(calls.length, 2 * cases.length);
 });

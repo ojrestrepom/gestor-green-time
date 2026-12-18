@@ -362,21 +362,45 @@ En `user.test.ts` tres clientes verificados observan esperas mediante `pg_blocki
 
 La verificación general (`npm run verify`) encadena los scripts de pruebas unitarias, lint, tipos y compilación. La verificación de integración (`npm run verify:integration`) encadena la comprobación de TEST y su suite. Cada prueba vuelve a validar su sesión. npm ejecuta los pasos en orden y se detiene ante un fallo. Las migraciones permanecen separadas de ambas verificaciones.
 
-## Acceso público en /login · 2.6.3.B
+## Acceso público en /login · 2.6.3.B y 2.6.4.B
 
 La página y `AuthShell` siguen en servidor. `LoginAccess` inicia una consulta tras el montaje, también en recargas. La microtarea inicial descarta el montaje de comprobación de Strict Mode. Se aprobó separar la coordinación en `login-flow.ts` para aislar las transiciones de la presentación y comprobar las operaciones concurrentes y respuestas tardías sin navegador. Cada instancia tiene su propio coordinador. Un único `AbortController` activo bloquea operaciones concurrentes antes de actualizar React. Al desmontar, cancela la petición y descarta resultados tardíos. No hay sondeo, caché de identidad ni proveedor global.
 
-`src/services/auth.service.ts` usa fetch relativo con modo y credenciales del mismo origen, `cache: "no-store"`, sin seguir redirecciones. Se aprobaron el rechazo de redirecciones y un tiempo máximo inicial de 20 segundos por solicitud. Agotar el plazo interrumpe la espera del cliente sin garantizar que se cancele la operación en el servidor. Solo acepta JSON, sobres estrictos y éxito HTTP 200. Valida con Zod el discriminante y los campos antes de usarlos. El navegador administra las cookies HttpOnly.
+`src/services/auth.service.ts` usa fetch relativo con modo y credenciales del mismo origen, `cache: "no-store"`, sin seguir redirecciones. Se aprobaron el rechazo de redirecciones y un tiempo máximo inicial de 20 segundos por solicitud. Agotar el plazo o interrumpir la espera del cliente no demuestra que la transacción se haya cancelado o revertido en el servidor. Solo acepta JSON, sobres estrictos y éxito HTTP 200. Valida con Zod el discriminante y los campos antes de usarlos. El navegador administra las cookies HttpOnly.
 
 | Operación | Contrato y transición |
 | --- | --- |
 | `GET /api/auth/session` | Sin cuerpo. Solo AUTHENTICATED incluye el perfil público y permisos únicos reconocidos por `isPermissionCode`. La vista conserva únicamente el estado. |
 | `POST /api/auth/sign-in` | Solo correo y contraseña validados en JSON. Tras `authenticated: true` se mantiene el bloqueo hasta consultar la sesión. |
 | `POST /api/auth/sign-out` | Sin cuerpo. Tanto en sesión normal como restringida, solo `authenticated: false` permite volver directamente al formulario. |
+| `POST /api/auth/change-password` | Solo `currentPassword` y `newPassword` literales. Se exige `ok: true` con `data` que contenga exclusivamente `reauthenticationRequired: true`. |
 
-Se contrasta cada código con `ERROR_STATUS`. Se traducen localmente 400, 401, 403, 413, 415, 429, 500 y 503. Solo los detalles de validación de email y password reciben mensajes de campo locales. No se presentan textos arbitrarios ni datos de excepciones. Para 429 se admiten segundos enteros o fecha HTTP válida, incluidas formas históricas. Si la cabecera falta o no es válida se mantiene el mensaje general.
+Se contrasta cada código con `ERROR_STATUS`. Se traducen localmente 400, 401, 403, 413, 415, 429, 500 y 503. En el inicio solo los detalles de validación de email y password reciben mensajes de campo locales. No se presentan textos arbitrarios ni datos de excepciones. Para 429 se admiten segundos enteros o fecha HTTP válida, incluidas formas históricas. Si la cabecera falta o no es válida se mantiene el mensaje general.
 
 Ante un POST de resultado incierto (transporte, tiempo agotado, error del servidor o respuesta incoherente), un cierre fallido o una consulta fallida, el usuario puede consultar de nuevo únicamente con GET. No se repite el POST. Una consulta posterior al inicio fallida no implica rechazo de credenciales. Tras perder la respuesta de cierre, UNAUTHENTICATED permite volver al formulario sin atribuir éxito al POST y DENIED no prueba revocación. La validación y la autorización definitivas corresponden al servidor.
+
+### Cambio obligatorio en el cliente
+
+`SessionStatus` monta `ChangePasswordForm` únicamente tras confirmar PASSWORD_CHANGE_REQUIRED. `LoginAccess` delega en el coordinador existente. CHANGING_PASSWORD es una operación local dentro de ese estado. El mismo bloqueo impide solapar cambios, consultas y cierres. La concurrencia entre clientes sigue protegida por las transacciones del servidor.
+
+No se presentan campos antes de hidratar. Se conserva `method="dialog"` fuera de un diálogo y se ejecuta `preventDefault()` antes de validar. Se restituyen los atributos `name` de las dos contraseñas del contrato para identificar los controles. La confirmación no tiene nombre ni sale del formulario. Se conservan los atributos de autocompletado. El servicio construye el JSON mediante una lista explícita de dos campos, sin serializar el formulario.
+
+| Resultado | Datos y transición |
+| --- | --- |
+| Error local | Conservar los tres campos. |
+| 400 VALIDATION_ERROR con detalles exclusivos de un campo reconocido | Si es `currentPassword`, borrar solo la actual. Si es `newPassword`, conservar los tres campos para corrección. |
+| 400 ambiguo u otro rechazo sin campo identificable | Borrar todo. La actual incorrecta y la nueva criptográficamente equivalente producen el mismo código sin detalles. Nunca interpretar textos para distinguirlas. |
+| 429 RATE_LIMIT_EXCEEDED | Borrar todo y bloquear el cambio hasta vencer el plazo válido de Retry-After. El cierre sigue disponible. |
+| 401 UNAUTHORIZED o 403 FORBIDDEN | Borrar todo y volver al inicio con aviso de sesión inválida o de acceso denegado, respectivamente. |
+| Cambio confirmado | Borrar todo y solicitar nueva autenticación con aviso de éxito transitorio. |
+| Resultado incierto | Borrar todo y ofrecer solo la consulta explícita de sesión. |
+| Cierre | Borrar todo antes de solicitar el cierre. |
+
+**Tratamiento aprobado en 2.6.4.B.** En TEST, una contraseña actual incorrecta y una nueva criptográficamente equivalente a la actual produjeron el mismo `400 VALIDATION_ERROR` sin detalles diferenciadores. En ambos casos se borran los tres campos, se restablece su visibilidad oculta y se muestra una orientación general. Se conserva el contrato HTTP vigente sin interpretar los mensajes textuales del servidor. Para estos dos rechazos, la limpieza selectiva de la tabla se comprobó únicamente con respuestas simuladas que identificaban el campo.
+
+Al limpiar un control se restablece su visibilidad oculta. Las contraseñas quedan en los controles locales y en la operación que las necesita. No se guardan en el estado global, navegación o almacenamiento persistente.
+
+En recuperación, un GET fallido mantiene la opción de consultar. UNAUTHENTICATED muestra un aviso neutral y PASSWORD_CHANGE_REQUIRED devuelve el formulario vacío con aviso de incertidumbre. AUTHENTICATED y DENIED siguen el tratamiento normal. La consulta describe la sesión observada en ese instante. No prueba el resultado de un cambio anterior, que aún podría estar procesándose.
 
 ## Criterio de integridad de DEV tras 2.6.3.B
 

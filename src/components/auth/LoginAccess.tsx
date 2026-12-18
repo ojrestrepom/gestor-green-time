@@ -30,6 +30,7 @@ export function LoginAccess() {
     <div ref={heading}>
       {access.status === "UNAUTHENTICATED" || access.status === "DENIED" ? (
         <LoginForm
+          notice={access.status === "UNAUTHENTICATED" ? access.notice : undefined}
           denied={access.status === "DENIED"}
           failure={access.failure}
           processing={access.pending}
@@ -39,6 +40,7 @@ export function LoginAccess() {
         <SessionStatus
           state={access}
           onCheck={() => void run({ type: "check" })}
+          onChangePassword={(input, clear) => void run({ type: "change", input, clear })}
           onLogout={() => void run({ type: "logout" })}
         />
       )}

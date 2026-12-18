@@ -10,14 +10,17 @@ import { PasswordInput } from "@/components/ui/PasswordInput";
 import type { AuthFailure, LoginErrors } from "@/services/auth.service";
 import { signInSchema, type SignInInput } from "@/validators/auth.validation";
 
+import type { LoginNotice } from "./login-flow";
+
 type Props = {
+  notice?: LoginNotice;
   denied: boolean;
   processing?: boolean;
   failure?: AuthFailure;
   onLogin: (input: SignInInput, clear: () => void) => void;
 };
 
-export function LoginForm({ denied, processing, failure, onLogin }: Props) {
+export function LoginForm({ notice, denied, processing, failure, onLogin }: Props) {
   const email = useRef<HTMLInputElement>(null);
   const password = useRef<HTMLInputElement>(null);
   const [errors, setErrors] = useState<LoginErrors>({});
@@ -81,6 +84,16 @@ export function LoginForm({ denied, processing, failure, onLogin }: Props) {
       <p className="mt-2 text-base text-secondary">Ingresa tus credenciales para acceder.</p>
 
       <div className="mt-7 grid gap-5">
+        {notice === "changed" && (
+          <Alert variant="success" role="status" title="Contraseña actualizada">
+            Tu contraseña se cambió correctamente. Inicia sesión con tu nueva contraseña
+          </Alert>
+        )}
+        {notice && notice !== "changed" && (
+          <Alert role="status">{notice === "expired"
+            ? "Tu sesión ya no es válida. Inicia sesión nuevamente."
+            : "No fue posible confirmar el cambio de contraseña. Inicia sesión nuevamente para continuar."}</Alert>
+        )}
         {message && !fields.email && !fields.password && (
           <Alert variant="error" role="alert">{message}</Alert>
         )}

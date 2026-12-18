@@ -138,7 +138,7 @@ Durante el inicio se deshabilitan los controles y se anuncia el procesamiento. A
 | UNAUTHENTICATED | Formulario de inicio de sesión |
 | DENIED | Formulario con aviso de acceso no permitido |
 | AUTHENTICATED | Escudo, «Sesión iniciada», espacio de trabajo en desarrollo y cierre |
-| PASSWORD_CHANGE_REQUIRED | Llave, «Establece tu contraseña», formulario con cambio deshabilitado y cierre disponible |
+| PASSWORD_CHANGE_REQUIRED | Llave, «Establece tu contraseña», formulario de cambio obligatorio y cierre disponible mientras no se procesa el cambio |
 | Verificación fallida o resultado incierto | «No se pudo verificar la sesión» y «Volver a consultar» |
 
 Ambos cierres se bloquean durante la operación. La recuperación consulta el servidor sin reenviar credenciales. No se muestra el perfil ni la lista de permisos. Se conserva `/login` sin habilitar áreas privadas.
@@ -151,13 +151,17 @@ No ofrecer registro público, «Recordar sesión», recuperación por correo, ac
 
 **2.6.4.A · Completada y aprobada.** Oscar aprobó la presentación en escritorio y móvil, incluidos los mensajes de validación, el bloqueo provisional de «Cambiar contraseña» y la acción secundaria «Cerrar sesión», disponible sin completar el cambio.
 
-En 2.6.4.A el panel de `/login` conserva `AuthShell`. Bajo la llave y el título se explica la sustitución de la contraseña temporal y se avisa del bloqueo provisional. Tres controles `PasswordInput` dentro de `FormField` permiten mostrar cada valor por separado. Se utiliza `current-password` para la contraseña actual y `new-password` para la nueva y su confirmación.
+**2.6.4.B · Completada y aprobada.** Oscar aprobó la integración funcional y la presentación en escritorio y móvil. El panel de `/login` conserva `AuthShell`. Bajo la llave y el título se explica la sustitución de la contraseña temporal y la necesidad de volver a iniciar sesión. Tres controles `PasswordInput` dentro de `FormField` permiten mostrar cada valor por separado. Se utiliza `current-password` para la contraseña actual y `new-password` para la nueva y su confirmación.
 
-Al perder el foco se muestran errores asociados al campo. Al editar se vuelven a evaluar los campos visitados. La ayuda indica de 15 a 128 caracteres, contados como puntos de código Unicode. Los valores se leen directamente de los controles y se conservan literalmente. La confirmación queda fuera de `changePasswordSchema`. El formulario mantiene `method="dialog"`, cancela el envío y usa botones de tipo `button`. «Cerrar sesión» queda fuera del formulario.
+Al perder el foco se muestran errores asociados al campo. Al editar se vuelven a evaluar los campos visitados. La ayuda indica de 15 a 128 caracteres, contados como puntos de código Unicode. Los valores se leen directamente de los controles y se conservan literalmente. La confirmación queda fuera de `changePasswordSchema`. «Cambiar contraseña» es el único botón de envío. Admite clic e Intro. Los controles de visibilidad y «Cerrar sesión» usan `type="button"`. El cierre sigue fuera del formulario.
 
-**Comprobaciones adicionales en Edge.** Se utilizó HTTPS local con una identidad sintética restringida de TEST. Se revisaron escritorio, móvil, ancho mínimo de 320 px y una ampliación equivalente al 200 % mediante ventana de 720 × 450 y escala 2. No hubo desbordamiento horizontal, incluso con errores a 320 px. Se comprobaron tabulación, foco visible, etiquetas, mensajes asociados, visibilidad independiente, espacios y Unicode, valores válidos y cierre efectivo. La edición, Enter y los intentos de envío nativo no generaron solicitudes HTTP. La captura de procesamiento corresponde al componente renderizado por separado, sin operación real.
+Durante «Cambiando contraseña…» quedan bloqueados los ocho controles. Los errores locales conservan los valores y llevan el foco al primer campo inválido. Los rechazos sin campo inequívoco muestran una indicación general. Los campos limpiados vuelven a quedar ocultos.
 
-El contraste calculado del aviso sobre su fondo es 6,16:1 y el del texto de error sobre blanco es 6,47:1. El botón inactivo tiene contraste reducido por su opacidad y el aviso comunica también la restricción. Quedan pendientes lectores de pantalla, gestores de credenciales y teclados virtuales en dispositivos físicos. No se acredita conformidad integral con WCAG 2.2 AA.
+Tras un cambio confirmado, «Contraseña actualizada» se anuncia en el formulario de inicio de sesión. Si el resultado es incierto, «No se pudo confirmar el cambio» ofrece «Volver a consultar». La consulta puede devolver el formulario restringido vacío o el inicio de sesión con un aviso neutral. Solo la confirmación estricta del cambio muestra éxito.
+
+**Comprobaciones adicionales de A en Edge.** Se utilizó HTTPS local con una identidad sintética restringida de TEST. Se revisaron escritorio, móvil, ancho mínimo de 320 px y una ampliación equivalente al 200 % mediante ventana de 720 × 450 y escala 2. No hubo desbordamiento horizontal, incluso con errores a 320 px. Se comprobaron tabulación, foco visible, etiquetas, mensajes asociados, visibilidad independiente, espacios y Unicode, valores válidos y cierre efectivo. La edición, Enter y los intentos de envío nativo no generaron solicitudes HTTP. La captura de procesamiento corresponde al componente renderizado por separado, sin operación real.
+
+El contraste calculado del aviso sobre su fondo es 6,16:1 y el del texto de error sobre blanco es 6,47:1. En B el botón habilitado recupera el contraste del primario (5,02:1). Se comprobó en Edge sin desbordamiento horizontal a 1440, 390 y 320 px y con ampliación equivalente al 200 %. Se revisaron los errores, la operación en curso, la recuperación y la confirmación. Quedan pendientes lectores de pantalla, gestores de credenciales y teclados virtuales en dispositivos físicos. No se acredita conformidad integral con WCAG 2.2 AA.
 
 ### Tabletas y celulares
 

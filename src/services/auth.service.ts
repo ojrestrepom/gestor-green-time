@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ERROR_STATUS, type ErrorCode } from "@/constants/error.constants";
 import { isPermissionCode } from "@/constants/permissions";
 import type { ApiFailure } from "@/types/api.types";
+import type { ChangePasswordInput } from "@/validators/password.validation";
 import type { SignInInput } from "@/validators/auth.validation";
 
 const sessionSchema = z.discriminatedUnion("status", [
@@ -20,7 +21,15 @@ const sessionSchema = z.discriminatedUnion("status", [
 ]);
 
 export type LoginErrors = Partial<Record<keyof SignInInput, string>>;
-export type AuthFailure = { ok: false; message: string; fields?: LoginErrors; uncertain: boolean };
+export type AuthFailure = {
+  ok: false;
+  message: string;
+  fields?: LoginErrors;
+  uncertain: boolean;
+  code?: ErrorCode;
+  passwordField?: keyof ChangePasswordInput;
+  retryAt?: number;
+};
 
 const failureSchema = z.strictObject({
   ok: z.literal(false),
@@ -69,15 +78,31 @@ function uncertain(message = "La respuesta del servidor no es válida."): AuthFa
   return { ok: false, message, uncertain: true };
 }
 
-function translate(body: ApiFailure, response: Response, login: boolean): AuthFailure {
+function translate(body: ApiFailure, response: Response, operation: Operation): AuthFailure {
+  const login = operation === "sign-in";
+  const change = operation === "change-password";
   const code = body.code;
   if (!Object.hasOwn(messages, code)) return uncertain();
   const key = code as keyof typeof messages;
-  if (ERROR_STATUS[key] !== response.status || (key === "UNAUTHORIZED" && !login)) return uncertain();
+  if (ERROR_STATUS[key] !== response.status || (key === "UNAUTHORIZED" && !login && !change)) return uncertain();
   let message: string = messages[key];
+  let retryAt: number | undefined;
+  let passwordField: keyof ChangePasswordInput | undefined;
+  if (change && key === "VALIDATION_ERROR") {
+    const field = body.details?.[0]?.field;
+    if ((field === "newPassword" || field === "currentPassword") &&
+        body.details?.every(detail => detail.field === field)) {
+      passwordField = field;
+      message = field === "newPassword" ? "Revisa la nueva contraseña." : "Revisa la contraseña actual.";
+    } else {
+      message = "Comprueba la contraseña actual y elige una nueva que sea diferente.";
+    }
+  }
+  if (change && key === "UNAUTHORIZED") message = "Tu sesión ya no es válida. Inicia sesión nuevamente.";
   if (key === "RATE_LIMIT_EXCEEDED") {
     const seconds = retryDelay(response.headers.get("Retry-After"));
     if (seconds !== undefined && seconds >= 0) {
+      retryAt = Date.now() + seconds * 1000;
       message = `Demasiadas solicitudes. Intente nuevamente en aproximadamente ${seconds} ${seconds === 1 ? "segundo" : "segundos"}.`;
     }
   }
@@ -89,17 +114,19 @@ function translate(body: ApiFailure, response: Response, login: boolean): AuthFa
     }
   }
   return {
-    ok: false, message,
+    ok: false, message, code: key, passwordField, retryAt,
     fields: fields.email || fields.password ? fields : undefined,
     uncertain: response.status >= 500,
   };
 }
 
+type Operation = "sign-in" | "session" | "sign-out" | "change-password";
+
 async function request<T>(
-  operation: "sign-in" | "session" | "sign-out",
+  operation: Operation,
   schema: z.ZodType<T>,
   signal?: AbortSignal,
-  input?: SignInInput,
+  input?: SignInInput | ChangePasswordInput,
 ): Promise<{ ok: true; data: T } | AuthFailure> {
   try {
     const timeout = AbortSignal.timeout(20000);
@@ -112,7 +139,7 @@ async function request<T>(
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       ...(input && {
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: input.email, password: input.password }),
+        body: JSON.stringify(input),
       }),
     });
     if (response.redirected || response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
@@ -124,14 +151,22 @@ async function request<T>(
       return result.success ? { ok: true, data: result.data.data } : uncertain();
     }
     const failure = failureSchema.safeParse(body);
-    return failure.success ? translate(failure.data, response, operation === "sign-in") : uncertain();
+    return failure.success ? translate(failure.data, response, operation) : uncertain();
   } catch (error) {
     return error instanceof SyntaxError ? uncertain() : uncertain("No fue posible comunicarse con el servidor.");
   }
 }
 
 export function signIn(input: SignInInput, signal?: AbortSignal) {
-  return request("sign-in", z.strictObject({ authenticated: z.literal(true) }), signal, input);
+  return request("sign-in", z.strictObject({ authenticated: z.literal(true) }), signal, {
+    email: input.email, password: input.password,
+  });
+}
+
+export function changePassword(input: ChangePasswordInput, signal?: AbortSignal) {
+  return request("change-password", z.strictObject({ reauthenticationRequired: z.literal(true) }), signal, {
+    currentPassword: input.currentPassword, newPassword: input.newPassword,
+  });
 }
 
 export function getSession(signal?: AbortSignal) {

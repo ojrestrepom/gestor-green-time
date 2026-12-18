@@ -3,16 +3,20 @@ import { ChangePasswordForm } from "./ChangePasswordForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 
+import type { AuthFailure } from "@/services/auth.service";
+import type { ChangeHandler } from "./login-flow";
+
 export type SessionState =
   | { status: "checking" }
-  | { status: "recovery"; message: string }
-  | { status: "AUTHENTICATED" | "PASSWORD_CHANGE_REQUIRED"; closing?: boolean };
+  | { status: "recovery"; message: string; change?: boolean }
+  | { status: "AUTHENTICATED"; closing?: boolean }
+  | { status: "PASSWORD_CHANGE_REQUIRED"; closing?: boolean; operation?: "CHANGING_PASSWORD"; failure?: AuthFailure; unconfirmed?: boolean };
 
-type Props = { state: SessionState; onCheck: () => void; onLogout: () => void };
+type Props = { onChangePassword: ChangeHandler; state: SessionState; onCheck: () => void; onLogout: () => void };
 
 const heading = "text-3xl font-semibold tracking-tight focus:outline-none focus:shadow-none";
 
-export function SessionStatus({ state, onCheck, onLogout }: Props) {
+export function SessionStatus({ onChangePassword, state, onCheck, onLogout }: Props) {
   if (state.status === "checking") {
     return (
       <section role="status" className="grid gap-3">
@@ -27,7 +31,7 @@ export function SessionStatus({ state, onCheck, onLogout }: Props) {
   if (state.status === "recovery") {
     return (
       <section className="grid gap-5">
-        <h1 tabIndex={-1} className={heading}>No se pudo verificar la sesión</h1>
+        <h1 tabIndex={-1} className={heading}>{state.change ? "No se pudo confirmar el cambio" : "No se pudo verificar la sesión"}</h1>
         <Alert variant="error" role="alert">{state.message}</Alert>
         <Button size="lg" onClick={onCheck}>Volver a consultar</Button>
       </section>
@@ -35,7 +39,16 @@ export function SessionStatus({ state, onCheck, onLogout }: Props) {
   }
 
   if (state.status === "PASSWORD_CHANGE_REQUIRED") {
-    return <ChangePasswordForm closing={state.closing} onLogout={onLogout} />;
+    return (
+      <ChangePasswordForm
+        onChangePassword={onChangePassword}
+        processing={state.operation === "CHANGING_PASSWORD"}
+        failure={state.failure}
+        unconfirmed={state.unconfirmed}
+        closing={state.closing}
+        onLogout={onLogout}
+      />
+    );
   }
 
   return (

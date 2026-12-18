@@ -575,7 +575,7 @@ La huella final observada se acepta únicamente como referencia histórica del c
 
 ## Cambio obligatorio de contraseña · 2.6.4
 
-**2.6.4.A · Completada y aprobada.** Oscar aprobó la implementación visual en escritorio y móvil. Se conservan las dieciocho decisiones técnicas y la división en tres intervenciones. La actividad 2.6.4 sigue en curso. La integración funcional (B) queda pendiente de autorización y la validación integral y el cierre (C) siguen pendientes.
+**2.6.4.A · Completada y aprobada.** Oscar aprobó la implementación visual en escritorio y móvil. Se conservan las dieciocho decisiones técnicas y la división en tres intervenciones. La actividad 2.6.4 sigue en curso.
 
 | Decisión | Acuerdo | Aplicación |
 | --- | --- | --- |
@@ -600,8 +600,60 @@ La huella final observada se acepta únicamente como referencia histórica del c
 
 **Alcance aprobado de A.** Oscar aprobó `ChangePasswordForm.tsx` y su integración en `SessionStatus.tsx` exclusivamente para la sesión restringida confirmada por el servidor. Se conservaron sin cambios `LoginAccess.tsx`, `login-flow.ts` y `auth.service.ts`. La aprobación incluye la reutilización de los componentes visuales y de `changePasswordSchema`, las validaciones locales, la conservación literal de las contraseñas y la acción secundaria de cierre de sesión. La comprobación definitiva de equivalencia corresponde al servidor.
 
-**Protecciones provisionales aprobadas.** El formulario cancela el envío nativo y carece de destino y de acción de cambio. El botón permanece inhabilitado incluso con datos válidos. La vista de procesamiento se comprobó de forma aislada. Durante 2.6.4.B será obligatorio revisar `method="dialog"` y la ausencia de atributos `name` en los campos de contraseña, comprobar su compatibilidad con el envío funcional y los gestores de credenciales y conservar la protección frente al envío nativo accidental. Esta revisión no condiciona el cierre de A.
+**Protecciones provisionales aprobadas.** El formulario cancela el envío nativo y carece de destino y de acción de cambio. El botón permanece inhabilitado incluso con datos válidos. La vista de procesamiento se comprobó de forma aislada. La revisión del envío y de los atributos `name` se documenta en B. La comprobación con gestores de credenciales reales sigue pendiente.
 
 **Línea base aprobada de A.** Se conservaron las 325 pruebas anteriores y se añadieron ocho unitarias. Pasaron 333 pruebas automatizadas permanentes (176 unitarias, 137 de integración PostgreSQL, 12 de Route Handlers y 8 HTTPS reales), sin fallos ni omisiones. ESLint, TypeScript y compilación satisfactorios. Las comprobaciones de navegador descritas en la [guía visual](DISENO_VISUAL.md#cambio-obligatorio-de-contraseña) son adicionales.
 
 **Evidencia histórica de integridad de A.** Se verificaron las identidades de ambos entornos. DEV se consultó en modo de solo lectura y tenía 35 registros al inicio y al final, sin sesiones ni variaciones de contadores. Las huellas completas inicial y final coincidieron en `d67183804b3689856072644b702b2a7f03283d46952cdbb720df52925d670f2f`. TEST recuperó sus diez tablas vacías tras retirar los datos sintéticos, con huella final `1c2de76611bbc02ff70d3591239a41ea0bfc0fa1d3439d27552e2050c4b02b42`. Ambos entornos conservaron el esquema y el historial de migraciones. No se modificaron credenciales reales. Las huellas corresponden exclusivamente a la intervención y no acreditan el estado actual de los entornos.
+
+## Integración funcional del cambio obligatorio · 2.6.4.B
+
+**2.6.4.B · Completada y aprobada.** Oscar aprobó la integración funcional y la presentación en escritorio y móvil. Se conservan las 18 decisiones generales y las 18 complementarias con su numeración original. La actividad 2.6.4 continúa en curso y 2.6.4.C queda pendiente de autorización.
+
+La aprobación incluye la reutilización de los componentes, validadores, servicio de autenticación y coordinador existentes, el bloqueo de acciones incompatibles y la recuperación mediante consulta explícita de sesión, sin reintentos automáticos ni mensajes de éxito sin confirmación. Un cambio confirmado revoca las sesiones anteriores y exige una nueva autenticación.
+
+**DT-2.6.4.B-01.** Habilitar el formulario únicamente dentro del estado restringido confirmado por el servidor.
+
+**DT-2.6.4.B-02.** Reutilizar el servicio cliente de autenticación e incorporar la operación changePassword().
+
+**DT-2.6.4.B-03.** Conservar el contrato HTTP existente, enviando únicamente currentPassword y newPassword.
+
+**DT-2.6.4.B-04.** Reutilizar la estrategia de envío seguro aprobada en 2.6.3.B, revisando expresamente method="dialog", tipos de botones, atributos name y cancelación nativa.
+
+**DT-2.6.4.B-05.** Permitir el envío intencional mediante el botón y el teclado, sin transmisiones accidentales antes de la hidratación o ante fallos de JavaScript.
+
+**DT-2.6.4.B-06.** Reutilizar la coordinación de operaciones existente, sin incorporar un segundo coordinador.
+
+**DT-2.6.4.B-07.** Impedir envíos simultáneos de cambio, cierre y consulta de sesión desde la misma interfaz.
+
+**DT-2.6.4.B-08.** Conservar el límite inicial de comunicación de 20 segundos y el rechazo de redirecciones aprobados anteriormente.
+
+**DT-2.6.4.B-09.** Validar estrictamente la respuesta satisfactoria, incluyendo reauthenticationRequired: true.
+
+**DT-2.6.4.B-10.** Presentar errores mediante los componentes y mecanismos existentes, sin exponer respuestas internas del servidor.
+
+**DT-2.6.4.B-11.** Respetar las restricciones temporales de solicitudes y Retry-After, sin realizar reintentos automáticos.
+
+**DT-2.6.4.B-12.** Limpiar las contraseñas ante éxito, resultado incierto, pérdida de sesión o salida del formulario.
+
+**DT-2.6.4.B-13.** Regresar al inicio de sesión con un mensaje de éxito únicamente cuando el cambio haya sido confirmado.
+
+**DT-2.6.4.B-14.** Gestionar resultados inciertos mediante consultas de sesión, sin inferir que la modificación fue exitosa.
+
+**DT-2.6.4.B-15.** Conservar el cierre funcional de sesión cuando no exista una operación de cambio en curso.
+
+**DT-2.6.4.B-16.** Mantener las contraseñas exclusivamente en el ámbito local necesario, sin almacenamiento persistente, registros ni parámetros de navegación.
+
+**DT-2.6.4.B-17.** Realizar todas las pruebas funcionales y de concurrencia con identidades sintéticas en TEST.
+
+**DT-2.6.4.B-18.** Conservar la infraestructura del servidor, dependencias, modelos, migraciones y configuración existentes.
+
+**Estrategia definitiva de envío aprobada.** Se mantiene `method="dialog"` con cancelación nativa. El botón de cambio admite envío intencional por clic e Intro. Se recuperan los nombres de los dos campos del contrato y la confirmación sigue sin nombre. Se conserva el autocompletado. La compatibilidad con gestores reales queda pendiente. El [tratamiento de resultados](ARQUITECTURA.md#cambio-obligatorio-en-el-cliente) recoge la aceptación expresa de la limpieza conservadora ante rechazos ambiguos, sin modificar el backend.
+
+**Línea base automatizada aprobada de 2.6.4.B.** Pasaron `npm run verify`, `npm run verify:integration` y `npm run test:http`. Se mantienen las 333 pruebas de A, incluida la adaptación del caso de bloqueo provisional al envío intencional seguro. Se añadieron 16 unitarias. Total aprobado de 349 pruebas distintas (192 unitarias, 137 de integración PostgreSQL, 12 de Route Handlers y 8 HTTPS reales), sin fallos ni omisiones. ESLint, TypeScript y compilación satisfactorios.
+
+**Comprobaciones adicionales de navegador.** En Edge aislado sobre HTTPS local y TEST, el usuario sintético creado mediante el servicio empresarial accedió con su temporal. Se verificaron la sesión restringida, el cambio, la confirmación, la revocación de las dos sesiones anteriores, el rechazo de la temporal, el acceso normal con la definitiva y el cierre sin sesiones residuales. Se comprobaron la sustitución de la credencial, el fin de la obligación y del vencimiento temporal, el autor de la actualización y un único evento `users.password-changed` del usuario. También se probaron la contraseña actual incorrecta, una nueva equivalente bajo NFKC, el límite 429 real y una sesión revocada. No había campos antes de hidratar. El envío nativo directo y la tecla Intro con JavaScript deshabilitado no transmitieron credenciales.
+
+**Simulaciones aisladas.** Se retuvo el envío para observar el bloqueo de controles y se simularon detalles de validación por campo. Se interrumpió el transporte antes del envío y se descartó la respuesta de otro cambio confirmado en TEST. La consulta posterior mostró respectivamente el formulario vacío y el inicio con aviso neutral, sin repetir el cambio. Estas comprobaciones quedan fuera del recuento permanente.
+
+**Integridad histórica de B.** Las lecturas inicial y final del 18 de diciembre de 2026 verificaron las identidades y el aislamiento de DEV y TEST. DEV conservó 35 registros, cero sesiones, los cuatro contadores intactos y la misma huella completa `d67183804b3689856072644b702b2a7f03283d46952cdbb720df52925d670f2f`. TEST comenzó y terminó con las diez tablas vacías y huella `1c2de76611bbc02ff70d3591239a41ea0bfc0fa1d3439d27552e2050c4b02b42`. Ambos entornos terminaron sin sesiones activas y conservaron la estructura y el historial de migraciones. Las huellas inicial y final coincidieron en cada entorno y solo acreditan el estado observado durante la intervención. No hubo escrituras en DEV ni se utilizaron credenciales reales.
