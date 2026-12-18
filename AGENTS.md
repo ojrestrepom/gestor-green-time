@@ -39,6 +39,8 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 
 ## Gestor Green Time
 
+- Para trabajar en interfaces, consulta la [guía oficial de diseño visual](docs/DISENO_VISUAL.md). Mantén la autorización en el servidor desde la primera versión de cada ruta privada.
+
 - Consulta el [modelo de datos](docs/MODELO_DATOS.md) y respeta las [reglas de negocio aprobadas](docs/REGLAS_NEGOCIO.md) durante la implementación.
 
 - Antes de implementar cambios, lee la documentación técnica relevante. Sigue las [convenciones](docs/CONVENCIONES.md), la [arquitectura](docs/ARQUITECTURA.md) y las [decisiones aprobadas](docs/DECISIONES.md).

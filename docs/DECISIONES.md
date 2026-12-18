@@ -382,7 +382,7 @@ El cliente obtiene la identidad esperada de la evidencia de inicialización y el
 
 ### Cierre de 2.5 — Autenticación y autorización
 
-C.3.2.A (instrumento de diagnóstico), C.3.2.B (ejecución funcional real) y C.3.2.C (verificación persistente y cierre) se registran como completadas y aprobadas. Concluyen también 2.5.8.C.3, 2.5.8.C, 2.5.8 y 2.5. Quedan la revisión final y publicación por Oscar. La actividad 2.6 requiere autorización independiente.
+C.3.2.A (instrumento de diagnóstico), C.3.2.B (ejecución funcional real) y C.3.2.C (verificación persistente y cierre) se registran como completadas y aprobadas. Concluyen también 2.5.8.C.3, 2.5.8.C, 2.5.8 y 2.5. Oscar confirmó la aprobación y publicación de 2.5 en GitHub.
 
 **Evidencia funcional de Oscar.** La ejecución real de `npm run auth:verify` terminó con código 0. Se comprobó la ausencia de sesión inicial, el inicio con la contraseña definitiva, la identidad autenticada y los 13 permisos. Tras el cierre se confirmó la ausencia de acceso sin cookie y al presentar la cookie anterior. La validación manual no incrementa las 290 pruebas automatizadas aprobadas.
 
@@ -400,3 +400,27 @@ El rol SYSTEM_ADMIN sigue activo y protegido con los 13 permisos efectivos. No q
 Las cuatro consultas de sesión incluyen la anónima inicial, la autenticada y las dos posteriores al cierre. Un único inicio consumió dos dimensiones. Las claves coincidieron con las derivadas por HMAC en el espacio propio. Las ventanas resultaron coherentes con el último acceso. No hubo cuota por IP ni reserva excepcional. Los contadores se conservaron.
 
 **Seguimiento posterior.** Validar autenticación y cookies en navegador y proteger rutas e interfaces. Antes de producción verificar el proxy y la fuente de IP, organizar la limpieza periódica de contadores, evaluar límites, concurrencia y tiempos máximos de recepción, coordinar la rotación de secretos, preparar la recuperación extraordinaria de administradores, registrar eventos de seguridad fallidos y asegurar los privilegios e integridad de la auditoría en PostgreSQL. Resolver los cuatro hallazgos moderados asociados a GHSA-67mh-4wv8-2f99 antes del despliegue. Evaluar la plantilla independiente tras completar y aprobar la fase 02 y antes de iniciar la fase 03.
+
+## Diseño visual, identidad gráfica y experiencia de usuario · 2.6.1
+
+Oscar aprobó el diseño conceptual y las siguientes decisiones. La [guía oficial de diseño visual](DISENO_VISUAL.md) concreta su aplicación. Tras la revisión final de la documentación, la actividad 2.6.1 queda completada y aprobada. La implementación comenzará cuando se autorice 2.6.2.
+
+| Código | Decisión aprobada |
+| --- | --- |
+| DT-2.6.1-01 | Conservar el logotipo original de Green Time. |
+| DT-2.6.1-02 | Adoptar la paleta corporativa propuesta. |
+| DT-2.6.1-03 | Utilizar Geist Sans como tipografía principal. |
+| DT-2.6.1-04 | Centralizar los colores mediante variables CSS. |
+| DT-2.6.1-05 | Utilizar Tailwind CSS para la implementación visual. |
+| DT-2.6.1-06 | Adoptar inicialmente un tema claro con navegación oscura. |
+| DT-2.6.1-07 | Login con composición institucional y funcional. |
+| DT-2.6.1-08 | Layout privado con encabezado y sidebar plegable. |
+| DT-2.6.1-09 | Diseño responsive con prioridad al escritorio. |
+| DT-2.6.1-10 | Navegación condicionada por permisos y módulos disponibles. |
+| DT-2.6.1-11 | Componentes compactos y visualmente consistentes. |
+| DT-2.6.1-12 | Incorporar criterios de accesibilidad, contraste y navegación por teclado. |
+| DT-2.6.1-13 | Separar la identidad corporativa de los componentes reutilizables. |
+| DT-2.6.1-14 | Utilizar Lucide React como biblioteca de iconos. |
+| DT-2.6.1-15 | No incorporar inicialmente una biblioteca completa de componentes UI. |
+
+Se mantienen las decisiones de autenticación y autorización de 2.5 y la línea base de 290 pruebas automatizadas (133 unitarias, 149 de integración y 8 HTTPS). La validación real de Oscar se conserva como evidencia independiente.

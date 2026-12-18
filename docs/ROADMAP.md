@@ -76,11 +76,21 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.5.8.C.3.2.A | Instrumento de diagnóstico | Completada y aprobada |
 | 2.5.8.C.3.2.B | Ejecución funcional real | Completada y aprobada |
 | 2.5.8.C.3.2.C | Verificación persistente y cierre | Completada y aprobada |
-| 2.6 | Layout principal y rutas protegidas | Pendiente de autorización |
+| 2.6 | Layout principal y rutas protegidas | En curso |
+| 2.6.1 | Diseño visual, identidad gráfica y experiencia de usuario. | Completada y aprobada |
+| 2.6.2 | Componentes visuales y estilos transversales. | Pendiente de autorización |
+| 2.6.3 | Formulario de inicio de sesión. | Pendiente |
+| 2.6.4 | Interfaz de cambio obligatorio de contraseña. | Pendiente |
+| 2.6.5 | Layout privado, encabezado y menú de navegación. | Pendiente |
+| 2.6.6 | Protección de rutas y navegación basada en permisos. | Pendiente |
+| 2.6.7 | Página inicial del espacio de trabajo y estados de acceso. | Pendiente |
+| 2.6.8 | Validación funcional desde navegador y cierre. | Pendiente |
 | 2.7 | Gestión de usuarios y roles | Pendiente |
 | 2.8 | Validación integral | Pendiente |
 
 **Alcance de las intervenciones**
+
+La [guía oficial de diseño visual](DISENO_VISUAL.md) orienta 2.6. La división en actividades es organizativa. Toda ruta privada debe tener protección efectiva en el servidor desde que se exponga, incluso antes de 2.6.6. La incorporación de los recursos de marca y la instalación de Lucide React quedan reservadas para 2.6.2.
 
 - **2.5.1.C** cubre identidades sintéticas, almacenamiento de credenciales, autenticación nativa, persistencia y recuperación de sesiones y la [política Unicode](DECISIONES.md).
 - **2.5.2** aplica vigencia, revocación, validación de usuarios activos y restricciones de acceso según el estado de las credenciales.
