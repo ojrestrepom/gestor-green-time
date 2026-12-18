@@ -12,6 +12,7 @@
     "verify:integration": "npm run db:test:check && npm run test:integration && node --import tsx --test tests/http/routes.test.ts",
     "test:integration": "node --conditions=react-server --import tsx --test --test-concurrency=1 \"tests/integration/*.test.ts\"",
     "test:http": "node --import tsx --test tests/http/next.test.ts",
+    "auth:verify": "node --conditions=react-server --import tsx scripts/verify-auth.ts",
     "admin:bootstrap": "node --conditions=react-server --import tsx scripts/bootstrap-admin.ts",
     "db:sync-permissions": "tsx scripts/sync-permissions.ts",
     "db:test:check": "tsx scripts/check-test-db.ts",

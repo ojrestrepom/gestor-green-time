@@ -29,7 +29,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 - **Dependencias** — 01 y validación de responsabilidades.
 - **Entregables** — Gestión de cuentas, autenticación y autorización.
 - **Aceptación** — Una cuenta activa realiza las acciones permitidas, las restricciones se aplican en el servidor y se identifica al responsable.
-- **Decisiones pendientes** — Concretar la matriz operativa de roles y permisos. La [integración aprobada](DECISIONES.md) requiere aún la validación integral en DEV, la protección del último administrador en operaciones futuras y la validación de la infraestructura de IP confiable.
+- **Decisiones pendientes** — Concretar la matriz operativa de roles y permisos. Tras el [cierre de autenticación](DECISIONES.md) quedan pendientes la protección del último administrador en operaciones futuras y la validación de la infraestructura de IP confiable.
 
 | Actividad | Alcance | Estado |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.4.2 | Validaciones reutilizables | Completada |
 | 2.4.3 | Contratos de comunicación | Completada |
 | 2.4.4 | Pruebas automatizadas | Completada |
-| 2.5 | Autenticación, autorización y aprovisionamiento inicial | En curso |
+| 2.5 | Autenticación y autorización | Completada y aprobada |
 | 2.5.1 | Integración funcional de Better Auth | Completada |
 | 2.5.1.A | Preparación del entorno PostgreSQL TEST | Completada |
 | 2.5.1.B | Infraestructura de pruebas de integración | Completada |
@@ -63,13 +63,20 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.5.7.A | Infraestructura transaccional de credenciales | Completada y aprobada |
 | 2.5.7.B | Cambio obligatorio y voluntario de contraseña | Completada y aprobada |
 | 2.5.7.C | Restablecimiento administrativo de contraseña | Completada y aprobada |
-| 2.5.8 | Primer administrador e integración | En curso |
+| 2.5.8 | Primer administrador e integración | Completada y aprobada |
 | 2.5.8.A | Inicialización segura del primer administrador | Completada y aprobada |
 | 2.5.8.B | Integración HTTP y controles de seguridad | Completada y aprobada |
 | 2.5.8.B.1 | Infraestructura de seguridad HTTP y limitación de solicitudes | Completada y aprobada |
 | 2.5.8.B.2 | Exposición controlada de endpoints e integración HTTP | Completada y aprobada |
-| 2.5.8.C | Validación integral e inicialización de DEV | Pendiente |
-| 2.6 | Layout principal y rutas protegidas | Pendiente |
+| 2.5.8.C | Validación integral e inicialización de DEV | Completada y aprobada |
+| 2.5.8.C.1 | Verificación previa a la inicialización | Completada y aprobada |
+| 2.5.8.C.2 | Inicialización interactiva del primer administrador en DEV | Completada y aprobada |
+| 2.5.8.C.3 | Validación funcional y cierre | Completada y aprobada |
+| 2.5.8.C.3.1 | Validación persistente del primer administrador | Completada y aprobada |
+| 2.5.8.C.3.2.A | Instrumento de diagnóstico | Completada y aprobada |
+| 2.5.8.C.3.2.B | Ejecución funcional real | Completada y aprobada |
+| 2.5.8.C.3.2.C | Verificación persistente y cierre | Completada y aprobada |
+| 2.6 | Layout principal y rutas protegidas | Pendiente de autorización |
 | 2.7 | Gestión de usuarios y roles | Pendiente |
 | 2.8 | Validación integral | Pendiente |
 
@@ -88,10 +95,10 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 - **2.5.8.A** implementa la inicialización única desde terminal y la verifica en TEST. Incluye dos correcciones del alta ordinaria, la protección de SYSTEM_ADMIN y la autorización transaccional desde la consulta inicial hasta la comprobación final.
 - **2.5.8.B.2** expone inicio, cierre y consulta de sesión y cambio personal de contraseña. La reserva de revocación se activa solo ante 429 ordinario, según DT-2.5.8.B-17. La exposición de alta y restablecimiento corresponde a 2.7.
 - **Ajuste previo a 2.5.8.C completado y aprobado.** Se declaró `better-call` 1.4.9 directamente, conservando las copias 1.4.9 y 1.4.6 y el árbol resuelto. HEAD superó la verificación HTTPS sin modificar el Route Handler. Se conservaron las 281 pruebas anteriores y se añadió una de HEAD. La línea base aprobada comprende 282 pruebas distintas (125 unitarias, 149 de integración y 8 HTTPS). DEV conservó su huella y TEST quedó vacío. Ambas auditorías de npm mantienen los cuatro hallazgos moderados de la misma cadena de `esbuild`, detallados en [Decisiones](DECISIONES.md).
-- **2.5.8.C** validará el conjunto e inicializará DEV con autorización.
+- **2.5.8.C** concluyó con el recorrido real de Oscar en DEV y la comprobación persistente de la revocación. Se mantienen 290 pruebas automatizadas distintas (133 unitarias, 149 de integración y 8 HTTPS). La validación manual se registra por separado. El cierre técnico de 2.5 queda listo para revisión final y publicación por Oscar.
 - **Planificación entre fases.** Después de completar y aprobar la fase 02 y antes de iniciar la fase 03 se evaluará extraer una plantilla empresarial independiente y reutilizable. La evaluación no anticipa cambios de arquitectura ni la creación de un repositorio.
 
-La primera migración se aprobó, aplicó y [verificó en desarrollo](MODELO_DATOS.md). El responsable del proyecto aprobó la actividad 2.4. En 2.5, antes de crear cuentas, disponer de los servicios y comprobar los controles de identidad, credenciales, roles, auditoría, recuperación de fallos y exclusión concurrente del primer administrador. Validar la recuperación extraordinaria antes de producción.
+La primera migración se aprobó, aplicó y [verificó en desarrollo](MODELO_DATOS.md). El responsable del proyecto aprobó la actividad 2.4. En 2.5 se verificaron los controles de identidad, credenciales, roles, auditoría, recuperación de fallos y exclusión concurrente del primer administrador. Validar la recuperación extraordinaria antes de producción.
 
 ### 03 · Catálogos y productos — Pendiente
 

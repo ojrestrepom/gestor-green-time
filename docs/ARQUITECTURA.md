@@ -104,7 +104,7 @@ Los documentos se conservarán en almacenamiento persistente y privado, fuera de
 
 `src/server/services/permission.service.ts` recibe Drizzle o una transacción. Bloquea la sincronización, compara metadatos por código, mantiene el rol protegido y añade las relaciones faltantes. Si se invoca dentro de otra transacción, la confirmación y la liberación del bloqueo corresponden a la transacción exterior.
 
-`scripts/lib/local-db.ts` comparte el control de destino e identidad entre los dos entornos locales. `scripts/lib/test-db.ts` conserva la entrada limitada a TEST. `scripts/sync-permissions.ts` fija DEV y no acepta un destino seleccionable. El resto de comandos DEV mantiene su comportamiento. La inicialización verificada en DEV dejó 13 permisos y 13 vínculos con el único rol, `SYSTEM_ADMIN`. La creación real del primer administrador en DEV queda para 2.5.8.C.
+`scripts/lib/local-db.ts` comparte el control de destino e identidad entre los dos entornos locales. `scripts/lib/test-db.ts` conserva la entrada limitada a TEST. `scripts/sync-permissions.ts` fija DEV y no acepta un destino seleccionable. El resto de comandos DEV mantiene su comportamiento. La inicialización verificada en DEV dejó 13 permisos y 13 vínculos con el único rol, `SYSTEM_ADMIN`. La inicialización interactiva del primer administrador se completó en C.2. C.3.1 confirmó los 31 registros y la conservación de los 27 originales.
 
 La suite requiere TEST migrado y vacío. Las pruebas de sincronización usan transacciones reversibles, incluso al observar el bloqueo entre dos conexiones independientes. Ver las [decisiones de concurrencia y conservación](DECISIONES.md).
 
@@ -286,7 +286,7 @@ El administrador nace con credencial definitiva. Únicamente en TEST se prepara 
 5. Aprovisionar con `provisionUser` y asignar solo el rol reservado. Como excepción exclusiva del primer administrador, activar con contraseña definitiva sin obligación de cambio ni vencimiento. Mantener correo sin verificar, último acceso nulo y `createdBy`, `updatedBy` y `assignedBy` nulos. Comprobar el estado persistido, la credencial única y la resolución de todos los permisos reconocidos. Registrar solo `system.admin-created`, con actor nulo y perfil permitido. No emitir sesión ni tokens.
 6. Tras COMMIT devolver solo `userId`, `firstName`, `lastName`, `email` y `roleId`. La terminal muestra el identificador del usuario, nombre, correo y SYSTEM_ADMIN. Un fallo previo al envío del COMMIT revierte la operación. Si se pierde la confirmación, comprobar primero el estado persistido. No hay reintentos automáticos ni recuperación mediante este comando.
 
-Las pruebas simulan la terminal con datos sintéticos. La interacción real en PowerShell y la terminal integrada de VS Code queda sin verificar. En TEST las pruebas utilizan conexiones independientes, fallos SQL inducidos y observación de bloqueos para contrastar la inicialización única, el inicio y cierre posteriores y el alta ordinaria. El comando operativo no se ejecuta contra DEV durante estas verificaciones.
+Las pruebas simulan la terminal con datos sintéticos. Oscar completó la inicialización real en una terminal interactiva de DEV. En TEST las pruebas utilizan conexiones independientes, fallos SQL inducidos y observación de bloqueos para contrastar la inicialización única, el inicio y cierre posteriores y el alta ordinaria. El comando operativo no se ejecuta contra DEV durante estas verificaciones.
 
 ## Servicio empresarial de alta
 

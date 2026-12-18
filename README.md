@@ -102,9 +102,20 @@ El resumen distingue permisos nuevos, actualizados, intactos y obsoletos, el est
 
 ## Primer administrador en DEV
 
-**La ejecución real queda pendiente para 2.5.8.C.** `npm run admin:bootstrap` escribe en DEV una sola vez. Es independiente de las verificaciones y no admite argumentos, redirección ni selección de entorno. Requiere una terminal interactiva, la configuración local de PostgreSQL y Better Auth en `.env.local`, migraciones compatibles y el catálogo sincronizado con SYSTEM_ADMIN protegido y completo. No repara datos.
+**Inicialización completada en DEV. No repetir.** `npm run admin:bootstrap` escribe en DEV una sola vez. Es independiente de las verificaciones y no admite argumentos, redirección ni selección de entorno. Requiere una terminal interactiva, la configuración local de PostgreSQL y Better Auth en `.env.local`, migraciones compatibles y el catálogo sincronizado con SYSTEM_ADMIN protegido y completo. No repara datos.
 
 Antes de pedir información comprueba el destino. Solicita nombres, apellidos, correo, teléfono y cargo opcionales, contraseña definitiva y repetición oculta. La contraseña debe tener entre 15 y 128 puntos de código Unicode. Confirmar literalmente con `INICIALIZAR`. Ctrl+C cancela la interacción. El comando no abre sesión. Si no se recibe confirmación, comprobar el estado persistido antes de otra ejecución. No usarlo para recuperación ni para crear cuentas adicionales.
+
+## Validación privada del primer administrador
+
+**Validación real completada por Oscar y revocación confirmada en DEV.** El procedimiento siguiente queda como referencia para futuras ejecuciones autorizadas. El instrumento es independiente de las suites automáticas y de la futura interfaz.
+
+1. Desde la raíz en una terminal local de confianza, iniciar `npm run dev`. Comprobar que el servidor pertenece a este proyecto, usa DEV y coincide con el origen de BETTER_AUTH_URL. No continuar si el puerto está ocupado por otro proceso. Evitar clientes concurrentes y registros de depuración HTTP.
+2. En una segunda terminal interactiva en la misma raíz ejecutar `npm run auth:verify` sin argumentos ni redirecciones. La consulta anónima inicial ya consume cuota. Solo después de verificar DEV y el servidor aparecerán los campos de correo y contraseña definitiva. Escribir cada dato y pulsar Enter. Ambos se ocultan.
+3. El cliente comprueba la identidad y todos los permisos, cierra la sesión y consulta el estado sin cookie y con la cookie anterior. No abre el navegador ni cambia la contraseña. Una ejecución real puede actualizar lastLoginAt, crear y revocar una sesión y consumir cuotas. No debe alterar el perfil, las credenciales, la auditoría inicial ni RBAC.
+4. Comunicar solo el resultado sanitizado. La comprobación persistente posterior debe realizarse por separado en modo de solo lectura. Detener con Ctrl+C el servidor iniciado para esta validación al terminar.
+
+**Diagnóstico.** Salida 0 indica recorrido HTTP satisfactorio, 1 fallo y 130 cancelación interactiva. Si el entorno falla, revisar el proceso local, el puerto, la configuración de DEV y el tráfico simultáneo. Ante 429 respetar la espera indicada. No repetir el inicio automáticamente. Un fallo tras recibir la cookie provoca un único intento de cierre si aún no se intentó. Ante incertidumbre o interrupción abrupta, verificar las sesiones persistidas antes de repetir. No compartir capturas ni volcar cabeceras o credenciales.
 
 ## Verificación automatizada
 

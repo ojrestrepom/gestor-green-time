@@ -4,9 +4,11 @@ import type { BootstrapAdminResult } from "../../src/server/services/bootstrap.s
 type Terminal = Pick<NodeJS.ReadStream, "isTTY" | "isRaw" | "setRawMode" | "on" | "off" | "pause" |
   "resume" | "setEncoding" | "readable" | "readableFlowing">;
 type Output = Pick<NodeJS.WriteStream, "isTTY" | "write">;
-const cancelled = new Error("Cancelado");
+export const cancelled = new Error("Cancelado");
 
-async function prompt(input: Terminal, output: Output) {
+export async function withPrivateInput<T>(
+  input: Terminal, output: Output, read: (line: (label: string, hidden?: boolean) => Promise<string>) => Promise<T>,
+) {
   const wasRaw = input.isRaw;
   const paused = input.readableFlowing !== true;
   let rejectLine: ((reason: Error) => void) | undefined;
@@ -56,6 +58,17 @@ async function prompt(input: Terminal, output: Output) {
     input.setEncoding("utf8");
     input.on("end", fail).on("close", fail).on("error", fail);
     for (const signal of signals) process.on(signal, cancel);
+    return await read(line);
+  } finally {
+    for (const signal of signals) process.off(signal, cancel);
+    input.off("end", fail).off("close", fail).off("error", fail);
+    if (paused) input.pause();
+    input.setRawMode(wasRaw);
+  }
+}
+
+function prompt(input: Terminal, output: Output) {
+  return withPrivateInput(input, output, async line => {
     const firstName = await line("Nombres: ");
     const lastName = await line("Apellidos: ");
     const email = await line("Correo: ");
@@ -71,12 +84,7 @@ async function prompt(input: Terminal, output: Output) {
     output.write("DEV · Una cuenta activa · SYSTEM_ADMIN · Sin inicio de sesión automático\n");
     if (await line("Escriba INICIALIZAR para confirmar: ") !== "INICIALIZAR") throw cancelled;
     return parsed.data;
-  } finally {
-    for (const signal of signals) process.off(signal, cancel);
-    input.off("end", fail).off("close", fail).off("error", fail);
-    if (paused) input.pause();
-    input.setRawMode(wasRaw);
-  }
+  });
 }
 
 export async function runBootstrapTerminal(

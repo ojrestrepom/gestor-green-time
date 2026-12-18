@@ -259,7 +259,7 @@ El responsable aprobó las quince decisiones de diseño y la división en tres i
 
 **Línea base aprobada al cierre de 2.5.8.A.** Las 111 pruebas unitarias y 126 de integración suman 237 pruebas distintas, 22 más que en la línea base anterior. Las dos ejecuciones definitivas de la suite de integración fueron satisfactorias. En TEST se verificaron la inicialización única, la autenticación posterior del primer administrador y la creación de otro usuario mediante el servicio empresarial ordinario.
 
-La interacción de terminal se comprobó mediante simulaciones. La validación real en PowerShell o en la terminal integrada de VS Code y la ejecución de `npm run admin:bootstrap` en DEV quedan pendientes para 2.5.8.C.
+La interacción de terminal se comprobó mediante simulaciones. La posterior ejecución interactiva en DEV se completó en C.2.
 
 | Decisión | Alcance aprobado | Estado |
 | --- | --- | --- |
@@ -319,7 +319,7 @@ Solo se permite revocar la sesión presentada y vigente, incluso restringida, si
 
 ### Cierre aprobado de 2.5.8.B.2 y 2.5.8.B
 
-El responsable revisó y aprobó el informe técnico de B.2 y la implementación de las 17 decisiones DT-2.5.8.B-01 a DT-2.5.8.B-17. La actividad 2.5.8 continúa en curso. C y 2.6 quedan pendientes.
+El responsable revisó y aprobó el informe técnico de B.2 y la implementación de las 17 decisiones DT-2.5.8.B-01 a DT-2.5.8.B-17. Al cerrar B, C y 2.6 seguían pendientes.
 
 | Categoría | Nuevas respecto de B.1 | Línea base aprobada |
 | --- | ---: | ---: |
@@ -353,8 +353,50 @@ El aviso afecta a la lectura de respuestas del servidor de desarrollo de esbuild
 
 La prueba HTTPS de `HEAD /api/auth/session` verificó el comportamiento automático de Next.js sin cambiar el Route Handler. Una solicitud cross-site obtuvo 403 sin consumir cuota. HEAD consumió la última admisión de GET y ambos métodos devolvieron 429 al agotar el contador. Las respuestas HEAD conservaron `Cache-Control: no-store`, sin cuerpo, cookies nuevas ni identificadores sensibles en los encabezados comprobados. La sesión persistida conservó su vigencia original.
 
-**Línea base aprobada.** Las 281 pruebas aprobadas de B.2 más una nueva prueba HTTPS suman 282 pruebas distintas según Node Test Runner, distribuidas en 125 unitarias, 149 de integración y 8 HTTPS. La verificación del ajuste confirmó la conservación de la huella de los 27 registros de DEV y la limpieza de las diez tablas de TEST. Se conserva el cierre aprobado de B y B.2. La inicialización de DEV en 2.5.8.C sigue pendiente de autorización.
+**Línea base aprobada.** Las 281 pruebas aprobadas de B.2 más una nueva prueba HTTPS suman 282 pruebas distintas según Node Test Runner, distribuidas en 125 unitarias, 149 de integración y 8 HTTPS. La verificación del ajuste confirmó la conservación de la huella de los 27 registros de DEV y la limpieza de las diez tablas de TEST. Se conserva el cierre aprobado de B y B.2. En ese momento la inicialización de DEV seguía pendiente de autorización.
 
 ## Evaluación de una plantilla empresarial reutilizable
 
 Después de completar y aprobar la fase 02 y antes de iniciar la fase 03, se evaluará extraer una plantilla independiente que conserve la infraestructura transversal, los módulos administrativos, la arquitectura, la documentación generalizable y las pruebas automatizadas. Se excluirán los datos reales, secretos, credenciales y la lógica específica del negocio de Green Time. Esta decisión de planificación no autoriza iniciar la extracción, crear el repositorio ni adaptar anticipadamente la arquitectura.
+
+## Validación privada del administrador · 2.5.8.C
+
+El responsable aprobó el dictamen de C.1, la inicialización interactiva por Oscar en C.2 y la conformidad persistente de C.3.1. Los 27 registros originales permanecieron intactos y se añadieron un administrador, una cuenta, una asignación a SYSTEM_ADMIN y un evento system.admin-created. La consistencia de la credencial no acredita que el titular pueda autenticarse.
+
+| Decisión | Alcance aprobado |
+| --- | --- |
+| DT-2.5.8.C-01 | Cliente HTTP interactivo independiente y reutilizable mediante `npm run auth:verify`. |
+| DT-2.5.8.C-02 | Solo DEV local. Confirmar la identidad de PostgreSQL, el origen local y la respuesta anónima antes de pedir datos. |
+| DT-2.5.8.C-03 | Reutilizar la captura de terminal sin eco y restaurar su estado. |
+| DT-2.5.8.C-04 | Conservar credenciales y cookies solo en memoria, sin persistirlas ni imprimirlas. JavaScript no garantiza borrado físico inmediato. |
+| DT-2.5.8.C-05 | Usar los endpoints reales de inicio, consulta y cierre, con origen exacto en POST, no-store y el catálogo reconocido. |
+| DT-2.5.8.C-06 | Comprobar el cierre sin cookie y reutilizar una vez la cookie previa para verificar que perdió acceso. |
+| DT-2.5.8.C-07 | Excluir cambios de contraseña y modificaciones administrativas. |
+| DT-2.5.8.C-08 | Ante un fallo posterior al inicio con cookie disponible, intentar el cierre una sola vez. No reintentar el login ni afirmar revocación sin evidencia. |
+| DT-2.5.8.C-09 | Codex implementa y prueba con datos sintéticos. La ejecución real queda reservada a Oscar previa autorización. |
+| DT-2.5.8.C-10 | Comprobar posteriormente en solo lectura las sesiones, el último acceso, los contadores, el perfil, la credencial, RBAC y la auditoría inicial. |
+
+El cliente obtiene la identidad esperada de la evidencia de inicialización y el rol protegido. Contrasta el contador global de sesión en DEV antes y después del GET anónimo. El tráfico concurrente puede interrumpir la comprobación. Esta correlación no autentica criptográficamente al servidor. Usar exclusivamente el proceso local de confianza. Se fija una dirección de loopback para todas las solicitudes, sin redirecciones y con un máximo de 15 segundos por petición. Ver [ejecución y diagnóstico](../README.md#validación-privada-del-primer-administrador).
+
+**Línea base aprobada de C.3.2.A.** Se conservaron las 282 pruebas y se añadieron 8 unitarias con terminal simulada y servidor local controlado. El recuento de Node Test Runner es de 290 pruebas distintas (133 unitarias, 149 de integración y 8 HTTPS). Las suites de integración y HTTPS usaron TEST. La huella de los 31 registros de DEV coincidió antes y después y TEST terminó vacío. Durante C.3.2.A no se utilizó la cuenta real.
+
+### Cierre de 2.5 — Autenticación y autorización
+
+C.3.2.A (instrumento de diagnóstico), C.3.2.B (ejecución funcional real) y C.3.2.C (verificación persistente y cierre) se registran como completadas y aprobadas. Concluyen también 2.5.8.C.3, 2.5.8.C, 2.5.8 y 2.5. Quedan la revisión final y publicación por Oscar. La actividad 2.6 requiere autorización independiente.
+
+**Evidencia funcional de Oscar.** La ejecución real de `npm run auth:verify` terminó con código 0. Se comprobó la ausencia de sesión inicial, el inicio con la contraseña definitiva, la identidad autenticada y los 13 permisos. Tras el cierre se confirmó la ausencia de acceso sin cookie y al presentar la cookie anterior. La validación manual no incrementa las 290 pruebas automatizadas aprobadas.
+
+**Verificación persistente independiente.** Las transacciones de solo lectura confirmaron 35 registros en DEV y cero en TEST. El único administrador sigue activo, sin cambio obligatorio ni vencimiento temporal y con correo sin verificar. El último acceso y la actualización del usuario coinciden con la autenticación. La huella de los 27 registros de configuración se conservó. Para contrastar la huella conjunta de los 31 registros de C.3.2.A, se excluyeron los contadores nuevos y se reconstruyeron en una consulta los valores previos de las dos fechas del usuario. Se usó último acceso nulo y se evaluaron instantes de actualización a precisión de milisegundos durante los diez segundos posteriores a la creación. La coincidencia de la huella completa confirma la conservación de la cuenta y credencial, perfil, metadatos restantes, asignación y evento único `system.admin-created`. No se escribió el estado reconstruido.
+
+El rol SYSTEM_ADMIN sigue activo y protegido con los 13 permisos efectivos. No quedan sesiones ni verificaciones. Las diez tablas, 78 columnas, 10 PK, 13 FK, 4 UNIQUE, 2 CHECK, 21 índices e historial de migración coinciden con las referencias comprobadas en ambos entornos.
+
+| Contador de DEV | Dimensión | Consumo | Ventana |
+| --- | --- | ---: | ---: |
+| session | Global | 4 | 60 s |
+| sign-in | Global | 1 | 300 s |
+| sign-in | Cuenta | 1 | 300 s |
+| sign-out | Global | 1 | 60 s |
+
+Las cuatro consultas de sesión incluyen la anónima inicial, la autenticada y las dos posteriores al cierre. Un único inicio consumió dos dimensiones. Las claves coincidieron con las derivadas por HMAC en el espacio propio. Las ventanas resultaron coherentes con el último acceso. No hubo cuota por IP ni reserva excepcional. Los contadores se conservaron.
+
+**Seguimiento posterior.** Validar autenticación y cookies en navegador y proteger rutas e interfaces. Antes de producción verificar el proxy y la fuente de IP, organizar la limpieza periódica de contadores, evaluar límites, concurrencia y tiempos máximos de recepción, coordinar la rotación de secretos, preparar la recuperación extraordinaria de administradores, registrar eventos de seguridad fallidos y asegurar los privilegios e integridad de la auditoría en PostgreSQL. Resolver los cuatro hallazgos moderados asociados a GHSA-67mh-4wv8-2f99 antes del despliegue. Evaluar la plantilla independiente tras completar y aprobar la fase 02 y antes de iniciar la fase 03.
