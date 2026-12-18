@@ -46,7 +46,7 @@ test("Next compilado en HTTPS local con TEST", { timeout: 90000 }, async t => {
         async function send(path: string, method: string, cookie = "", body?: object, site = origin, crossSite = false) {
           last = path + " " + method;
           const result = await new Promise<{ status: number; headers: import("node:http").IncomingHttpHeaders; text: string }>((resolve, reject) => {
-            const req = request(origin + "/api/auth/" + path, {
+            const req = request(origin + (path === "/home" ? path : "/api/auth/" + path), {
               ca: cert, method, agent: false, headers: { cookie, ...(site ? { origin: site } : {}),
                 ...(crossSite ? { "sec-fetch-site": "cross-site" } : {}),
                 ...(body ? { "content-type": "application/json" } : {}) },
@@ -63,8 +63,21 @@ test("Next compilado en HTTPS local con TEST", { timeout: 90000 }, async t => {
           });
           last += " " + result.status;
           assert.ok(!result.headers["access-control-allow-origin"]);
-          if (![404, 405, 204].includes(result.status)) assert.equal(result.headers["cache-control"], "no-store");
+          if (path === "/home") assert.match(result.headers["cache-control"] ?? "", /no-store/);
+          else if (![404, 405, 204].includes(result.status)) assert.equal(result.headers["cache-control"], "no-store");
           return result;
+        }
+        async function verifyHome(cookie: string, allowed: boolean) {
+          const page = await send("/home", "GET", cookie, undefined, "");
+          if (allowed) {
+            assert.equal(page.status, 200);
+            assert.ok(page.text.includes("Ana Díaz") && page.text.includes('aria-current="page"'));
+            assert.ok(!page.text.includes(admin));
+          } else {
+            // Con streaming, Next puede comunicar la redirección dentro del documento.
+            assert.ok(page.headers.location === "/login" || page.text.includes("/login"));
+            assert.ok(!page.text.includes("Ana Díaz") && !page.text.includes("Espacio de trabajo"));
+          }
         }
         async function login(email: string, value: string) {
           const res = await send("sign-in", "POST", "", { email, password: value });
@@ -116,9 +129,12 @@ test("Next compilado en HTTPS local con TEST", { timeout: 90000 }, async t => {
         await check("Administrador definitivo y escenario restringido sintético de TEST", async () => {
           a = await login(admin, initial);
           await state(a, "AUTHENTICATED", 13);
+          await verifyHome(a, true);
+          await verifyHome("", false);
           await db.update(users).set({ mustChangePassword: true, temporaryPasswordExpiresAt: new Date(Date.now() + 60000) })
             .where(eq(users.id, adminId));
           await state(a, "PASSWORD_CHANGE_REQUIRED");
+          await verifyHome(a, false);
           await change(a, initial, passwordForAdmin, adminId);
           a = await login(admin, passwordForAdmin);
           await state(a, "AUTHENTICATED", 13);

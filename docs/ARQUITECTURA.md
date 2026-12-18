@@ -7,7 +7,8 @@ Gestor Green Time adopta un monolito modular. La aplicación se despliega como u
 | Directorio | Responsabilidad |
 | --- | --- |
 | `src/app/` | Páginas, layouts y los cuatro Route Handlers de `api/auth/`. |
-| `src/components/auth/` | `AuthShell` presenta la identidad en servidor. `LoginAccess` coordina el formulario y los estados provisionales de sesión. |
+| `src/components/auth/` | `AuthShell` presenta la identidad en servidor. `LoginAccess` coordina la sesión, el cambio obligatorio y el paso a `/home`. |
+| `src/components/layout/` | `PrivateLayout` compone la cabecera, la navegación adaptable y el área de trabajo. |
 | `src/services/` | `auth.service.ts` consume desde el navegador los contratos de inicio, sesión y cierre. |
 | `src/components/ui/` | [Componentes visuales básicos](DISENO_VISUAL.md#componentes-básicos-de-262c) independientes del dominio |
 | `src/constants/` | Catálogo de permisos, códigos, estados HTTP y mensajes controlados de servidor |
@@ -401,6 +402,16 @@ No se presentan campos antes de hidratar. Se conserva `method="dialog"` fuera de
 Al limpiar un control se restablece su visibilidad oculta. Las contraseñas quedan en los controles locales y en la operación que las necesita. No se guardan en el estado global, navegación o almacenamiento persistente.
 
 En recuperación, un GET fallido mantiene la opción de consultar. UNAUTHENTICATED muestra un aviso neutral y PASSWORD_CHANGE_REQUIRED devuelve el formulario vacío con aviso de incertidumbre. AUTHENTICATED y DENIED siguen el tratamiento normal. La consulta describe la sesión observada en ese instante. No prueba el resultado de un cambio anterior, que aún podría estar procesándose.
+
+## Espacio privado · 2.6.5
+
+Tras confirmar AUTHENTICATED, `/login` reemplaza la entrada de navegación por `/home`. La página `src/app/(private)/home/page.tsx` valida cada solicitud en el servidor. Aplica la cuota de sesión y reutiliza `sessionProfile` dentro de Suspense. La parte prerenderizada solo muestra el estado de verificación. Una sesión ausente, denegada o restringida vuelve a `/login` para recibir el tratamiento existente. Un error de verificación ofrece una nueva consulta sin contenido privado.
+
+La página entrega al componente interactivo solo el nombre necesario y el contenido autorizado. `PrivateLayout` es reutilizable y no concede permisos. Cada página y operación futura deberá comprobar el acceso en el servidor aunque la navegación oculte su enlace. La única sección disponible requiere sesión normal, sin permiso empresarial adicional.
+
+El cierre utiliza `signOut` y vuelve a `/login` tras la confirmación. Si falla, se oculta el espacio privado y se ofrece consultar la sesión sin repetir el cierre. Al restaurar una página desde la caché de navegación del navegador se fuerza una recarga para volver a validar la sesión.
+
+Se amplió el caso HTTPS existente para revisar la entrega de HTML de `/home` con sesión normal, ausente y restringida, y la directiva `no-store`. En Edge aislado con TEST se comprobaron también la denegación, el cierre efectivo, el acceso directo tras salir, el plegado de la barra y la navegación móvil con Escape y retorno del foco.
 
 ## Criterio de integridad de DEV tras 2.6.3.B
 

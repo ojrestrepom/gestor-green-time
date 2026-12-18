@@ -1,4 +1,4 @@
-import { LoaderCircle, ShieldCheck } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { ChangePasswordForm } from "./ChangePasswordForm";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -52,19 +52,9 @@ export function SessionStatus({ onChangePassword, state, onCheck, onLogout }: Pr
   }
 
   return (
-    <section className="grid gap-4">
-      <ShieldCheck aria-hidden="true" className="size-10 text-primary" />
-      <h1 tabIndex={-1} className={heading}>
-        Sesión iniciada
-      </h1>
-      <p className="text-base text-secondary">
-        Tu identidad ha sido verificada correctamente.
-      </p>
-      <Alert>El espacio de trabajo se encuentra en desarrollo.</Alert>
-      <Button size="lg" loading={state.closing} loadingText="Cerrando sesión…" onClick={onLogout}>
-        Cerrar sesión
-      </Button>
-      <span className="sr-only" role="status">{state.closing && "Cerrando sesión…"}</span>
-    </section>
+    <p className="flex items-center gap-3 text-secondary" role="status">
+      <LoaderCircle aria-hidden="true" className="size-5 motion-safe:animate-spin" />
+      Abriendo el espacio de trabajo…
+    </p>
   );
 }

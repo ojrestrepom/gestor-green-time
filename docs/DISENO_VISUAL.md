@@ -137,11 +137,11 @@ Durante el inicio se deshabilitan los controles y se anuncia el procesamiento. A
 | --- | --- |
 | UNAUTHENTICATED | Formulario de inicio de sesión |
 | DENIED | Formulario con aviso de acceso no permitido |
-| AUTHENTICATED | Escudo, «Sesión iniciada», espacio de trabajo en desarrollo y cierre |
+| AUTHENTICATED | Transición a `/home` y nueva comprobación de la sesión en el servidor |
 | PASSWORD_CHANGE_REQUIRED | Llave, «Establece tu contraseña», formulario de cambio obligatorio y cierre disponible mientras no se procesa el cambio |
 | Verificación fallida o resultado incierto | «No se pudo verificar la sesión» y «Volver a consultar» |
 
-Ambos cierres se bloquean durante la operación. La recuperación consulta el servidor sin reenviar credenciales. No se muestra el perfil ni la lista de permisos. Se conserva `/login` sin habilitar áreas privadas.
+Ambos cierres se bloquean durante la operación. La recuperación consulta el servidor sin reenviar credenciales. No se muestra el perfil ni la lista de permisos. El acceso a `/home` se limita a sesiones normales.
 
 Explicar los errores de formato junto al campo. Ante credenciales rechazadas, conservar el mensaje uniforme del servidor sin revelar existencia o estado de la cuenta. Si se agota la cuota, indicar la espera recibida sin reintentar automáticamente. Distinguir la indisponibilidad del servicio de un rechazo de credenciales.
 
@@ -173,9 +173,11 @@ En 2.6.3.A el panel superior conserva logotipo sobre blanco, nombre, descripció
 
 ## 7. Layout privado
 
+**2.6.5 · Pendiente de aprobación funcional de Oscar.** La cabecera blanca muestra la marca, el nombre del usuario y la acción de cierre. En pantallas pequeñas conserva el logotipo y compacta la acción con un icono etiquetado. «Inicio» es la única opción disponible y se identifica por el fondo verde, el peso del texto y `aria-current="page"`. La bienvenida utiliza el nombre de pila, la fecha de Colombia y el lema institucional.
+
 | Región | Contenido y comportamiento |
 | --- | --- |
-| Encabezado superior | Control para plegar o desplegar la navegación, logotipo, nombre Gestor Green Time e identificación del usuario autenticado. El menú de cuenta ofrece cambio voluntario de contraseña y cierre de sesión. |
+| Encabezado superior | Control para plegar o desplegar la navegación, logotipo, nombre Gestor Green Time e identificación del usuario autenticado. El cierre está disponible directamente. El cambio voluntario de contraseña queda para una intervención posterior. |
 | Barra lateral izquierda | Fondo de navegación oscura. Agrupar opciones por módulo, con iconos y etiquetas consistentes. Distinguir la opción activa mediante forma o peso además de color e indicar la página actual a tecnologías de asistencia. |
 | Área principal | Fondo claro, título de sección y contenido flexible. Añadir referencias de navegación solo si aclaran la ubicación. Incluir accesos rápidos cuando faciliten tareas disponibles y autorizadas. |
 

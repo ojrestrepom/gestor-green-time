@@ -21,7 +21,7 @@ test("Solo la sesión restringida presenta el cambio obligatorio", () => {
     { status: "AUTHENTICATED" }] as const) {
     assert.doesNotMatch(status(state), /<form|Establece tu contraseña/);
   }
-  assert.match(status({ status: "AUTHENTICATED" }), /Sesión iniciada/);
+  assert.match(status({ status: "AUTHENTICATED" }), /Abriendo el espacio de trabajo/);
 });
 
 test("Tres campos obligatorios con etiquetas, autocompletado y controles de visibilidad propios", () => {

@@ -23,6 +23,10 @@ export function LoginAccess() {
 
   const heading = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    if (access.status === "AUTHENTICATED") {
+      window.location.replace("/home");
+      return;
+    }
     if (access.status !== "checking") heading.current?.querySelector("h1")?.focus();
   }, [access.status]);
 
