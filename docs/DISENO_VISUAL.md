@@ -1,6 +1,6 @@
 # Gestor Green Time · Diseño visual, identidad gráfica y experiencia de usuario
 
-**Referencia oficial de 2.6.1.** Diseño conceptual aprobado por Oscar y documentación consolidada, pendiente de revisión final. Esta guía orienta las interfaces de la [fase 02](ROADMAP.md). Las [quince decisiones aprobadas](DECISIONES.md) se aplicarán de forma progresiva a partir de 2.6.2, previa autorización.
+**Referencia oficial de 2.6.1.** Diseño y documentación aprobados por Oscar. Esta guía orienta las interfaces de la [fase 02](ROADMAP.md). Las [quince decisiones aprobadas](DECISIONES.md) se aplicarán de forma progresiva a partir de 2.6.2, previa autorización.
 
 ## 1. Propósito y principios de diseño
 
@@ -17,7 +17,9 @@ Green Time cuenta con un logotipo original de composición circular, con una hoj
 
 Usar el archivo original, con sus proporciones y composición intactas. Evitar redibujarlo, recortarlo, recolorearlo o sustituir su texto. Si el fondo dificulta su lectura, ajustar la superficie de apoyo. Darle un nombre accesible cuando identifique por sí solo a la empresa y evitar repetirlo cuando el texto adyacente ya cumpla esa función.
 
-Los recursos gráficos se incorporarán en 2.6.2.
+En 2.6.2.A se conservó el PNG original de 409 × 409 píxeles, con transparencia y 151 310 bytes. Su SHA-256 es `269d06dc54620bc52abd3bd41fe4de6788c7ae3713d22aec2c8a071b5aa413d2`. Presentar el logotipo original preferiblemente sobre una superficie blanca, incluso dentro de paneles institucionales oscuros. Las letras y la gota transparentes pierden contraste sobre verde profundo. Respetar su proporción y dejar espacio alrededor del aro.
+
+El símbolo funcional combina aro, hoja bicolor y gota sin texto para espacios de 24, 32 y 40 px. El favicon simplifica la hoja en blanco sobre verde primario. Ambos complementan el original.
 
 ## 3. Paleta de colores aprobada
 
@@ -91,7 +93,7 @@ Organizar dos áreas complementarias. La persona debe localizar el formulario y 
 
 | Área institucional | Área funcional |
 | --- | --- |
-| Fondo verde profundo y logotipo original | Fondo claro y título «Iniciar sesión» |
+| Fondo verde profundo con el logotipo original sobre una superficie blanca | Fondo claro y título «Iniciar sesión» |
 | Identificación de Green Time | Campos «Correo electrónico» y «Contraseña» con etiquetas visibles |
 | Mensaje propuesto «Organiza. Controla. Crece.» | Control «Mostrar contraseña» o «Ocultar contraseña» |
 | Texto breve propuesto «Centraliza las operaciones de tu empresa en Gestor Green Time.» | Botón «Iniciar sesión», estado de procesamiento y errores |
@@ -179,10 +181,11 @@ No desarrollar un motor de temas, personalización dinámica ni infraestructura 
 
 Las rutas siguientes orientan el trabajo futuro. Los archivos existentes se adaptarán en su actividad correspondiente. Crear los demás recursos y directorios solo cuando sean necesarios.
 
-| Ruta propuesta | Responsabilidad prevista |
+| Ruta | Responsabilidad |
 | --- | --- |
-| `public/branding/logo.webp` | Recurso original de marca adaptado al formato de entrega sin rediseñarlo |
-| `public/branding/favicon.ico` | Ubicación propuesta del icono de marca, sujeta a revisión en 2.6.2 |
+| `public/branding/logo.png` | Logotipo original sin cambios |
+| `public/branding/symbol.svg` | Símbolo compacto vectorial |
+| `src/app/favicon.ico` | Icono único de Next.js con tamaños de 16, 32 y 48 px |
 | `src/app/globals.css` | Variables de color y estilos transversales |
 | `src/app/layout.tsx` | Tipografía base y metadatos globales |
 | `src/components/ui/` | Controles reutilizables |
@@ -190,4 +193,4 @@ Las rutas siguientes orientan el trabajo futuro. Los archivos existentes se adap
 | `src/components/layout/` | Encabezado, navegación y composición privada |
 | `src/constants/branding.ts` | Nombre, textos institucionales y referencias de marca |
 
-El proyecto ya contiene `src/app/favicon.ico`, `src/app/globals.css` y `src/app/layout.tsx`. En 2.6.2 se revisará la convención de Next.js aplicable al favicon y a los demás recursos antes de decidir su ubicación efectiva. Evitar mantener dos iconos en competencia.
+`BRANDING` centraliza nombre, empresa, descripción, lema y rutas públicas del PNG y el SVG. El layout raíz utiliza el nombre y la descripción para los metadatos en español. Next.js descubre el ICO por convención. La portada provisional utiliza el PNG sin transformación.

@@ -403,7 +403,7 @@ Las cuatro consultas de sesión incluyen la anónima inicial, la autenticada y l
 
 ## Diseño visual, identidad gráfica y experiencia de usuario · 2.6.1
 
-Oscar aprobó el diseño conceptual y las siguientes decisiones. La [guía oficial de diseño visual](DISENO_VISUAL.md) concreta su aplicación. Tras la revisión final de la documentación, la actividad 2.6.1 queda completada y aprobada. La implementación comenzará cuando se autorice 2.6.2.
+Oscar aprobó el diseño conceptual y las siguientes decisiones. La [guía oficial de diseño visual](DISENO_VISUAL.md) concreta su aplicación. Tras la revisión final de la documentación, la actividad 2.6.1 queda completada y aprobada. La implementación se divide en las tres intervenciones de 2.6.2.
 
 | Código | Decisión aprobada |
 | --- | --- |
@@ -424,3 +424,27 @@ Oscar aprobó el diseño conceptual y las siguientes decisiones. La [guía ofici
 | DT-2.6.1-15 | No incorporar inicialmente una biblioteca completa de componentes UI. |
 
 Se mantienen las decisiones de autenticación y autorización de 2.5 y la línea base de 290 pruebas automatizadas (133 unitarias, 149 de integración y 8 HTTPS). La validación real de Oscar se conserva como evidencia independiente.
+
+## Componentes visuales y estilos transversales · 2.6.2
+
+Oscar aprobó las siguientes decisiones y la división en A (identidad gráfica), B (fundamentos visuales) y C (componentes básicos).
+
+| Código | Decisión |
+| --- | --- |
+| DT-2.6.2-01 | Conservar el archivo original del logotipo. |
+| DT-2.6.2-02 | Preparar un símbolo compacto y favicon derivados de su identidad gráfica. |
+| DT-2.6.2-03 | Centralizar la información corporativa en branding.ts. |
+| DT-2.6.2-04 | Actualizar los metadatos y eliminar la identidad visual predeterminada de Next.js. |
+| DT-2.6.2-05 | Definir variables CSS semánticas e integrarlas con Tailwind CSS 4. |
+| DT-2.6.2-06 | Conservar Geist Sans y las dependencias existentes. |
+| DT-2.6.2-07 | Incorporar Lucide React con versión exacta. |
+| DT-2.6.2-08 | Utilizar elementos HTML nativos siempre que resulte apropiado. |
+| DT-2.6.2-09 | Preferir Server Components y limitar los Client Components a necesidades de interactividad. |
+| DT-2.6.2-10 | Implementar componentes visuales únicamente según necesidades concretas. |
+| DT-2.6.2-11 | Incorporar estados de foco, error, procesamiento y deshabilitación accesibles. |
+| DT-2.6.2-12 | Mantener los componentes visuales independientes de la lógica empresarial. |
+| DT-2.6.2-13 | Conservar íntegramente la infraestructura de autenticación y las 290 pruebas anteriores. |
+
+**2.6.2.A · Completada y aprobada.** Oscar aprobó la implementación, incluido el símbolo compacto y el favicon. Se aplicaron las decisiones 01 a 04 y se conservaron Geist, las dependencias, la autenticación y la línea base. La [guía visual](DISENO_VISUAL.md) detalla el PNG original, el símbolo, el favicon y las constantes. La portada pública provisional es un Server Component sin datos de sesión. B requiere autorización y C sigue pendiente.
+
+**Verificación.** Pasaron `npm run verify` (133 unitarias, lint, TypeScript y compilación), `npm run verify:integration` (137 de PostgreSQL y 12 de rutas) y `npm run test:http` (8 HTTPS). Total de 290 pruebas sin fallos ni omisiones. Se verificaron los metadatos compilados, la huella del PNG, las tres entradas ICO y la legibilidad en la comparativa gráfica. Las consultas de solo lectura confirmaron la misma huella de los 35 registros de DEV antes y después y cero registros en las diez tablas de aplicación de TEST.
