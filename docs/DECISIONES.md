@@ -62,7 +62,7 @@ Se instalaron exactamente `better-auth@1.7.30` y `@better-auth/drizzle-adapter@1
 
 **Opciones contrastadas con los tipos y el código de 1.7.30.** Correo y contraseña con hash nativo, 15 a 128 caracteres y sin exigencia de correo verificado. Registro deshabilitado por defecto, sin inicio automático en el alta. El modo privado solo prepara opciones. El adaptador PostgreSQL usa pluralización, UUID y transacciones. La sesión persiste en base de datos, admite simultaneidad y combina `expiresIn` de 86 400 segundos con `disableSessionRefresh` para impedir renovación por actividad. Sin caché de sesión en cookies. Se solicita revocación en el restablecimiento nativo.
 
-**Seguridad y límites.** Origen explícito, CSRF y validación de origen activos, cookies HttpOnly y Secure bajo HTTPS obligatorio en producción. Sin confianza en cabeceras de proxy. El limitador está habilitado con almacenamiento en base de datos. Con `ipAddressHeaders: []` puede compartir un contador por ruta entre clientes. Antes de exponer rutas, validar la infraestructura de IP confiable, los límites por cuenta y las llamadas directas a `auth.api`.
+**Seguridad y límites.** Origen explícito, CSRF y validación de origen activos, cookies HttpOnly y Secure bajo HTTPS obligatorio en producción. Sin confianza en cabeceras de proxy. El limitador está habilitado con almacenamiento en base de datos. Con `ipAddressHeaders: []` puede compartir un contador por ruta entre clientes. B.2 protege explícitamente las llamadas a `auth.api` y aplica límites por cuenta. La dimensión IP queda desactivada hasta verificar su fuente.
 
 Al cierre de 2.3.1 el esquema permanecía vacío. No hay instancias operativas ni endpoints. Activar transacciones en el adaptador no prueba atomicidad con el RBAC. Siguen pendientes el contraste del esquema en 2.3.2 y las pruebas funcionales de 2.2.2, incluidos aprovisionamiento, revocación y vencimiento efectivo. Ninguna regla se considera implementada por configurar opciones.
 
@@ -226,7 +226,7 @@ El responsable revisó y aprobó el restablecimiento administrativo (2.5.7.C) y 
 
 **Línea base aprobada al cierre de 2.5.7.** Las 105 pruebas unitarias y 110 de integración suman 215 pruebas distintas. La suite de integración se ejecutó satisfactoriamente dos veces. Se verificaron los ciclos empresariales completos de incorporación y recuperación asistida de usuarios en el servidor.
 
-La protección de disponibilidad administrativa cubre los restablecimientos y depende del protocolo compartido de bloqueos. Su aplicación a las demás operaciones administrativas sigue pendiente. El procedimiento de recuperación asistida debe verificar la identidad del solicitante. Quedan pendientes la recuperación extraordinaria del administrador, la exposición HTTP, la entrega segura de contraseñas temporales, la gestión de cookies del navegador, los eventos de seguridad fallidos y el endurecimiento de privilegios de PostgreSQL antes de producción.
+La protección de disponibilidad administrativa cubre los restablecimientos y depende del protocolo compartido de bloqueos. Su aplicación a las demás operaciones administrativas sigue pendiente. El procedimiento de recuperación asistida debe verificar la identidad del solicitante. Quedan pendientes la recuperación extraordinaria del administrador, la exposición HTTP administrativa, la entrega segura de contraseñas temporales, la validación en navegador, los eventos de seguridad fallidos y el endurecimiento de privilegios de PostgreSQL antes de producción.
 
 | Decisión | Diseño aprobado | Estado |
 | --- | --- | --- |
@@ -275,8 +275,8 @@ La interacción de terminal se comprobó mediante simulaciones. La validación r
 | DT-2.5.8-10 | Exclusión mediante bloqueo administrativo y comprobaciones definitivas tras la espera. | Implementada en A. |
 | DT-2.5.8-11 | Solo `system.admin-created`. Actor, creador, actualizador y asignador nulos. | Implementada en A. |
 | DT-2.5.8-12 | Sin sesión, cookies, tokens ni devolución de contraseña. | Implementada en A. |
-| DT-2.5.8-13 | Rutas empresariales de inicio, cierre, consulta de sesión y cambio personal en B. Alta y restablecimiento HTTP en 2.7. | Pendiente. |
-| DT-2.5.8-14 | CSRF, origen, cookies, límites, respuestas sin enumeración ni caché. Límites definidos en B.1. | Infraestructura implementada. Integración pendiente. |
+| DT-2.5.8-13 | Rutas empresariales de inicio, cierre, consulta de sesión y cambio personal en B. Alta y restablecimiento HTTP en 2.7. | Cuatro rutas implementadas en B.2. |
+| DT-2.5.8-14 | CSRF, origen, cookies, límites, respuestas sin enumeración ni caché. Límites definidos en B.1. | Integrada en B.2. |
 | DT-2.5.8-15 | La inicialización no permite recuperación, reactivación, cambios de roles ni altas posteriores. | Separación implementada. Recuperación extraordinaria pendiente antes de producción. |
 
 **Correcciones del alta ordinaria completadas y aprobadas en 2.5.8.A**
@@ -286,7 +286,7 @@ La interacción de terminal se comprobó mediante simulaciones. La validación r
 
 ## Seguridad HTTP y limitación de solicitudes (2.5.8.B)
 
-El responsable revisó y aprobó la implementación y verificación de 2.5.8.B.1. La [arquitectura](ARQUITECTURA.md#seguridad-http-de-autenticación) describe los controles internos, las cuotas y la persistencia. La exposición de rutas, la gestión HTTP de cookies y la integración con los servicios quedan pendientes para B.2.
+El responsable revisó y aprobó la implementación y verificación de 2.5.8.B.1. La [arquitectura](ARQUITECTURA.md#seguridad-http-de-autenticación) describe los controles internos, las cuotas y la persistencia. B.2 integra las rutas, la gestión HTTP de cookies y los servicios.
 
 **Línea base aprobada al cierre de 2.5.8.B.1.** Las 121 pruebas unitarias y 137 de integración suman 258 pruebas distintas. Se conservaron las 237 anteriores y se añadieron 21. Las dos ejecuciones definitivas de integración fueron satisfactorias.
 
@@ -305,12 +305,38 @@ El responsable revisó y aprobó la implementación y verificación de 2.5.8.B.1
 | DT-2.5.8.B-11 | **Límites iniciales por operación.** Sin bloqueos permanentes de cuentas. En `sign-in`, 5 por cuenta, 30 por IP confiable y 100 globales en 300 s. En `change-password`, 5 por usuario, 30 por IP confiable y 100 globales en 900 s. En `session`, 120 por IP confiable y 600 globales en 60 s. En `sign-out`, 30 por IP confiable y 120 globales en 60 s. |
 | DT-2.5.8.B-12 | **Identificación segura de direcciones IP.** Usar solo fuentes explícitamente confiables. Ignorar encabezados de IP suministrados por clientes. Sin IP confiable, conservar las demás dimensiones. Verificar la infraestructura antes de habilitar proxies en producción. |
 | DT-2.5.8.B-13 | **Persistencia y concurrencia de contadores.** Usar contadores atómicos en PostgreSQL separados por operación y dimensión, espacio de nombres independiente, identificadores protegidos con HMAC, ventanas fijas y limpieza dirigida de registros vencidos. |
-| DT-2.5.8.B-14 | **Respuesta ante límites y fallos.** Devolver HTTP 429 con `RATE_LIMIT_EXCEEDED` y `Retry-After`, o HTTP 503 si el limitador está indisponible. Evitar detalles internos y mecanismos automáticos de evasión. La excepción para `sign-out` requiere aprobación expresa. |
+| DT-2.5.8.B-14 | **Respuesta ante límites y fallos.** Devolver HTTP 429 con `RATE_LIMIT_EXCEEDED` y `Retry-After`, o HTTP 503 si el limitador está indisponible. Evitar detalles internos y mecanismos automáticos de evasión. La excepción para `sign-out` se limita a DT-2.5.8.B-17. |
 | DT-2.5.8.B-15 | **Respuestas sin caché ni información sensible.** Aplicar `Cache-Control: no-store` en éxitos y errores. No registrar contraseñas, cookies, tokens, hashes, encabezados completos ni cuerpos de autenticación. |
-| DT-2.5.8.B-16 | **Verificación de la frontera HTTP.** B.1 cubrió pruebas unitarias, integración con PostgreSQL y concurrencia. B.2 deberá comprobar los futuros Route Handlers. C completará la validación integral con solicitudes HTTP reales. |
+| DT-2.5.8.B-16 | **Verificación de la frontera HTTP.** B.1 cubrió pruebas unitarias, integración con PostgreSQL y concurrencia. B.2 comprueba los Route Handlers y solicitudes HTTPS reales. C conserva la validación integral en DEV. |
 
-**Alcance del cierre.** B.1 implementó la infraestructura de origen, lectura acotada, respuestas protegidas y limitación persistente. La aplicación de los contratos y controles a endpoints públicos sigue pendiente. Antes de producción quedan pendientes la ejecución periódica de `cleanExpiredAuthLimits`, el registro de eventos de seguridad fallidos, la recuperación extraordinaria y el endurecimiento de privilegios de PostgreSQL.
+**Alcance del cierre.** B.1 implementó la infraestructura de origen, lectura acotada, respuestas protegidas y limitación persistente. B.2 aplica estos controles a las cuatro rutas públicas. Antes de producción quedan pendientes la ejecución periódica de `cleanExpiredAuthLimits`, el registro de eventos de seguridad fallidos, la recuperación extraordinaria y el endurecimiento de privilegios de PostgreSQL.
 
 La coexistencia con los contadores nativos depende de la semántica de limpieza comprobada y de la sincronización de relojes. Revalidar ambas al actualizar Better Auth. Las ventanas fijas permiten ráfagas cerca de sus límites. Rotar el secreto cambia el espacio efectivo de contadores y exige coordinación entre instancias. Distinguir los fallos anteriores al envío de `COMMIT` de los resultados inciertos durante su confirmación. No reintentar automáticamente estos últimos.
 
-**Recomendación pendiente de aprobación.** La saturación compartida o una avería del limitador podría impedir revocar una sesión comprometida. Evaluar para B.2 una vía de revocación idempotente exclusiva de la sesión presentada, con origen estricto, cookie verificada y presupuesto independiente por sesión. No permitir otras acciones por esa vía ni confirmar revocación sin constancia persistente. B.1 mantiene el rechazo por cuota o fallo sin excepciones.
+**DT-2.5.8.B-17 — Protección de la capacidad de revocación de sesiones.** El cierre ordinario admite 120 solicitudes globales y 30 por IP confiable en 60 segundos. Solo un HTTP 429 ordinario habilita la vía excepcional. Tras verificar criptográficamente la cookie, se aplica una reserva global independiente de 30 solicitudes y un presupuesto de 3 por sesión en ventanas de 60 segundos. Ambas cuotas preceden a la consulta de la sesión. Los identificadores se protegen con HMAC. Los contadores se actualizan atómicamente bajo concurrencia en una transacción independiente y conservan el consumo aunque falle la revocación.
+
+Solo se permite revocar la sesión presentada y vigente, incluso restringida, sin consultar permisos. Exigir confirmación persistente antes de comunicar éxito. Conservar el 429 si falta una identidad verificable, se agotó el presupuesto o la sesión ya no está vigente. Ante indisponibilidad devolver HTTP 503 sin excepción. Las cookies antiguas con firma válida pueden consumir la reserva y cada comprobación de cuota tiene un coste. La saturación o indisponibilidad de PostgreSQL puede impedir el cierre incluso con esta protección.
+
+### Cierre aprobado de 2.5.8.B.2 y 2.5.8.B
+
+El responsable revisó y aprobó el informe técnico de B.2 y la implementación de las 17 decisiones DT-2.5.8.B-01 a DT-2.5.8.B-17. La actividad 2.5.8 continúa en curso. C y 2.6 quedan pendientes.
+
+| Categoría | Nuevas respecto de B.1 | Línea base aprobada |
+| --- | ---: | ---: |
+| Unitarias | 4 | 125 |
+| Integración PostgreSQL y Route Handlers | 12 | 149 |
+| HTTPS reales | 7 | 7 |
+| Total | 23 | 281 |
+
+Se conservaron las 258 pruebas de B.1. Node Test Runner contabilizó 281 pruebas distintas, incluidas las principales que coordinan subpruebas. Las dos ejecuciones definitivas de integración y la verificación HTTPS fueron satisfactorias. El informe registró cero pruebas fallidas u omitidas.
+
+El servidor compilado completó el recorrido de alta, cambios de contraseña, recuperación asistida y cierre ordinario y excepcional. La inicialización del primer administrador conserva la contraseña definitiva aprobada en 2.5.8.A. El estado restringido adicional se preparó únicamente en TEST con autorización del responsable. DEV conservó su huella y TEST quedó vacío.
+
+**Procedimiento verificado.** Ejecutar en orden `npm run verify`, `npm run verify:integration` y `npm run test:http`. El mecanismo HTTPS actual requiere OpenSSL, disponible con Git para Windows. El proceso hijo verifica en privado la identidad PostgreSQL de TEST antes de escuchar exclusivamente en loopback. Comprueba el entorno tras preparar Next.js. Al finalizar se cierra el servidor, se verifica la terminación del proceso y se comprueba la limpieza dirigida de los datos sintéticos. Consultar el [procedimiento de aislamiento](ARQUITECTURA.md#verificación-https-en-test).
+
+**Revisiones posteriores.** Estos puntos requieren seguimiento y no constituyen defectos confirmados.
+
+- Revisar la estabilidad y resolución de la exportación pública `verifySignedCookieValue` de `better-call`, actualmente una dependencia transitiva, y evaluar si conviene declararla directamente.
+- Comprobar que HEAD mantenga los controles de seguridad y el consumo de cuota de GET. Revisar las respuestas automáticas del framework que puedan quedar fuera del contrato JSON o de `Cache-Control: no-store`.
+- Evaluar la portabilidad del mecanismo HTTPS. Durante 2.6 validar cookies, formularios, redirecciones y navegación en navegador.
+- Antes de producción, verificar la infraestructura de IP confiable, establecer límites de tiempo de recepción y evaluar la contención de los contadores globales. Se mantienen las responsabilidades de limpieza, recuperación extraordinaria, registro de eventos fallidos y endurecimiento de privilegios indicadas en el alcance del cierre.

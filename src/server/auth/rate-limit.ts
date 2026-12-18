@@ -19,8 +19,10 @@ export const authLimits = {
   "sign-out": { seconds: 60, global: 120, ip: 30 },
 } as const;
 
+export const revocationLimits = { seconds: 60, global: 30, session: 3 } as const;
+
 type Operation = keyof typeof authLimits;
-type Dimension = "global" | "ip" | "account" | "user";
+type Dimension = "global" | "ip" | "account" | "user" | "reserve" | "session";
 type Counter = { key: string; max: number };
 const prefix = "ggt:v1:";
 
@@ -154,7 +156,22 @@ export function createAuthLimiter(
     return identified.result;
   }
 
-  return { beforeRequest, forIdentity };
+  // Solo después del rechazo ordinario y de verificar la firma del token.
+  async function forRevocation(token: string) {
+    if (operation !== "sign-out") throw new TypeError("Operación incompatible.");
+    const result = await beforeRequest().catch(error => error);
+    if (!(result instanceof RateLimitError)) throw result ?? new TypeError("Cuota ordinaria disponible.");
+    try {
+      await consume(db, revocationLimits.seconds,
+        { key: key("reserve"), max: revocationLimits.global },
+        { key: key("session", token), max: revocationLimits.session });
+    } catch (error) {
+      if (error instanceof RateLimitError) throw new RateLimitError(Math.max(result.retryAfter, error.retryAfter));
+      throw error;
+    }
+  }
+
+  return { beforeRequest, forIdentity, forRevocation };
 }
 
 // Un lote por invocación. Continuar con el cursor devuelto hasta recibir null.
@@ -167,7 +184,7 @@ export async function cleanExpiredAuthLimits(db: SessionDb, cursor = "") {
         .orderBy(rateLimits.key).limit(100).for("update", { skipLocked: true });
       const now = await databaseTime(tx);
       const expired = rows.filter(row => row.lastRequest <= now &&
-        /^ggt:v1:(sign-in|change-password|session|sign-out):(global|ip|account|user):[0-9a-f]{64}$/.test(row.key));
+        /^ggt:v1:(sign-in|change-password|session|sign-out):(global|ip|account|user|reserve|session):[0-9a-f]{64}$/.test(row.key));
       if (expired.length) {
         await tx.delete(rateLimits).where(inArray(rateLimits.id, expired.map(row => row.id)));
       }

@@ -36,6 +36,7 @@ function forbidden(): never {
 
 export async function changePasswordWithDatabase(
   db: SessionDb, env: NodeJS.Dict<string>, requestHeaders: Headers, input: ChangePasswordInput,
+  expected?: { userId: string; sessionId: string },
 ): Promise<ChangePasswordResult> {
   if (db instanceof NodePgTransaction) throw new TypeError("El cambio requiere una conexión raíz.");
   const parsed = changePasswordSchema.safeParse(input);
@@ -54,6 +55,7 @@ export async function changePasswordWithDatabase(
 
     // Better Auth puede eliminar una sesión vencida al leerla. Un rechazo también revierte esa escritura.
     const { userId, sessionId } = await authorize();
+    if (expected && (expected.userId !== userId || expected.sessionId !== sessionId)) unauthorized();
     await lockUserCredential(tx, userId);
     const locked = await tx.select({
       id: sessions.id, created: sessions.createdAt, expires: sessions.expiresAt,

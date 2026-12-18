@@ -36,7 +36,7 @@ Ejecuta `npm run db:studio` y abre [Drizzle Studio](https://local.drizzle.studio
 
 ## Configuración de Better Auth
 
-La actividad 2.3.1 prepara las opciones de servidor. La actividad 2.3.2 define el esquema Drizzle. Better Auth funciona mediante su API interna. La exposición HTTP y la interfaz de acceso siguen pendientes. Los comandos actuales de base de datos no requieren las variables de autenticación.
+La actividad 2.3.1 prepara las opciones de servidor. La actividad 2.3.2 define el esquema Drizzle. Better Auth funciona mediante su API interna. Las cuatro rutas de autenticación están disponibles. La interfaz de acceso sigue pendiente. Los comandos actuales de base de datos no requieren las variables de autenticación.
 
 Configura manualmente estas variables en `.env.local` sin sobrescribir `DATABASE_URL`. En producción usa secretos independientes del entorno de desarrollo.
 
@@ -47,7 +47,7 @@ No uses el prefijo `NEXT_PUBLIC_` para estas variables. La plantilla `.env.examp
 
 ## Seguridad HTTP de autenticación
 
-B.1 incorpora [controles internos de origen, JSON y límites persistentes](docs/ARQUITECTURA.md#seguridad-http-de-autenticación). Las rutas siguen pendientes. En DEV se omite la dimensión IP. No se requieren variables nuevas. Antes de producción hay que organizar la limpieza periódica de contadores propios y verificar la fuente de IP si se habilita esa dimensión.
+B.1 incorpora [controles internos de origen, JSON y límites persistentes](docs/ARQUITECTURA.md#seguridad-http-de-autenticación). B.2 expone únicamente `POST /api/auth/sign-in`, `GET /api/auth/session`, `POST /api/auth/change-password` y `POST /api/auth/sign-out`. Los POST requieren el origen configurado. En DEV se omite la dimensión IP. No se requieren variables nuevas. Antes de producción hay que organizar la limpieza periódica de contadores propios y verificar la fuente de IP si se habilita esa dimensión.
 
 ## Credenciales privadas
 
@@ -129,6 +129,8 @@ El archivo está excluido de Git. No copies credenciales de DEV. El lector usa v
 | `npm test` | Solo pruebas unitarias sintéticas, sin PostgreSQL |
 | `npm run db:test:check` | Comprueba la conexión e identidad de TEST |
 | `npm run test:integration` | Pruebas en serie sobre TEST ya migrado. Cubren autenticación, vigencia, restricciones, revocación, sincronización, autorización RBAC, auditoría, aprovisionamiento y alta empresarial concurrente con datos sintéticos |
+| `npm run verify:integration` | Comprueba TEST, ejecuta la suite anterior y después invoca directamente las cuatro rutas en un proceso Node aislado |
+| `npm run test:http` | Ejecuta por separado el recorrido HTTPS sobre la última compilación de Next.js |
 | `npm run db:test:migrate` | Aplica migraciones pendientes a TEST. Ejecutar por separado con autorización |
 
-No se requiere Next.js en ejecución. La falta de configuración o conexión causa un fallo explícito. Antes de migrar comprueba la identidad con el primer comando de base de datos. Cada operación vuelve a validar destino, usuarios, esquema y ruta en su propia sesión. No ejecutes migraciones simultáneas. Consulta la [arquitectura](docs/ARQUITECTURA.md).
+Para verificar B.2, ejecuta en orden `npm run verify`, `npm run verify:integration` y `npm run test:http`. Utiliza TEST migrado y vacío, sin otros escritores. El último comando inicia y detiene su propio servidor en 127.0.0.1 con puerto dinámico. Requiere OpenSSL de Git para Windows o un ejecutable compatible en PATH. El certificado efímero solo se confía para estas solicitudes. No hace falta iniciar Next.js manualmente. La falta de configuración o conexión causa un fallo explícito. Antes de migrar comprueba la identidad con el primer comando de base de datos. Cada operación vuelve a validar destino, usuarios, esquema y ruta en su propia sesión. No ejecutes migraciones simultáneas. Consulta la [arquitectura](docs/ARQUITECTURA.md).

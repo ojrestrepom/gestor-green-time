@@ -29,7 +29,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 - **Dependencias** — 01 y validación de responsabilidades.
 - **Entregables** — Gestión de cuentas, autenticación y autorización.
 - **Aceptación** — Una cuenta activa realiza las acciones permitidas, las restricciones se aplican en el servidor y se identifica al responsable.
-- **Decisiones pendientes** — Concretar la matriz operativa de roles y permisos. La [integración aprobada](DECISIONES.md) requiere aún la validación integral en DEV, la protección del último administrador en operaciones futuras y la integración de los límites en las rutas.
+- **Decisiones pendientes** — Concretar la matriz operativa de roles y permisos. La [integración aprobada](DECISIONES.md) requiere aún la validación integral en DEV, la protección del último administrador en operaciones futuras y la validación de la infraestructura de IP confiable.
 
 | Actividad | Alcance | Estado |
 | --- | --- | --- |
@@ -65,9 +65,9 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.5.7.C | Restablecimiento administrativo de contraseña | Completada y aprobada |
 | 2.5.8 | Primer administrador e integración | En curso |
 | 2.5.8.A | Inicialización segura del primer administrador | Completada y aprobada |
-| 2.5.8.B | Integración HTTP y controles de seguridad | En curso |
+| 2.5.8.B | Integración HTTP y controles de seguridad | Completada y aprobada |
 | 2.5.8.B.1 | Infraestructura de seguridad HTTP y limitación de solicitudes | Completada y aprobada |
-| 2.5.8.B.2 | Exposición controlada de endpoints e integración | Pendiente |
+| 2.5.8.B.2 | Exposición controlada de endpoints e integración HTTP | Completada y aprobada |
 | 2.5.8.C | Validación integral e inicialización de DEV | Pendiente |
 | 2.6 | Layout principal y rutas protegidas | Pendiente |
 | 2.7 | Gestión de usuarios y roles | Pendiente |
@@ -86,7 +86,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 - **2.5.7.B** unifica cambio obligatorio y voluntario con revalidación, revocación y auditoría.
 - **2.5.7.C** restablece credenciales con autorización, protección de disponibilidad administrativa para esta operación, emisión temporal, revocación y auditoría.
 - **2.5.8.A** implementa la inicialización única desde terminal y la verifica en TEST. Incluye dos correcciones del alta ordinaria, la protección de SYSTEM_ADMIN y la autorización transaccional desde la consulta inicial hasta la comprobación final.
-- **2.5.8.B.2** expondrá inicio, cierre y consulta de sesión y cambio personal de contraseña. Resolver antes el tratamiento de cierre de sesión ante saturación o indisponibilidad. La exposición de alta y restablecimiento corresponde a 2.7.
+- **2.5.8.B.2** expone inicio, cierre y consulta de sesión y cambio personal de contraseña. La reserva de revocación se activa solo ante 429 ordinario, según DT-2.5.8.B-17. La exposición de alta y restablecimiento corresponde a 2.7.
 - **2.5.8.C** validará el conjunto e inicializará DEV con autorización.
 
 La primera migración se aprobó, aplicó y [verificó en desarrollo](MODELO_DATOS.md). El responsable del proyecto aprobó la actividad 2.4. En 2.5, antes de crear cuentas, disponer de los servicios y comprobar los controles de identidad, credenciales, roles, auditoría, recuperación de fallos y exclusión concurrente del primer administrador. Validar la recuperación extraordinaria antes de producción.

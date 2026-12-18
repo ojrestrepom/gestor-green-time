@@ -6,7 +6,7 @@ Gestor Green Time adopta un monolito modular. La aplicación se despliega como u
 
 | Directorio | Responsabilidad |
 | --- | --- |
-| `src/app/` | Páginas y layouts de App Router. También alojará los Route Handlers cuando se necesiten. |
+| `src/app/` | Páginas, layouts y los cuatro Route Handlers de `api/auth/`. |
 | `src/constants/` | Catálogo de permisos, códigos, estados HTTP y mensajes controlados de servidor |
 | `src/types/` | Contratos TypeScript compartidos entre cliente y servidor |
 | `src/validators/` | Esquemas Zod independientes de la base de datos |
@@ -14,7 +14,8 @@ Gestor Green Time adopta un monolito modular. La aplicación se despliega como u
 | `src/server/api/` | Lectura JSON, respuestas de éxito y conversión de errores a HTTP |
 | `tests/unit/` | Pruebas de errores, validadores y contratos con Node.js Test Runner y tsx |
 | `src/server/` | Código del servidor y validación del entorno en `env.ts` |
-| `src/server/auth/` | Configuración y dos instancias internas de Better Auth sin rutas HTTP |
+| `src/server/auth/` | Integración interna de Better Auth, controles HTTP, sesiones y autorización sin exponer el router nativo. |
+| `tests/http/` | Pruebas directas de rutas y recorrido HTTPS con Next.js compilado sobre TEST. |
 | `src/server/models/` | Diez tablas de administración y seguridad, una por archivo con su tipo inferido |
 | `src/server/db/` | Pool de PostgreSQL, conexión de Drizzle y esquema central |
 | `public/` | Recursos públicos de la interfaz |
@@ -59,11 +60,11 @@ Better Auth autentica por correo y contraseña en Node.js. Gestor Green Time com
 
 En `src/server/auth/`, `auth.config.ts` y `auth.ts` están protegidos con `server-only`. La fábrica `createAuthInstances` recibe la conexión y el entorno. `auth.ts` inyecta la conexión del aplicativo y expone `signIn`, `getAccess` y `signOut`. Se retiró la exportación directa de `provision`. No conectar las instancias a rutas hasta completar los controles empresariales.
 
-**Exposición pendiente.** Las rutas empresariales de sesión y cambio personal corresponden a 2.5.8.B.2. El registro público permanece cerrado. El aprovisionamiento privado carece de handler HTTP y usa `autoSignIn` desactivado. Alta y restablecimiento HTTP quedan para 2.7.
+**Exposición HTTP.** B.2 integra las rutas de sesión y cambio personal. El registro público permanece cerrado. El aprovisionamiento privado carece de handler HTTP y usa `autoSignIn` desactivado. Alta y restablecimiento HTTP quedan para 2.7.
 
 ```mermaid
 flowchart TD
-    A[Inicio de sesión] --> B[Control HTTP previsto en B.2 y autenticación privada]
+    A[Inicio de sesión] --> B[Control HTTP de B.2 y autenticación privada]
     B --> C{Credencial vigente y usuario activo}
     C -->|No| X[Denegar]
     C -->|Sí| D[Sesión en PostgreSQL]
@@ -111,7 +112,7 @@ La suite requiere TEST migrado y vacío. Las pruebas de sincronización usan tra
 
 - `auth.config.ts` limita las vías nativas. Para iniciar sesión crea una instancia de uso transaccional con registro cerrado. Antes de la lectura nativa, el inicio bloquea al usuario y su credencial. El hook de emisión vuelve a comprobar el estado con el bloqueo ya adquirido. El inicio y el último acceso se confirman juntos.
 - `session.ts` valida la sesión firmada y lee su vigencia y el estado de credenciales actual en PostgreSQL. Solo entrega el estado y, cuando procede, identificadores de usuario y sesión. Ante errores de infraestructura se interrumpe la operación y se conserva el error para el tratamiento del servidor.
-- `session.service.ts` acepta una conexión o transacción para revocar por identificador. El cierre de sesión es independiente de la elegibilidad y devuelve las cabeceras de eliminación de cookies. La futura capa HTTP deberá trasladar las cabeceras de inicio y cierre al navegador.
+- `session.service.ts` acepta una conexión o transacción para revocar por identificador. El cierre de sesión es independiente de la elegibilidad y devuelve las cabeceras de eliminación de cookies. Las rutas trasladan únicamente los Set-Cookie autorizados.
 
 | Resultado de `getAccess` | Decisión |
 | --- | --- |
@@ -184,7 +185,7 @@ Better Auth puede realizar escrituras al comprobar una sesión, incluida la elim
 3. Usar exclusivamente `changeCredential` para verificar la clave vigente, rechazar equivalencias y sustituir la credencial. Desactivar `mustChangePassword`, limpiar `temporaryPasswordExpiresAt` y actualizar `updatedBy` y `updatedAt` del titular. Conservar perfil, roles, verificación del correo, actividad y último acceso.
 4. Revocar todas sus sesiones, incluida la solicitante, mediante `revokeUserSessions` dentro de la transacción exterior. Registrar solo `users.password-changed`, con actor igual al destinatario y los dos metadatos de credencial anteriores y posteriores. El vencimiento se representa en ISO UTC o como nulo. El cambio voluntario también genera evidencia aunque esos valores coincidan.
 5. Antes de terminar, comprobar de nuevo la vigencia absoluta de la sesión y de la temporal original, incluso tras esperas al auditar. Un fallo anterior al envío del COMMIT revierte el conjunto. Si se pierde la conexión durante la confirmación, el resultado puede ser incierto. No reintentar automáticamente.
-6. Solo después del COMMIT devolver `{ reauthenticationRequired: true }`. Las cookies anteriores pierden acceso y se exige un nuevo inicio de sesión. No se emiten cookies ni se convierte una sesión restringida en ordinaria. El futuro flujo HTTP deberá eliminar las cookies del navegador. Siguen pendientes los eventos de seguridad fallidos y la protección integral del último administrador.
+6. Solo después del COMMIT devolver `{ reauthenticationRequired: true }`. Las cookies anteriores pierden acceso y se exige un nuevo inicio de sesión. No se emiten cookies ni se convierte una sesión restringida en ordinaria. La ruta devuelve las expiraciones al navegador. Siguen pendientes los eventos de seguridad fallidos y la protección integral del último administrador.
 
 En `password.test.ts`, el alta empresarial produce la temporal y los roles iniciales. Se comprueba el paso a una sesión ordinaria mediante nueva autenticación y la conservación de permisos. También se prueba un titular sin permisos. Tres conexiones TEST observan bloqueos mediante `pg_blocking_pids` en cambios simultáneos, revocación, inicio concurrente y vencimiento durante la auditoría. Fallos SQL inducidos solo en pruebas antes de actualizar el usuario, revocar, auditar o enviar COMMIT permiten contrastar la reversión desde otra conexión. La limpieza dirigida usa correos y UUID de las fixtures y verifica las diez tablas vacías.
 
@@ -214,13 +215,13 @@ En Better Auth 1.7.30, `api/to-auth-endpoints` ejecuta hooks y validaciones de e
 
 En `api/rate-limiter` la clave nativa combina IP y ruta con `|`. Una admisión actualiza `last_request` con el reloj de la aplicación aunque después falle la operación. El rechazo por cuota no renueva el plazo. El almacenamiento resuelve carreras de inserción mediante unicidad y relectura. El adaptador Drizzle 1.7.30 usa `incrementOne` con actualización condicional y retorno de fila. Comprueba vigencia y máximo, y condiciona el reinicio al valor temporal previo. Estas garantías por fila no cubren una ventana fija multidimensional con reloj posterior a las esperas.
 
-### Uso previsto en B.2
+### Secuencia HTTP en B.2
 
 1. En mutaciones, exigir con `requireAuthOrigin` coincidencia exacta con el origen validado de BETTER_AUTH_URL. Rechazar origen ausente, ambiguo o externo y Fetch Metadata cross-site (403). Los encabezados de host y referente no sustituyen Origin. Sin CORS externo ni token CSRF adicional.
 2. Crear un `createAuthLimiter` por solicitud con conexión raíz. Ejecutar `beforeRequest` antes del cuerpo y de resolver sesiones. Incluso una solicitud malformada consume presupuesto si supera esa etapa.
 3. Cuando corresponda, `readAuthJson` admite application/json UTF-8 sin compresión (415 en otro caso). Lee hasta 8192 bytes con control por fragmento y cancela el exceso (413). Longitud inconsistente, lectura interrumpida, UTF-8 o JSON inválido producen 400. Validar después el contrato con Zod.
 4. Usar `forIdentity` antes del trabajo empresarial. Para inicio, normalizar el correo sin consultar existencia. Para cambio, usar exclusivamente SessionAccess verificado por el servidor, AUTHENTICATED o PASSWORD_CHANGE_REQUIRED. Nunca deserializar esa identidad del cuerpo. Ambas etapas memorizan su promesa por solicitud.
-5. Usar `authSuccess` y `authError` con no-store. B.2 integrará rutas, cookies y servicios.
+5. Usar `authSuccess` y `authError` con no-store. Los métodos automáticos del framework quedan fuera de estos envoltorios.
 
 | Operación | Global | IP confiable | Identidad | Ventana en segundos |
 | --- | ---: | ---: | --- | ---: |
@@ -242,6 +243,37 @@ Tras las esperas se consulta clock_timestamp() de PostgreSQL. La primera admisi�
 Al reiniciar una ventana, Better Auth puede purgar filas antiguas sin filtrar claves. El vencimiento propio futuro protege las vigentes con relojes sincronizados, como se comprobó en TEST. Vigilar desfase entre aplicación y PostgreSQL y revisar este contrato al actualizar Better Auth. Un reloj de aplicación muy adelantado podría purgar filas vigentes.
 
 Antes de producción establecer pasadas periódicas de `cleanExpiredAuthLimits` y supervisar volumen y duración. Cada llamada examina hasta 100 filas propias por clave, con FOR UPDATE SKIP LOCKED. Solo elimina formatos propios vencidos tras adquirir los bloqueos. Continuar con el cursor hasta null y reiniciar en la siguiente pasada para recuperar filas omitidas. Las cuotas globales acotan altas por ventana. Sin mantenimiento efectivo se acumulan claves históricas. B.1 no instala tareas programadas.
+
+### Contratos públicos de B.2
+
+Cada archivo `src/app/api/auth/<operación>/route.ts` exporta un único método de aplicación. Next.js 16.5.2 ejecuta las cuatro rutas dinámicamente en Node.js. Leer los encabezados de la solicitud en GET evita prerenderizar con Cache Components. Sin exportaciones de caché ni handler nativo. Los éxitos usan `{ ok: true, data }` y los errores `{ ok: false, code, error, details? }`.
+
+| Método y operación | Entrada | Resultado HTTP 200 |
+| --- | --- | --- |
+| POST sign-in | JSON estricto con email normalizado y password intacta de 1 a 256 unidades UTF-16 | `authenticated: true` tras confirmar sesión y lastLoginAt |
+| GET session | Sin parámetros ni cuerpo. No requiere Origin, rechaza Sec-Fetch-Site cross-site | Estado actual y perfil mínimo solo con acceso ordinario |
+| POST change-password | ChangePasswordInput estricto | `reauthenticationRequired: true` tras confirmar el cambio y la revocación total |
+| POST sign-out | Sin parámetros. Se acepta flujo vacío y se cancela al detectar contenido | `authenticated: false` tras confirmar el cierre o en ausencia de sesión ordinariamente |
+
+Los tres POST exigen origen exacto antes de cualquier consumo. En inicio, el servicio conserva los bloqueos de usuario y credencial y el trabajo criptográfico ante ausencia de cuenta. Solo el APIError 401 INVALID_EMAIL_OR_PASSWORD se traduce al rechazo uniforme por cuenta inexistente, contraseña incorrecta, inactividad o temporal inválida o vencida. Mantener separados los errores de validación, integridad e infraestructura.
+
+GET proyecta únicamente status para UNAUTHENTICATED, DENIED y PASSWORD_CHANGE_REQUIRED. Para AUTHENTICATED consulta id, firstName, lastName y email, resuelve la unión de permisos reconocidos de roles activos y vuelve a comprobar la misma sesión y usuario. Una revocación posterior puede invalidar inmediatamente la respuesta. Los permisos son informativos. Cada operación reautoriza en servidor. En cambio personal la transacción compara la identidad y sesión contabilizadas y repite sus controles bajo bloqueo.
+
+### Cookies y revocación
+
+Better Auth 1.7.30 devuelve `response` y `headers` al solicitar returnHeaders. El servidor extrae las cookies con getSetCookie() de Node 24 y añade por separado solo nombres autorizados de authCookies mediante append(). El prefijo habitual es better-auth, precedido por __Secure- en HTTPS. session_token usa HttpOnly, SameSite=Lax, Path=/, sin Domain compartido, Secure según el origen y máximo de 86400 segundos sin renovación. session_data y dont_remember se incluyen en las expiraciones oficiales. La caché de cookies permanece desactivada.
+
+En cambio personal se prepara la respuesta de expiración mediante signOut oficial sin token, antes del cambio, y solo se entrega tras el COMMIT. Si falla la entrega posterior, la cookie antigua sigue revocada en PostgreSQL. No asumir rollback ni reintentar automáticamente ante pérdida de confirmación. El cierre ordinario de Better Auth puede ocultar errores de borrado y devolver expiraciones. getSession puede ocultar o eliminar sesiones vencidas. Por eso session.service comprueba la ausencia del token firmado directamente con el adaptador, incluso para sesiones restringidas, inactivas o vencidas.
+
+Solo tras 429 de cierre, DT-2.5.8.B-17 exige una cookie única con formato compatible y firma comprobada por verifySignedCookieValue de la exportación pública de better-call, instalada con Better Auth. getSessionCookie por sí sola no autentica. Una firma inválida no añade consultas de sesión ni claves. El token verificado alimenta una clave HMAC independiente. Se consumen hasta 30 admisiones globales y 3 por sesión en 60 s antes de leer la fila. Las repeticiones de firmas antiguas compiten por el mismo presupuesto agregado, incluso si cambian la codificación. Al saturar el global no se crean claves nuevas. Los intentos todavía cuestan comprobaciones de cuota. Evaluar contención global y límites de tiempo de recepción en despliegue.
+
+La revocación excepcional bloquea únicamente la sesión presentada, comprueba vigencia absoluta y eliminación en la transacción y devuelve solo expiraciones y estado de cierre. Una sesión vencida o revocada conserva el 429. Una avería no habilita excepciones. La limpieza reconoce reserve y session. Revisar formato de token, API de firma, atributos y coexistencia de contadores al actualizar Better Auth.
+
+### Verificación HTTPS en TEST
+
+Tras compilar, `npm run test:http` inicia Next con un proceso hijo y un certificado efímero en memoria, sin publicar diagnósticos. El hijo valida la identidad PostgreSQL del pool que suministra a la aplicación antes de escuchar en loopback, asigna el origen al puerto efectivo y contrasta el entorno tras preparar Next. El cliente confía en ese certificado para cada solicitud y comprueba el contador TEST. Se descartan las salidas del hijo y se cierran conexiones y proceso. La limpieza dirigida usa las identidades sintéticas y claves de la prueba.
+
+El administrador nace con credencial definitiva. Únicamente en TEST se prepara también el estado restringido autorizado. El recorrido incluye alta y restablecimiento privados, cambio obligatorio y voluntario, permisos y cierre. Next responde automáticamente 405 a métodos no admitidos, OPTIONS 204 y HEAD mediante GET. Sus respuestas automáticas y 404 no garantizan el contrato JSON ni no-store de las rutas. Falta comprobar en navegador la aplicación efectiva de SameSite, Secure, expiraciones y navegación.
 
 ## Inicialización única del primer administrador
 

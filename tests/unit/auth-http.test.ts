@@ -1,3 +1,5 @@
+import { signInSchema } from "../../src/validators/auth.validation";
+import { APIError } from "better-auth/api";
 import assert from "node:assert/strict";
 import { createRequire, type ResolveHook } from "node:module";
 import test from "node:test";
@@ -15,7 +17,7 @@ const hook = registerHooks({
     return next(specifier, specifier === "server-only" ? { ...context, conditions: ["react-server"] } : context);
   },
 });
-const { requireAuthOrigin, readAuthJson, authError, authSuccess }: typeof import("../../src/server/auth/auth-http") =
+const { publicSession, appendAuthCookies, signInError, requireAuthOrigin, readAuthJson, authError, authSuccess }: typeof import("../../src/server/auth/auth-http") =
   load("../../src/server/auth/auth-http.ts");
 const { authLimits, counterKey, normalizeTrustedIp, retrySeconds, RateLimitError }:
   typeof import("../../src/server/auth/rate-limit") = load("../../src/server/auth/rate-limit.ts");
@@ -151,4 +153,45 @@ test("respuestas privadas no almacenables con 429, 503 y éxito mínimo", async 
   const success = authSuccess({ authenticated: false });
   for (const response of [limited, offline, success]) assert.equal(response.headers.get("cache-control"), "no-store");
   assert.equal(success.status, 200);
+});
+
+test("Inicio estricto, normalización del correo y contraseña intacta", () => {
+  const password = " ① ";
+  const input = { email: " Ana@Example.invalid ", password };
+  assert.deepEqual(signInSchema.parse(input), { email: "ana@example.invalid", password });
+  for (const key of ["rememberMe", "userId", "roleIds", "callbackURL"]) {
+    assert.ok(!signInSchema.safeParse({ ...input, [key]: true }).success);
+  }
+  for (const value of ["", "x".repeat(257)]) assert.ok(!signInSchema.safeParse({ ...input, password: value }).success);
+});
+
+test("Solo el rechazo acreditado de Better Auth produce el 401 uniforme", async () => {
+  const rejected = new APIError("UNAUTHORIZED", { code: "INVALID_EMAIL_OR_PASSWORD", message: "interno" });
+  const response = authError(signInError(rejected));
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { ok: false, code: "UNAUTHORIZED", error: "Correo o contraseña incorrectos." });
+  assert.equal(authError(signInError(new APIError("INTERNAL_SERVER_ERROR"))).status, 500);
+});
+
+test("Set-Cookie independientes, expiración y exclusión de otros encabezados", () => {
+  const values = ["a=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/", "b=; Max-Age=0; Path=/"];
+  const source = new Headers({ location: origin });
+  for (const value of [...values, "c=otro"]) source.append("Set-Cookie", value);
+  const response = appendAuthCookies(authSuccess({ authenticated: false }), source, ["a", "b"]);
+  assert.deepEqual(response.headers.getSetCookie(), values);
+  assert.ok(!response.headers.has("location"));
+  assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+test("Solo la sesión ordinaria proyecta perfil y permisos para la misma identidad", () => {
+  const userId = randomUUID(), sessionId = randomUUID();
+  const user = { id: userId, firstName: "Ana", lastName: "Díaz", email: "ana@example.invalid" };
+  const profile = { ...user, token: randomUUID() };
+  for (const status of ["UNAUTHENTICATED", "DENIED", "PASSWORD_CHANGE_REQUIRED"] as const) {
+    const access = { status, userId, sessionId };
+    assert.deepEqual(publicSession(access, profile, []), { status });
+  }
+  const access = { status: "AUTHENTICATED" as const, userId, sessionId };
+  assert.deepEqual(publicSession(access, profile, []), { status: access.status, user, permissions: [] });
+  assert.throws(() => publicSession(access, { ...profile, id: randomUUID() }, []));
 });

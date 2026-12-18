@@ -1,5 +1,6 @@
 import "server-only";
 
+import { APIError } from "better-auth/api";
 import { ERROR_STATUS } from "../../constants/error.constants";
 import { apiSuccess, parseJson } from "../api/api-response";
 import { handleApiError } from "../api/handle-api-error";
@@ -9,12 +10,43 @@ import { RateLimitError } from "./rate-limit";
 
 const maxBytes = 8192;
 
-export function requireAuthOrigin(request: Request, env: NodeJS.Dict<string> = process.env) {
+export function rejectCrossSite(request: Request) {
   const site = request.headers.get("sec-fetch-site");
-  if (request.headers.get("origin") !== getBetterAuthUrl(env) ||
-      site?.split(",").some(value => value.trim().toLowerCase() === "cross-site")) {
+  if (site?.split(",").some(value => value.trim().toLowerCase() === "cross-site")) {
     throw new AppError("Origen no permitido.", ERROR_STATUS.FORBIDDEN, "FORBIDDEN");
   }
+}
+
+export function requireAuthOrigin(request: Request, env: NodeJS.Dict<string> = process.env) {
+  rejectCrossSite(request);
+  if (request.headers.get("origin") !== getBetterAuthUrl(env)) {
+    throw new AppError("Origen no permitido.", ERROR_STATUS.FORBIDDEN, "FORBIDDEN");
+  }
+}
+
+export function publicSession(
+  access: import("./session").SessionAccess,
+  profile?: { id: string; firstName: string; lastName: string; email: string },
+  permissions?: readonly string[],
+) {
+  if (access.status !== "AUTHENTICATED") return { status: access.status };
+  if (!profile || profile.id !== access.userId || !permissions) throw new Error("Perfil no confirmado.");
+  const { id, firstName, lastName, email } = profile;
+  return { status: access.status, user: { id, firstName, lastName, email }, permissions };
+}
+
+export function signInError(error: unknown) {
+  if (error instanceof APIError && error.statusCode === 401 && error.body?.code === "INVALID_EMAIL_OR_PASSWORD") {
+    return new AppError("Correo o contraseña incorrectos.", 401, "UNAUTHORIZED");
+  }
+  return error;
+}
+
+export function appendAuthCookies(response: Response, headers: Headers, names: readonly string[]) {
+  for (const value of headers.getSetCookie()) {
+    if (names.includes(value.split("=", 1)[0])) response.headers.append("Set-Cookie", value);
+  }
+  return response;
 }
 
 function tooLarge() {
