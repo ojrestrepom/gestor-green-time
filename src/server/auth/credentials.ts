@@ -1,7 +1,7 @@
 import "server-only";
 
 import { hashPassword, verifyPassword } from "better-auth/crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { NodePgTransaction } from "drizzle-orm/node-postgres";
 import { ERROR_STATUS } from "../../constants/error.constants";
 import { passwordSchema, uuidSchema } from "../../validators/common.validation";
@@ -24,14 +24,37 @@ function target(userId: string) {
   return and(eq(accounts.userId, userId), eq(accounts.providerId, "credential"));
 }
 
+type CredentialRow = { accountId: string; hash: string | null };
+
+function consistent(userId: string, rows: CredentialRow[]) {
+  return rows.length === 1 && rows[0].accountId === userId &&
+    !!rows[0].hash && /^[0-9a-f]{32}:[0-9a-f]{128}$/.test(rows[0].hash);
+}
+
+// La selección preliminar no garantiza disponibilidad hasta repetirla bajo bloqueo.
+export async function consistentCredentialIds(tx: Tx, ids: string[], lock: boolean) {
+  checkTransaction(tx);
+  const query = tx.select({
+    userId: accounts.userId, accountId: accounts.accountId, hash: accounts.password,
+  }).from(accounts).where(and(inArray(accounts.userId, ids), eq(accounts.providerId, "credential")))
+    .orderBy(accounts.id);
+  const rows = lock ? await query.for("update") : await query;
+  const grouped = new Map<string, CredentialRow[]>();
+  for (const row of rows) {
+    const list = grouped.get(row.userId) ?? [];
+    list.push(row);
+    grouped.set(row.userId, list);
+  }
+  return new Set(ids.filter(id => consistent(id, grouped.get(id) ?? [])));
+}
+
 // El llamador ya bloqueó al usuario. El formato corresponde al proveedor oficial 1.7.30.
 async function readLocked(tx: Tx, userId: string) {
   const rows = await tx.select({
     id: accounts.id, accountId: accounts.accountId, hash: accounts.password,
-  }).from(accounts).where(target(userId)).limit(2).for("update");
+  }).from(accounts).where(target(userId)).orderBy(accounts.id).limit(2).for("update");
   const row = rows[0];
-  if (rows.length !== 1 || row.accountId !== userId || !row.hash ||
-      !/^[0-9a-f]{32}:[0-9a-f]{128}$/.test(row.hash)) invalidCredential();
+  if (!consistent(userId, rows) || !row.hash) invalidCredential();
   return { id: row.id, hash: row.hash };
 }
 

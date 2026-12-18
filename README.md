@@ -47,7 +47,7 @@ No uses el prefijo `NEXT_PUBLIC_` para estas variables. La plantilla `.env.examp
 
 ## Credenciales privadas
 
-El inicio de sesión y la sustitución de credenciales se coordinan por usuario en PostgreSQL. Las [operaciones privadas](docs/ARQUITECTURA.md) requieren una transacción del servidor. El titular con sesión ordinaria o restringida puede usar `changePassword` en el servidor con su clave actual y una nueva. El éxito revoca todas sus sesiones y exige autenticarse de nuevo. El restablecimiento administrativo sigue pendiente. No hay formularios ni endpoints para estas operaciones.
+El inicio de sesión y la sustitución de credenciales se coordinan por usuario en PostgreSQL. Las [operaciones privadas](docs/ARQUITECTURA.md) requieren una transacción del servidor. El titular con sesión ordinaria o restringida puede usar `changePassword` en el servidor con su clave actual y una nueva. El éxito revoca todas sus sesiones y exige autenticarse de nuevo. `resetPassword({ userId })` exige una sesión ordinaria, `users.reset-password` y autoridad sobre los permisos del destinatario. Revoca sus sesiones y devuelve la temporal de 24 horas solo tras confirmar la operación. Verificar externamente la identidad del solicitante y proteger la entrega. No registrar ni almacenar la respuesta. No hay formularios ni endpoints para estas operaciones.
 
 ## Aprovisionamiento privado
 

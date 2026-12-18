@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { handleValidationError } from "../../src/server/errors/validation-error";
-import { changePasswordSchema } from "../../src/validators/password.validation";
+import { changePasswordSchema, resetPasswordSchema } from "../../src/validators/password.validation";
 
 const input = { currentPassword: " é ", newPassword: " Ａ!😀".repeat(4) + " " };
 
@@ -38,4 +38,25 @@ test("los errores públicos omiten valores sensibles", () => {
   const error = handleValidationError(parsed.error);
   assert.equal(error.statusCode, 400);
   for (const value of Object.values(bad)) assert.ok(!JSON.stringify(error).includes(value));
+});
+
+test("el restablecimiento exige y normaliza un UUID", () => {
+  const userId = "abcdef01-1234-4123-8123-123456789abc";
+  assert.deepEqual(resetPasswordSchema.parse({ userId: userId.toUpperCase() }), { userId });
+  for (const value of [{}, null, { userId: 1 }, { userId: "inválido" }]) {
+    assert.ok(!resetPasswordSchema.safeParse(value).success);
+  }
+});
+
+test("el administrador no elige la temporal, la duración, el actor ni el estado", () => {
+  for (const key of ["actorId", "sessionId", "password", "temporaryPassword", "temporaryPasswordExpiresAt",
+    "mustChangePassword", "isActive", "roleIds", "createdBy", "updatedBy", "updatedAt", "extra"]) {
+    const result = resetPasswordSchema.safeParse({
+      userId: "abcdef01-1234-4123-8123-123456789abc", [key]: "dato-reservado",
+    });
+    assert.ok(!result.success);
+    const error = handleValidationError(result.error);
+    assert.equal(error.statusCode, 400);
+    assert.ok(!JSON.stringify(error).includes("dato-reservado"));
+  }
 });
