@@ -7,6 +7,7 @@ Gestor Green Time adopta un monolito modular. La aplicación se despliega como u
 | Directorio | Responsabilidad |
 | --- | --- |
 | `src/app/` | Páginas, layouts y los cuatro Route Handlers de `api/auth/`. |
+| `src/components/ui/` | [Componentes visuales básicos](DISENO_VISUAL.md#componentes-básicos-de-262c) independientes del dominio |
 | `src/constants/` | Catálogo de permisos, códigos, estados HTTP y mensajes controlados de servidor |
 | `src/types/` | Contratos TypeScript compartidos entre cliente y servidor |
 | `src/validators/` | Esquemas Zod independientes de la base de datos |
@@ -31,7 +32,6 @@ Estos directorios se crearán al incorporar su primer contenido.
 
 | Directorio | Responsabilidad prevista |
 | --- | --- |
-| `src/components/` | Componentes visuales |
 | `src/utils/` | Funciones auxiliares |
 | `src/services/` | Comunicación HTTP desde el cliente cuando sea necesaria |
 | `src/server/repositories/` | Consultas y persistencia |

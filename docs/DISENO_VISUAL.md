@@ -176,6 +176,54 @@ Implementar los componentes progresivamente cuando una pantalla los necesite. Us
 | Estados vacíos | Distinguir entre falta de registros y filtros sin resultados. Ofrecer una acción pertinente solo si está autorizada. |
 | Acceso denegado | Explicar la restricción sin revelar datos protegidos. Ofrecer una salida segura o contacto con el administrador. |
 
+### Componentes básicos de 2.6.2.C
+
+Importar por nombre desde cada archivo de `@/components/ui/`. Solo `PasswordInput` declara `"use client"`. Los demás se pueden renderizar en servidor. Los eventos, los valores controlados y las referencias interactivas se gestionan en el árbol cliente. Los controles y mensajes admiten `className` para espaciado o composición sin resolver automáticamente utilidades Tailwind contradictorias.
+
+| Componente | Contrato y comportamiento |
+| --- | --- |
+| `Button` | Propiedades de botón nativo. Por defecto `type="button"`, `variant="primary"`, `size="md"` y `loading={false}`. También admite `secondary`, `danger` y `ghost`. Mínimos flexibles de 32, 40 y 44 px para `sm`, `md` y `lg`. `icon` recibe un icono de Lucide. Proporcionar texto o nombre accesible. |
+| `Input` | Propiedades nativas y `ref` de React 19 en el campo. Altura mínima de 40 px, contorno visible y borde reforzado ante `aria-invalid`. Acompañar el estado con un mensaje de corrección. |
+| `PasswordInput` | Propiedades de Input salvo `type`. Conserva un único campo, su referencia y el valor controlado o no controlado. Solo mantiene en estado la visibilidad. El botón nativo de 32 px alterna «Mostrar contraseña» y «Ocultar contraseña» sin enviar el formulario. Se deshabilita junto con el campo. |
+| `FormField` | `label`, `htmlFor`, `required`, `description`, `error` y un único control directo. El consumidor aporta las ayudas y errores. |
+| `Alert` | `variant` admite `info` (predeterminado), `success`, `warning` y `error`. Recibe título opcional en `title` y contenido en `children`. El icono es decorativo y la categoría tiene texto para lectores de pantalla. |
+
+Durante `loading`, Button se deshabilita, marca `aria-busy` y reemplaza el icono con un indicador que solo gira si se permite el movimiento. Presenta `loadingText` o conserva el contenido. El consumidor controla el procesamiento y la operación empresarial debe garantizar su propia idempotencia. Un botón independiente puede seguir deshabilitado al finalizar.
+
+Para contraseñas indicar `current-password` o `new-password` según corresponda. El componente no impone políticas, no transforma ni persiste el valor y permite pegar. Evitar enviar credenciales desde Server Components.
+
+**Asociaciones.** FormField clona exclusivamente su control directo (Input o PasswordInput) para transmitir las propiedades sin recorrer descendientes. No interponer fragmentos ni contenedores. Prevalece `htmlFor`, seguido del `id` del control y finalmente de `useId()`. Si el consumidor especifica identificadores, debe garantizar que sean únicos. La etiqueta y el campo comparten el identificador. El indicador visual y el atributo nativo usan el mismo valor de obligatoriedad, con prioridad de `required` del grupo. Los identificadores de ayuda y error se generan por instancia y se añaden a las referencias previas de `aria-describedby`. El error establece `aria-invalid` y añade el texto «Error». En ausencia de error se conserva el atributo original.
+
+```tsx
+<FormField label="Nombre" htmlFor="name" required description="Nombre completo" error={error}>
+  <Input name="name" autoComplete="name" />
+</FormField>
+<FormField label="Contraseña" required>
+  <PasswordInput name="password" autoComplete="current-password" />
+</FormField>
+<Button type="submit" loading={saving} loadingText="Guardando">Guardar</Button>
+<Alert variant="info" title="Aviso">Revisa los datos.</Alert>
+<Alert variant="success" role="status">Cambios guardados.</Alert>
+<Alert variant="error" role="alert">No se pudo guardar.</Alert>
+```
+
+En mensajes estáticos omitir `role`. Para actualizaciones dinámicas indicar `status` si pueden esperar y reservar `alert` para errores urgentes. La variante por sí sola no solicita anuncios.
+
+### Fondos de mensajes y contraste
+
+Los cuatro fondos complementan las 16 variables originales mediante `@theme inline`. Se midió por luminancia relativa el mismo color para texto e icono sobre cada fondo sólido.
+
+| Variante | Fondo | Color de contenido | Contraste |
+| --- | --- | --- | ---: |
+| Éxito | `--success-soft` reutiliza `--accent` (#F0FDF4) | `--success` | 4,79:1 |
+| Error | `--danger-soft` (#FEF2F2) | `--danger` | 5,91:1 |
+| Advertencia | `--warning-soft` (#FFFBEB) | `--warning` | 4,84:1 |
+| Información | `--info-soft` (#EFF6FF) | `--info` | 6,16:1 |
+
+El texto blanco de los botones primario y destructivo alcanza 5,02:1 y 6,47:1 respectivamente. El borde habitual del campo sobre blanco alcanza 4,76:1.
+
+**Alcance de la comprobación.** En Edge, una demostración local en memoria a 1220 y 390 px de ancho permitió revisar la composición sin desbordamiento, el foco con Tab y Mayús+Tab, los vínculos del DOM, el bloqueo durante el procesamiento y la alternancia con Intro y Espacio en ambos modos de contraseña. Se conservó el valor ficticio con espacios y Unicode, el elemento y el foco del botón, sin envíos. Se emularon colores forzados y reducción de movimiento. Quedan por validar lectores de pantalla, gestores de credenciales y recorridos en interfaces funcionales. No se acredita conformidad integral con WCAG.
+
 ## 10. Accesibilidad y diseño responsive
 
 Tomar como referencia los criterios aplicables de **WCAG 2.2 nivel AA** y el requisito RNF-006 de [requerimientos](REQUERIMIENTOS.md). La conformidad efectiva deberá verificarse durante la implementación.

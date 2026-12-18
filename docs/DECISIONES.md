@@ -449,8 +449,32 @@ Oscar aprobó las siguientes decisiones y la división en A (identidad gráfica)
 
 **Verificación.** Pasaron `npm run verify` (133 unitarias, lint, TypeScript y compilación), `npm run verify:integration` (137 de PostgreSQL y 12 de rutas) y `npm run test:http` (8 HTTPS). Total de 290 pruebas sin fallos ni omisiones. Se verificaron los metadatos compilados, la huella del PNG, las tres entradas ICO y la legibilidad en la comparativa gráfica. Las consultas de solo lectura confirmaron la misma huella de los 35 registros de DEV antes y después y cero registros en las diez tablas de aplicación de TEST.
 
-**2.6.2.B · Completada y aprobada.** Oscar aprobó las 16 variables CSS semánticas, su integración con Tailwind CSS 4 mediante `@theme inline`, la dependencia Lucide React fijada en la versión exacta 1.94.0 y la presentación institucional en escritorio y móvil. Se aplicaron DT-2.6.2-05 a 07 y se mantuvo DT-2.6.2-13. La [guía visual](DISENO_VISUAL.md) conserva las restricciones de contraste y las dimensiones de referencia flexibles. 2.6.2.C requiere autorización.
+**2.6.2.B · Completada y aprobada.** Oscar aprobó las 16 variables CSS semánticas, su integración con Tailwind CSS 4 mediante `@theme inline`, la dependencia Lucide React fijada en la versión exacta 1.94.0 y la presentación institucional en escritorio y móvil. Se aplicaron DT-2.6.2-05 a 07 y se mantuvo DT-2.6.2-13. La [guía visual](DISENO_VISUAL.md) conserva las restricciones de contraste y las dimensiones de referencia flexibles. La intervención C se documenta a continuación.
 
 Se añadió únicamente `lucide-react@1.94.0` (ISC), compatible con React 19.3.1 y sin dependencias de ejecución adicionales. npm clasificó `@types/react` y `csstype` como `devOptional` y retiró la marca `peer` de `@better-auth/utils` y `better-call`. Se conservaron las versiones e integridades existentes. Persisten avisos de compatibilidad entre ESLint 10 y los plugins de importaciones, accesibilidad JSX y React. Tanto `npm audit` como `npm audit --omit=dev` mantienen cuatro hallazgos moderados de GHSA-67mh-4wv8-2f99 en la cadena de drizzle-kit, sin nuevos avisos.
 
 Pasaron `npm run verify`, `npm run verify:integration` y `npm run test:http` con 133 unitarias, 137 de PostgreSQL, 12 de rutas y 8 HTTPS (290 distintas). La comparación de solo lectura conservó la huella de los 35 registros de DEV y confirmó las diez tablas de aplicación de TEST vacías al finalizar.
+
+## Componentes básicos · 2.6.2.C
+
+**2.6.2.C y 2.6.2 · Completadas y aprobadas.** Oscar aprobó las trece decisiones siguientes, los componentes `Button`, `Input`, `PasswordInput`, `FormField` y `Alert`, y su presentación en escritorio y móvil. La aprobación incluye la composición de `FormField` mediante `useId` y `cloneElement`, limitada a un único control directo, y los fondos semánticos `--success-soft`, `--danger-soft`, `--warning-soft` e `--info-soft`. La actividad 2.6.3 queda pendiente de autorización.
+
+| Código | Decisión |
+| --- | --- |
+| DT-2.6.2.C-01 | Implementar exclusivamente los cinco componentes básicos identificados. |
+| DT-2.6.2.C-02 | Utilizar elementos HTML nativos y conservar sus propiedades estándar. |
+| DT-2.6.2.C-03 | Preferir Server Components cuando no exista interactividad propia. |
+| DT-2.6.2.C-04 | Definir variantes y tamaños mediante tipos explícitos de TypeScript. |
+| DT-2.6.2.C-05 | Utilizar las variables semánticas y utilidades existentes de Tailwind. |
+| DT-2.6.2.C-06 | Utilizar type="button" por defecto en Button. |
+| DT-2.6.2.C-07 | Impedir activaciones repetidas durante el estado de procesamiento. |
+| DT-2.6.2.C-08 | Garantizar asociaciones accesibles entre etiquetas, campos, ayudas y errores. |
+| DT-2.6.2.C-09 | Conservar el valor exacto de las contraseñas y permitir gestores de credenciales. |
+| DT-2.6.2.C-10 | Diferenciar mensajes informativos y errores mediante semántica accesible apropiada. |
+| DT-2.6.2.C-11 | Mantener los componentes independientes de la lógica empresarial y de validación. |
+| DT-2.6.2.C-12 | No incorporar nuevas dependencias ni bibliotecas completas de componentes. |
+| DT-2.6.2.C-13 | Incorporar pruebas específicas para los comportamientos implementados y conservar las 290 anteriores. |
+
+**Verificación de 2.6.2.C.** La [guía visual](DISENO_VISUAL.md#componentes-básicos-de-262c) documenta las propiedades, las asociaciones accesibles, los fondos y el alcance de la comprobación independiente en Edge. Las 13 pruebas de `tests/unit/ui.test.ts` usan Node y `react-dom/server` para comprobar el HTML de los cinco componentes. Se conservaron las 290 pruebas anteriores. La línea base aprobada comprende 303 pruebas automatizadas permanentes y satisfactorias (146 unitarias, 137 de integración PostgreSQL, 12 de Route Handlers y 8 HTTPS reales), sin fallos ni omisiones. Las comprobaciones adicionales en navegador quedan fuera de ese total. Siguen pendientes las validaciones con lectores de pantalla y gestores de credenciales reales. Las comprobaciones realizadas no acreditan conformidad integral con WCAG 2.2 AA.
+
+Pasaron `npm run verify` (incluidos lint, TypeScript y compilación), `npm run verify:integration` y `npm run test:http`. No se modificaron dependencias, portada, recursos de identidad ni infraestructura de seguridad. Las consultas de solo lectura confirmaron la misma huella de los 35 registros de DEV y las diez tablas de aplicación de TEST vacías al finalizar.
