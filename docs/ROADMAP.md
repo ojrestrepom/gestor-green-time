@@ -82,7 +82,10 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.6.2.A | Identidad gráfica | Completada y aprobada |
 | 2.6.2.B | Fundamentos visuales | Completada y aprobada |
 | 2.6.2.C | Componentes básicos | Completada y aprobada |
-| 2.6.3 | Formulario de inicio de sesión. | Pendiente de autorización |
+| 2.6.3 | Formulario de inicio de sesión. | En curso |
+| 2.6.3.A | Implementación visual del formulario de inicio de sesión | Completada y aprobada |
+| 2.6.3.B | Integración funcional con autenticación, sesiones y gestión de errores | Pendiente de autorización |
+| 2.6.3.C | Validación integral en navegador, autenticación real controlada y cierre | Pendiente |
 | 2.6.4 | Interfaz de cambio obligatorio de contraseña. | Pendiente |
 | 2.6.5 | Layout privado, encabezado y menú de navegación. | Pendiente |
 | 2.6.6 | Protección de rutas y navegación basada en permisos. | Pendiente |
@@ -93,7 +96,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 
 **Alcance de las intervenciones**
 
-La [guía oficial de diseño visual](DISENO_VISUAL.md) orienta 2.6. La división en actividades es organizativa. Toda ruta privada debe tener protección efectiva en el servidor desde que se exponga, incluso antes de 2.6.6. 2.6.2.A incorpora la marca y la portada provisional. 2.6.2.B integra los fundamentos visuales y Lucide React. 2.6.2.C aporta los cinco componentes básicos sin implementar el formulario de inicio de sesión.
+La [guía oficial de diseño visual](DISENO_VISUAL.md) orienta 2.6. La división en actividades es organizativa. Toda ruta privada debe tener protección efectiva en el servidor desde que se exponga, incluso antes de 2.6.6. 2.6.2.A incorpora la marca y la portada provisional. 2.6.2.B integra los fundamentos visuales y Lucide React. 2.6.2.C aporta los cinco componentes básicos. 2.6.3.A los reúne en `/login` con envío deshabilitado. La portada `/` se conserva.
 
 - **2.5.1.C** cubre identidades sintéticas, almacenamiento de credenciales, autenticación nativa, persistencia y recuperación de sesiones y la [política Unicode](DECISIONES.md).
 - **2.5.2** aplica vigencia, revocación, validación de usuarios activos y restricciones de acceso según el estado de las credenciales.

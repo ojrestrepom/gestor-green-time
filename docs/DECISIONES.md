@@ -457,7 +457,7 @@ Pasaron `npm run verify`, `npm run verify:integration` y `npm run test:http` con
 
 ## Componentes básicos · 2.6.2.C
 
-**2.6.2.C y 2.6.2 · Completadas y aprobadas.** Oscar aprobó las trece decisiones siguientes, los componentes `Button`, `Input`, `PasswordInput`, `FormField` y `Alert`, y su presentación en escritorio y móvil. La aprobación incluye la composición de `FormField` mediante `useId` y `cloneElement`, limitada a un único control directo, y los fondos semánticos `--success-soft`, `--danger-soft`, `--warning-soft` e `--info-soft`. La actividad 2.6.3 queda pendiente de autorización.
+**2.6.2.C y 2.6.2 · Completadas y aprobadas.** Oscar aprobó las trece decisiones siguientes, los componentes `Button`, `Input`, `PasswordInput`, `FormField` y `Alert`, y su presentación en escritorio y móvil. La aprobación incluye la composición de `FormField` mediante `useId` y `cloneElement`, limitada a un único control directo, y los fondos semánticos `--success-soft`, `--danger-soft`, `--warning-soft` e `--info-soft`. La primera intervención de 2.6.3 se documenta a continuación.
 
 | Código | Decisión |
 | --- | --- |
@@ -478,3 +478,35 @@ Pasaron `npm run verify`, `npm run verify:integration` y `npm run test:http` con
 **Verificación de 2.6.2.C.** La [guía visual](DISENO_VISUAL.md#componentes-básicos-de-262c) documenta las propiedades, las asociaciones accesibles, los fondos y el alcance de la comprobación independiente en Edge. Las 13 pruebas de `tests/unit/ui.test.ts` usan Node y `react-dom/server` para comprobar el HTML de los cinco componentes. Se conservaron las 290 pruebas anteriores. La línea base aprobada comprende 303 pruebas automatizadas permanentes y satisfactorias (146 unitarias, 137 de integración PostgreSQL, 12 de Route Handlers y 8 HTTPS reales), sin fallos ni omisiones. Las comprobaciones adicionales en navegador quedan fuera de ese total. Siguen pendientes las validaciones con lectores de pantalla y gestores de credenciales reales. Las comprobaciones realizadas no acreditan conformidad integral con WCAG 2.2 AA.
 
 Pasaron `npm run verify` (incluidos lint, TypeScript y compilación), `npm run verify:integration` y `npm run test:http`. No se modificaron dependencias, portada, recursos de identidad ni infraestructura de seguridad. Las consultas de solo lectura confirmaron la misma huella de los 35 registros de DEV y las diez tablas de aplicación de TEST vacías al finalizar.
+
+## Formulario de inicio de sesión · 2.6.3
+
+**2.6.3.A · Completada y aprobada.** Oscar aprobó la [presentación en escritorio y móvil](DISENO_VISUAL.md#6-diseño-del-inicio-de-sesión), el Route Group `(auth)` y la separación entre `page.tsx` (composición y metadatos), `AuthShell.tsx` (identidad y distribución) y `LoginForm.tsx` (interacción local). Se reutilizan `BRANDING`, `Button`, `Input`, `PasswordInput`, `FormField` y `Alert`. La validación reutiliza `signInSchema` sin duplicar reglas y conserva exactamente el contenido de la contraseña. La actividad 2.6.3 sigue en curso y 2.6.3.B requiere autorización.
+
+| Código | Decisión |
+| --- | --- |
+| DT-2.6.3-01 | Utilizar /login como ruta pública de autenticación. |
+| DT-2.6.3-02 | Conservar el diseño institucional aprobado, adaptado a dispositivos móviles. |
+| DT-2.6.3-03 | Reutilizar los cinco componentes básicos implementados. |
+| DT-2.6.3-04 | Separar la presentación estática del formulario interactivo. |
+| DT-2.6.3-05 | Utilizar estado local de React, sin bibliotecas adicionales de formularios. |
+| DT-2.6.3-06 | Reutilizar los esquemas Zod compatibles con el cliente, sin duplicar reglas de validación. |
+| DT-2.6.3-07 | Consumir exclusivamente POST /api/auth/sign-in para autenticar. |
+| DT-2.6.3-08 | Consultar el estado efectivo mediante GET /api/auth/session. |
+| DT-2.6.3-09 | No almacenar tokens, credenciales ni permisos en localStorage o sessionStorage. |
+| DT-2.6.3-10 | Respetar los mensajes seguros del servidor y evitar enumeración de usuarios. |
+| DT-2.6.3-11 | Gestionar errores de validación, autenticación, conexión, disponibilidad y limitación de solicitudes. |
+| DT-2.6.3-12 | Bloquear envíos simultáneos durante el procesamiento, incluyendo activaciones mediante teclado. |
+| DT-2.6.3-13 | Permitir gestores de credenciales y conservar exactamente el valor de la contraseña. |
+| DT-2.6.3-14 | No incorporar registro público, recuperación por correo ni opción de recordar sesión. |
+| DT-2.6.3-15 | Resolver de manera controlada los estados de acceso cuyas interfaces definitivas todavía no existen. |
+| DT-2.6.3-16 | Validar primero con usuarios sintéticos en TEST y reservar la autenticación real en DEV para una intervención expresamente autorizada. |
+| DT-2.6.3-17 | Conservar las 303 pruebas anteriores e incorporar pruebas específicas del formulario. |
+
+- **A · Presentación.** DT-01 a 06, 09, 13, 14 y 17 se aplican al formulario local. De DT-11 y 12 se cubren la presentación de errores y el bloqueo visual. El envío permanece deshabilitado. No hay peticiones, almacenamiento persistente ni gestión de sesiones desde la página.
+- **B · Integración pendiente de autorización.** DT-07, 08, 10 y 15, junto con los errores remotos de DT-11 y el control de concurrencia de DT-12. Mantener los límites de DT-09, 13 y 14.
+- **C · Validación integral pendiente.** DT-16 rige la secuencia de B y C. Usar primero identidades sintéticas en TEST y reservar la autenticación real en DEV para una autorización expresa.
+
+**Navegador.** En Edge se verificaron las etiquetas, el orden de foco con Tab y Mayús+Tab, la alternancia con Intro y Espacio y la conservación exacta de una contraseña sintética con espacios y Unicode. No hubo solicitudes de autenticación desde la página ni envío de credenciales en la URL, incluso con JavaScript desactivado. Una demostración en memoria permitió verificar los errores asociados mediante Zod, la alerta general, el procesamiento, los colores forzados y la reducción de movimiento. Sin rutas adicionales. Estas comprobaciones no forman parte del recuento automatizado. Siguen pendientes lectores de pantalla, gestores de credenciales reales y teclado virtual en dispositivos físicos. No se declara conformidad integral con WCAG 2.2 AA.
+
+**Verificación de A.** Pasaron `npm run verify`, `npm run verify:integration` y `npm run test:http`. A las 303 pruebas anteriores se suman seis de HTML y metadatos en `tests/unit/login.test.ts`. La línea base aprobada comprende 309 pruebas automatizadas permanentes satisfactorias (152 unitarias, 137 de integración PostgreSQL, 12 de Route Handlers y 8 HTTPS reales), sin fallos ni omisiones. El renderizado estático comprueba el contrato inicial y los estados de error general y procesamiento. Los eventos y la validación al interactuar se comprobaron aparte en Edge. Las consultas de solo lectura conservaron la huella de los 35 registros de DEV y confirmaron las diez tablas de aplicación de TEST vacías al finalizar.

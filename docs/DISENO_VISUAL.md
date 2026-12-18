@@ -109,19 +109,29 @@ Aplicar una escala de espaciado compartida. Dejar menos separación entre etique
 
 ## 6. Diseño del inicio de sesión
 
+### Composición de 2.6.3.A
+
+La ruta pública `src/app/(auth)/login/page.tsx` compone la página y define «Iniciar sesión» como título bajo la plantilla institucional. El grupo no cambia la URL `/login`. Se conserva `/` sin redirección. En `src/components/auth/`, `AuthShell.tsx` usa `BRANDING` en servidor y `LoginForm.tsx` delimita la interacción cliente. No hay layout adicional.
+
 ### Escritorio
 
-Organizar dos áreas complementarias. La persona debe localizar el formulario y su acción principal al abrir la página.
+Desde el punto de corte `lg` se usan dos columnas iguales. El formulario se centra con un máximo de 25 rem (400 px de referencia). La persona debe localizar el formulario y su acción principal al abrir la página.
 
 | Área institucional | Área funcional |
 | --- | --- |
 | Fondo verde profundo con el logotipo original sobre una superficie blanca | Fondo claro y título «Iniciar sesión» |
 | Identificación de Green Time | Campos «Correo electrónico» y «Contraseña» con etiquetas visibles |
-| Mensaje propuesto «Organiza. Controla. Crece.» | Control «Mostrar contraseña» o «Ocultar contraseña» |
-| Texto breve propuesto «Centraliza las operaciones de tu empresa en Gestor Green Time.» | Botón «Iniciar sesión», estado de procesamiento y errores |
-| | «Acceso exclusivo para usuarios autorizados. Si necesitas ayuda, contacta al administrador.» |
+| Lema «Organiza. Controla. Crece.» | Control «Mostrar contraseña» o «Ocultar contraseña» |
+| Descripción «Sistema de gestión empresarial» | Botón «Iniciar sesión», estado de procesamiento y errores |
+| | Icono de escudo y «Acceso exclusivo para usuarios autorizados» |
 
-Ocultar la contraseña al inicio. Cambiar el nombre accesible del control al alternar la visibilidad y conservar el foco. Permitir enviar con Enter, pegar credenciales y usar gestores de contraseñas. Mientras se procesa la solicitud, anunciar el progreso y evitar envíos duplicados.
+**Comportamiento provisional.** El único título principal identifica el formulario. Dos `FormField` asocian etiquetas, obligatoriedad y errores a `Input` (correo, `username`) y `PasswordInput` (contraseña oculta, `current-password`). El botón de visibilidad conserva el valor y el foco. Se permite pegar. Los valores, errores y estado de presentación solo viven en React.
+
+Al perder el foco se valida con `signInSchema.safeParse` y se muestra el error del campo correspondiente. `noValidate` evita los mensajes nativos sin quitar `required`. Cuando el conjunto es válido, el esquema devuelve el correo recortado y en minúsculas y la contraseña intacta. Se usa la regla de credencial actual, sin aplicar la política de creación ni imponer `maxLength`.
+
+Oscar aprobó provisionalmente tres mecanismos de bloqueo en `/login`. El botón de envío permanece deshabilitado y enlazado al aviso temporal. El formulario usa `method="dialog"` fuera de un diálogo para impedir la transmisión nativa incluso antes de la hidratación. React cancela el envío mediante `preventDefault()`. No se consulta la sesión ni se crean credenciales, cookies o redirecciones. Los estados habilitado, de error general (`Alert`) y de procesamiento se ejercitaron de forma aislada. No hay autenticación simulada.
+
+**Pendiente para 2.6.3.B.** Revisar expresamente `method="dialog"` antes de habilitar el envío. Garantizar que las credenciales nunca se transmitan mediante parámetros de URL, incluso sin JavaScript o antes de la hidratación. Al habilitar el envío, retirar el aviso, admitir Intro y evitar envíos concurrentes incluso desde teclado. Anunciar el progreso.
 
 Explicar los errores de formato junto al campo. Ante credenciales rechazadas, conservar el mensaje uniforme del servidor sin revelar existencia o estado de la cuenta. Si se agota la cuota, indicar la espera recibida sin reintentar automáticamente. Distinguir la indisponibilidad del servicio de un rechazo de credenciales.
 
@@ -130,6 +140,10 @@ No ofrecer registro público, «Recordar sesión», recuperación por correo, ac
 ### Tabletas y celulares
 
 Cuando el ancho deje de permitir dos áreas legibles, reducir la identidad a un encabezado compacto. Priorizar el formulario en una columna y mantener accesibles la acción principal y los errores con el teclado virtual abierto.
+
+En 2.6.3.A el panel superior conserva logotipo sobre blanco, nombre, descripción y lema. Se permite desplazamiento vertical sin alturas fijas. Se verificó en Edge el HTML compilado de `/login` a 1280 × 800, 1440 × 900, 768 × 1024, 390 × 844 y 320 × 640, además de 640 × 400 a escala 2. Sin desbordamiento horizontal ni deformación del logotipo.
+
+**Contraste.** Sobre verde profundo, el blanco alcanza 9,11:1 y el verde suave 8,30:1. Sobre blanco, texto secundario 10,35:1, bordes de campos 4,76:1, foco 6,70:1 y escudo 5,02:1. El botón activo alcanza 5,02:1. Con la opacidad del estado deshabilitado baja a aproximadamente 2,46:1. El aviso independiente explica la indisponibilidad con texto de alto contraste.
 
 ## 7. Layout privado
 
