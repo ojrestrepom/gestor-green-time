@@ -481,7 +481,7 @@ Pasaron `npm run verify` (incluidos lint, TypeScript y compilación), `npm run v
 
 ## Formulario de inicio de sesión · 2.6.3
 
-**2.6.3.A · Completada y aprobada.** Oscar aprobó la [presentación en escritorio y móvil](DISENO_VISUAL.md#6-diseño-del-inicio-de-sesión), el Route Group `(auth)` y la separación entre `page.tsx` (composición y metadatos), `AuthShell.tsx` (identidad y distribución) y `LoginForm.tsx` (interacción local). Se reutilizan `BRANDING`, `Button`, `Input`, `PasswordInput`, `FormField` y `Alert`. La validación reutiliza `signInSchema` sin duplicar reglas y conserva exactamente el contenido de la contraseña. La actividad 2.6.3 sigue en curso.
+**2.6.3.A · Completada y aprobada.** Oscar aprobó la [presentación en escritorio y móvil](DISENO_VISUAL.md#6-diseño-del-inicio-de-sesión), el Route Group `(auth)` y la separación entre `page.tsx` (composición y metadatos), `AuthShell.tsx` (identidad y distribución) y `LoginForm.tsx` (interacción local). Se reutilizan `BRANDING`, `Button`, `Input`, `PasswordInput`, `FormField` y `Alert`. La validación reutiliza `signInSchema` sin duplicar reglas y conserva exactamente el contenido de la contraseña.
 
 | Código | Decisión |
 | --- | --- |
@@ -513,7 +513,7 @@ Pasaron `npm run verify` (incluidos lint, TypeScript y compilación), `npm run v
 
 ## Integración funcional del inicio de sesión · 2.6.3.B
 
-**2.6.3.B · Completada y aprobada.** Oscar aprobó las quince decisiones complementarias y la implementación de `LoginAccess.tsx`, `SessionStatus.tsx`, `auth.service.ts` y `login-flow.ts`. La aprobación abarca la consulta inicial de sesión, el envío seguro, la autenticación, los estados provisionales, la recuperación ante resultados inciertos y el cierre efectivo de sesiones normales y restringidas. La actividad 2.6.3 continúa en curso y 2.6.3.C requiere autorización expresa.
+**2.6.3.B · Completada y aprobada.** Oscar aprobó las quince decisiones complementarias y la implementación de `LoginAccess.tsx`, `SessionStatus.tsx`, `auth.service.ts` y `login-flow.ts`. La aprobación abarca la consulta inicial de sesión, el envío seguro, la autenticación, los estados provisionales, la recuperación ante resultados inciertos y el cierre efectivo de sesiones normales y restringidas.
 
 | Código | Decisión |
 | --- | --- |
@@ -546,3 +546,29 @@ Pasaron `npm run verify` (incluidos lint, TypeScript y compilación), `npm run v
 **Variación de DEV aceptada por Oscar.** Se conservaron 35 registros, sin sesiones, pero la huella global cambió de `14a4622aac13a06870820b5d5ef560f04abdeb88143648c3d0b2dd4bea4d58a4` a `15822802d22f4dbcd0f02481268a29435a2dc97cf1c90a009e3e4d699b35fc95`. El único cambio fue el contador global de `session` en `rate_limits`. El atributo `count` pasó de 4 a 1 y el fin de ventana (`last_request`) pasó de `2026-12-18 16:54:52.974` a `2026-12-18 18:36:39.337` UTC. Se reprodujo exactamente la huella aprobada sustituyendo solo esos dos valores en memoria, sin escribirlos. Las consultas de verificación fueron de solo lectura. Los otros 34 registros y los demás atributos del contador permanecieron intactos. La variación es compatible con una consulta de sesión durante una nueva ventana de limitación, incluso sin autenticación. No se pudo identificar el proceso que originó la solicitud. No se restauraron ni modificaron contadores para reproducir la huella anterior.
 
 La huella final observada se acepta únicamente como referencia histórica del cierre de 2.6.3.B. No se volvió a consultar DEV durante el cierre ni se presupone que esa huella represente su estado actual. Esta aceptación puntual no autoriza escrituras en DEV.
+
+## Validación integral y cierre del inicio de sesión · 2.6.3.C
+
+**2.6.3.C y 2.6.3 · Completadas y aprobadas.** Dictamen final aprobado **VALIDACIÓN INTEGRAL CONFORME**. Se conservan las 17 decisiones generales y las 15 complementarias. El cambio obligatorio de contraseña (2.6.4) queda pendiente de autorización.
+
+**Recorrido manual (2.6.3.C.2).** El 18 de diciembre de 2026 Oscar realizó satisfactoriamente las siete comprobaciones antes de 2.6.3.C.1.
+
+1. Accedió a `http://localhost:3000/login`.
+2. Se autenticó con su cuenta real de administrador de DEV.
+3. Vio el estado «Sesión iniciada».
+4. Comprobó que la sesión seguía activa al recargar.
+5. Cerró la sesión.
+6. Volvió al formulario de inicio de sesión.
+7. Recargó y confirmó que la sesión no se recuperaba.
+
+**Secuencia y dictamen original.** El informe de 2.6.3.C.1 emitió el dictamen **NO APTO PARA VALIDACIÓN REAL EN NAVEGADOR** porque quedaba por aclarar la actividad de autenticación observada. Oscar reconoció esa actividad y confirmó el recorrido previo, lo que resolvió la objeción. Se aprobó el informe como evidencia persistente posterior para 2.6.3.C.3, sin repetir el recorrido ni intervenir de nuevo en PostgreSQL.
+
+**Evidencia directa de 2.6.3.C.1.** No se obtuvo una huella inmediatamente anterior a la autenticación manual. Se comparó la referencia histórica del cierre de 2.6.3.B (`15822802d22f4dbcd0f02481268a29435a2dc97cf1c90a009e3e4d699b35fc95`) con la observada en DEV durante C.1 (`d67183804b3689856072644b702b2a7f03283d46952cdbb720df52925d670f2f`). Ambas son referencias históricas sin presunción de vigencia actual.
+
+- DEV conservó 35 registros y quedó sin sesiones persistentes. Solo variaron `users.last_login_at`, `users.updated_at` y valores operativos de los cuatro contadores existentes en `rate_limits`. La reconstrucción de los valores anteriores exclusivamente en memoria reprodujo exactamente la huella de B. No se restauraron contadores en la base de datos.
+- Se conservaron la identidad, la credencial y el estado del administrador, el rol `SYSTEM_ADMIN`, sus trece permisos efectivos, las asignaciones y la auditoría.
+- DEV y TEST conservaron su estructura e historial de migraciones. Las diez tablas de aplicación de TEST permanecieron vacías.
+
+**Interpretación aprobada.** La confirmación de Oscar permite reconocer como legítima la actualización de las dos marcas de tiempo del administrador. Las variaciones de los contadores son compatibles con el recorrido, pero por sí solas no permiten determinar el resultado de cada solicitud de autenticación.
+
+**Línea base.** Se mantienen las 325 pruebas automatizadas permanentes aprobadas en B (168 unitarias, 137 de integración PostgreSQL, 12 de Route Handlers y 8 HTTPS reales), sin fallos ni omisiones. Las siete comprobaciones manuales se contabilizan por separado. Siguen pendientes las validaciones con lectores de pantalla y gestores de credenciales reales y con teclados virtuales en dispositivos físicos. No se acredita conformidad integral con WCAG 2.2 AA.
