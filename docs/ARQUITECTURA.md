@@ -403,11 +403,13 @@ Al limpiar un control se restablece su visibilidad oculta. Las contraseñas qued
 
 En recuperación, un GET fallido mantiene la opción de consultar. UNAUTHENTICATED muestra un aviso neutral y PASSWORD_CHANGE_REQUIRED devuelve el formulario vacío con aviso de incertidumbre. AUTHENTICATED y DENIED siguen el tratamiento normal. La consulta describe la sesión observada en ese instante. No prueba el resultado de un cambio anterior, que aún podría estar procesándose.
 
-## Espacio privado · 2.6.5
+## Espacio privado · 2.6.5 y 2.6.6
 
 Tras confirmar AUTHENTICATED, `/login` reemplaza la entrada de navegación por `/home`. La página `src/app/(private)/home/page.tsx` valida cada solicitud en el servidor. Aplica la cuota de sesión y reutiliza `sessionProfile` dentro de Suspense. La parte prerenderizada solo muestra el estado de verificación. Una sesión ausente, denegada o restringida vuelve a `/login` para recibir el tratamiento existente. Un error de verificación ofrece una nueva consulta sin contenido privado.
 
-La página entrega al componente interactivo solo el nombre necesario y el contenido autorizado. `PrivateLayout` es reutilizable y no concede permisos. Cada página y operación futura deberá comprobar el acceso en el servidor aunque la navegación oculte su enlace. La única sección disponible requiere sesión normal, sin permiso empresarial adicional.
+Cada página privada llama a `requirePrivatePage` con su ruta fija antes de leer o mostrar datos privados. Este control de servidor reutiliza la cuota y `sessionProfile` para obtener la sesión y los permisos efectivos. Las sesiones sin acceso ordinario vuelven a `/login`. Para una sesión normal, `authorizePage` rechaza mediante `notFound()` tanto las rutas sin regla como las que requieren un permiso desconocido o ausente. No se infiere autorización por el nombre del rol.
+
+`privateRoutes` en `src/server/auth/page-access.ts` registra solo destinos implementados. Cada entrada exige indicar un permiso del catálogo o `null` para acceso con sesión normal, como en `/home`. El servidor aplica la misma regla para filtrar el menú de escritorio y móvil. `PrivateLayout` recibe el nombre, el contenido autorizado y enlaces con ruta y etiqueta, sin la lista de permisos. Las operaciones siguen comprobando su propia autorización en el servidor.
 
 El cierre utiliza `signOut` y vuelve a `/login` tras la confirmación. Si falla, se oculta el espacio privado y se ofrece consultar la sesión sin repetir el cierre. Al restaurar una página desde la caché de navegación del navegador se fuerza una recarga para volver a validar la sesión.
 

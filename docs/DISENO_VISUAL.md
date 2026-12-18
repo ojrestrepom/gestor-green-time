@@ -173,7 +173,7 @@ En 2.6.3.A el panel superior conserva logotipo sobre blanco, nombre, descripció
 
 ## 7. Layout privado
 
-**2.6.5 · Pendiente de aprobación funcional de Oscar.** La cabecera blanca muestra la marca, el nombre del usuario y la acción de cierre. En pantallas pequeñas conserva el logotipo y compacta la acción con un icono etiquetado. «Inicio» es la única opción disponible y se identifica por el fondo verde, el peso del texto y `aria-current="page"`. La bienvenida utiliza el nombre de pila, la fecha de Colombia y el lema institucional.
+**2.6.5 · Completada y aprobada.** Oscar aprobó la presentación y el funcionamiento del espacio privado. La cabecera blanca muestra la marca, el nombre del usuario y la acción de cierre. En pantallas pequeñas conserva el logotipo y compacta la acción con un icono etiquetado. «Inicio» es la única opción disponible y se identifica por el fondo verde, el peso del texto y `aria-current="page"`. La bienvenida utiliza el nombre de pila, la fecha de Colombia y el lema institucional.
 
 | Región | Contenido y comportamiento |
 | --- | --- |
@@ -198,7 +198,7 @@ Combinar estado de sesión, estado de credencial, permisos efectivos y disponibi
 
 Mientras se resuelve la sesión o si falla la consulta, evitar mostrar contenido privado, incluso transitoriamente. Diferenciar un error de servicio de la ausencia de acceso. Ocultar una opción solo orienta la navegación. El servidor debe verificar cada acceso y operación, incluido el acceso directo por URL.
 
-**Protección desde la primera exposición.** La división de 2.6 es organizativa. Si falta protección efectiva, mantener la ruta privada sin exponer. En 2.6.6 se concretarán los mecanismos de protección y navegación por permisos.
+**Protección desde la primera exposición.** La división de 2.6 es organizativa. Si falta protección efectiva, mantener la ruta privada sin exponer. Desde 2.6.6 el servidor aplica la misma regla de acceso al enlace y a la página. «Inicio» sigue disponible para toda sesión normal.
 
 ## 9. Componentes transversales
 

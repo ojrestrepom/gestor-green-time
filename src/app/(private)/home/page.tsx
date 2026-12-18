@@ -1,13 +1,10 @@
 import { Suspense } from "react";
-import { headers } from "next/headers";
-import { redirect, unstable_rethrow } from "next/navigation";
+import { unstable_rethrow } from "next/navigation";
 import { CalendarDays } from "lucide-react";
 import { PrivateLayout } from "@/components/layout/PrivateLayout";
 import { Alert } from "@/components/ui/Alert";
 import { BRANDING } from "@/constants/branding";
-import { sessionProfile } from "@/server/auth/auth";
-import { createAuthLimiter } from "@/server/auth/rate-limit";
-import { db } from "@/server/db";
+import { requirePrivatePage } from "@/server/auth/private-page";
 
 export const metadata = { title: "Inicio" };
 
@@ -20,11 +17,9 @@ export default function HomePage() {
 }
 
 async function Workspace() {
-  const requestHeaders = await headers();
-  let profile;
+  let access;
   try {
-    await createAuthLimiter(db, process.env, "session").beforeRequest();
-    profile = await sessionProfile(new Headers(requestHeaders));
+    access = await requirePrivatePage("/home");
   } catch (error) {
     unstable_rethrow(error);
     return (
@@ -34,15 +29,14 @@ async function Workspace() {
       </main>
     );
   }
-  if (profile.status !== "AUTHENTICATED") redirect("/login");
 
-  const { firstName, lastName } = profile.user;
+  const { firstName, lastName } = access.user;
   const date = new Intl.DateTimeFormat("es-CO", {
     dateStyle: "full", timeZone: "America/Bogota",
   }).format(new Date());
 
   return (
-    <PrivateLayout name={`${firstName} ${lastName}`}>
+    <PrivateLayout navigation={access.navigation} name={`${firstName} ${lastName}`}>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">Inicio</h1>
         <p className="flex items-center gap-2 text-sm text-secondary">

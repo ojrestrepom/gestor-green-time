@@ -7,27 +7,44 @@ import { House, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-re
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { BRANDING } from "@/constants/branding";
+import type { NavigationItem } from "@/server/auth/page-access";
 import { signOut } from "@/services/auth.service";
 
-function Navigation({ compact = false, onNavigate }: { compact?: boolean; onNavigate?: () => void }) {
-  const active = usePathname() === "/home";
+const icons = { "/home": House };
+
+type NavigationProps = {
+  items: readonly NavigationItem[];
+  compact?: boolean;
+  onNavigate?: () => void;
+};
+
+function Navigation({ items, compact = false, onNavigate }: NavigationProps) {
+  const pathname = usePathname();
   return (
-    <nav aria-label="Principal" className="p-3">
-      <a
-        href="/home"
-        aria-current={active ? "page" : undefined}
-        title={compact ? "Inicio" : undefined}
-        onClick={onNavigate}
-        className={`flex min-h-11 items-center gap-3 rounded-lg hover:bg-primary-hover aria-[current=page]:bg-primary aria-[current=page]:font-semibold ${compact ? "justify-center" : "px-3"}`}
-      >
-        <House aria-hidden="true" className="size-5 shrink-0" />
-        <span className={compact ? "sr-only" : undefined}>Inicio</span>
-      </a>
+    <nav aria-label="Principal" className="grid gap-1 p-3">
+      {items.map(({ href, label }) => {
+        const Icon = icons[href];
+        return (
+          <a
+            key={href}
+            href={href}
+            aria-current={pathname === href ? "page" : undefined}
+            title={compact ? label : undefined}
+            onClick={onNavigate}
+            className={`flex min-h-11 items-center gap-3 rounded-lg hover:bg-primary-hover aria-[current=page]:bg-primary aria-[current=page]:font-semibold ${compact ? "justify-center" : "px-3"}`}
+          >
+            <Icon aria-hidden="true" className="size-5 shrink-0" />
+            <span className={compact ? "sr-only" : undefined}>{label}</span>
+          </a>
+        );
+      })}
     </nav>
   );
 }
 
-export function PrivateLayout({ name, children }: { name: string; children: ReactNode }) {
+type Props = { name: string; navigation: readonly NavigationItem[]; children: ReactNode };
+
+export function PrivateLayout({ name, navigation, children }: Props) {
   const [compact, setCompact] = useState(false);
   const [logout, setLogout] = useState<"ready" | "closing" | "uncertain">("ready");
   const pending = useRef(false);
@@ -112,7 +129,7 @@ export function PrivateLayout({ name, children }: { name: string; children: Reac
 
       <div className="flex flex-1">
         <aside id="sidebar" className={`hidden shrink-0 bg-sidebar pt-3 text-surface lg:block ${compact ? "w-16" : "w-60"}`}>
-          <Navigation compact={compact} />
+          <Navigation items={navigation} compact={compact} />
         </aside>
         <dialog
           ref={drawer}
@@ -126,7 +143,7 @@ export function PrivateLayout({ name, children }: { name: string; children: Reac
               <X aria-hidden="true" className="size-5" />
             </button>
           </div>
-          <Navigation onNavigate={() => drawer.current?.close()} />
+          <Navigation items={navigation} onNavigate={() => drawer.current?.close()} />
         </dialog>
         <main className="min-w-0 flex-1 p-5 sm:p-8 lg:p-10">{children}</main>
       </div>

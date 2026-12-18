@@ -1,0 +1,35 @@
+import { notFound, redirect } from "next/navigation";
+import { isPermissionCode, type PermissionCode } from "@/constants/permissions";
+import type { sessionProfile } from "./auth";
+
+type RouteDefinition = {
+  href: string;
+  label: string;
+  permission: PermissionCode | null;
+};
+
+export const privateRoutes = [
+  { href: "/home", label: "Inicio", permission: null },
+] as const satisfies readonly RouteDefinition[];
+
+export type PrivatePath = typeof privateRoutes[number]["href"];
+export type NavigationItem = { href: PrivatePath; label: string };
+
+type PrivateRoute = RouteDefinition & { href: PrivatePath };
+type Profile = Awaited<ReturnType<typeof sessionProfile>>;
+
+export function authorizePage(path: string, profile: Profile, routes: readonly PrivateRoute[]) {
+  if (profile.status !== "AUTHENTICATED") redirect("/login");
+
+  const { permissions, user } = profile;
+  function allowed({ permission }: PrivateRoute) {
+    return permission === null ||
+      (isPermissionCode(permission) && permissions.includes(permission));
+  }
+
+  const target = routes.find(route => route.href === path);
+  if (!target || !allowed(target)) notFound();
+
+  const navigation = routes.filter(allowed).map(({ href, label }) => ({ href, label }));
+  return { user, navigation };
+}
