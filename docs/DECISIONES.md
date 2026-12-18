@@ -481,7 +481,7 @@ Pasaron `npm run verify` (incluidos lint, TypeScript y compilación), `npm run v
 
 ## Formulario de inicio de sesión · 2.6.3
 
-**2.6.3.A · Completada y aprobada.** Oscar aprobó la [presentación en escritorio y móvil](DISENO_VISUAL.md#6-diseño-del-inicio-de-sesión), el Route Group `(auth)` y la separación entre `page.tsx` (composición y metadatos), `AuthShell.tsx` (identidad y distribución) y `LoginForm.tsx` (interacción local). Se reutilizan `BRANDING`, `Button`, `Input`, `PasswordInput`, `FormField` y `Alert`. La validación reutiliza `signInSchema` sin duplicar reglas y conserva exactamente el contenido de la contraseña. La actividad 2.6.3 sigue en curso y 2.6.3.B requiere autorización.
+**2.6.3.A · Completada y aprobada.** Oscar aprobó la [presentación en escritorio y móvil](DISENO_VISUAL.md#6-diseño-del-inicio-de-sesión), el Route Group `(auth)` y la separación entre `page.tsx` (composición y metadatos), `AuthShell.tsx` (identidad y distribución) y `LoginForm.tsx` (interacción local). Se reutilizan `BRANDING`, `Button`, `Input`, `PasswordInput`, `FormField` y `Alert`. La validación reutiliza `signInSchema` sin duplicar reglas y conserva exactamente el contenido de la contraseña. La actividad 2.6.3 sigue en curso.
 
 | Código | Decisión |
 | --- | --- |
@@ -504,9 +504,45 @@ Pasaron `npm run verify` (incluidos lint, TypeScript y compilación), `npm run v
 | DT-2.6.3-17 | Conservar las 303 pruebas anteriores e incorporar pruebas específicas del formulario. |
 
 - **A · Presentación.** DT-01 a 06, 09, 13, 14 y 17 se aplican al formulario local. De DT-11 y 12 se cubren la presentación de errores y el bloqueo visual. El envío permanece deshabilitado. No hay peticiones, almacenamiento persistente ni gestión de sesiones desde la página.
-- **B · Integración pendiente de autorización.** DT-07, 08, 10 y 15, junto con los errores remotos de DT-11 y el control de concurrencia de DT-12. Mantener los límites de DT-09, 13 y 14.
+- **B · Integración completada y aprobada.** DT-07, 08, 10 y 15, junto con los errores remotos de DT-11 y el control de concurrencia de DT-12. Mantener los límites de DT-09, 13 y 14.
 - **C · Validación integral pendiente.** DT-16 rige la secuencia de B y C. Usar primero identidades sintéticas en TEST y reservar la autenticación real en DEV para una autorización expresa.
 
 **Navegador.** En Edge se verificaron las etiquetas, el orden de foco con Tab y Mayús+Tab, la alternancia con Intro y Espacio y la conservación exacta de una contraseña sintética con espacios y Unicode. No hubo solicitudes de autenticación desde la página ni envío de credenciales en la URL, incluso con JavaScript desactivado. Una demostración en memoria permitió verificar los errores asociados mediante Zod, la alerta general, el procesamiento, los colores forzados y la reducción de movimiento. Sin rutas adicionales. Estas comprobaciones no forman parte del recuento automatizado. Siguen pendientes lectores de pantalla, gestores de credenciales reales y teclado virtual en dispositivos físicos. No se declara conformidad integral con WCAG 2.2 AA.
 
 **Verificación de A.** Pasaron `npm run verify`, `npm run verify:integration` y `npm run test:http`. A las 303 pruebas anteriores se suman seis de HTML y metadatos en `tests/unit/login.test.ts`. La línea base aprobada comprende 309 pruebas automatizadas permanentes satisfactorias (152 unitarias, 137 de integración PostgreSQL, 12 de Route Handlers y 8 HTTPS reales), sin fallos ni omisiones. El renderizado estático comprueba el contrato inicial y los estados de error general y procesamiento. Los eventos y la validación al interactuar se comprobaron aparte en Edge. Las consultas de solo lectura conservaron la huella de los 35 registros de DEV y confirmaron las diez tablas de aplicación de TEST vacías al finalizar.
+
+## Integración funcional del inicio de sesión · 2.6.3.B
+
+**2.6.3.B · Completada y aprobada.** Oscar aprobó las quince decisiones complementarias y la implementación de `LoginAccess.tsx`, `SessionStatus.tsx`, `auth.service.ts` y `login-flow.ts`. La aprobación abarca la consulta inicial de sesión, el envío seguro, la autenticación, los estados provisionales, la recuperación ante resultados inciertos y el cierre efectivo de sesiones normales y restringidas. La actividad 2.6.3 continúa en curso y 2.6.3.C requiere autorización expresa.
+
+| Código | Decisión |
+| --- | --- |
+| DT-2.6.3.B-01 | Centralizar el consumo HTTP de autenticación en un servicio cliente específico, sin crear una infraestructura HTTP genérica. |
+| DT-2.6.3.B-02 | Utilizar fetch nativo y solicitudes al mismo origen. |
+| DT-2.6.3.B-03 | Verificar la estructura de las respuestas antes de utilizarlas. |
+| DT-2.6.3.B-04 | Validar nuevamente el formulario completo antes del envío. |
+| DT-2.6.3.B-05 | Bloquear envíos simultáneos mediante una protección síncrona, además del estado visual de procesamiento. |
+| DT-2.6.3.B-06 | No realizar reintentos automáticos de autenticación. |
+| DT-2.6.3.B-07 | Limpiar la contraseña del estado del formulario después de una solicitud efectiva, sin interferir innecesariamente con los gestores de credenciales. |
+| DT-2.6.3.B-08 | Interpretar Retry-After cuando esté disponible, sin reintentos automáticos. |
+| DT-2.6.3.B-09 | Diferenciar un fallo de autenticación de un fallo posterior en la consulta de sesión. |
+| DT-2.6.3.B-10 | Consultar el estado real de acceso al ingresar o recargar /login, sin almacenar sesiones en el navegador fuera de las cookies existentes. |
+| DT-2.6.3.B-11 | Utilizar estados informativos provisionales dentro de AuthShell, sin crear rutas privadas anticipadamente. |
+| DT-2.6.3.B-12 | Permitir el cierre efectivo de sesión mediante POST /api/auth/sign-out, tanto para sesiones normales como restringidas. |
+| DT-2.6.3.B-13 | No informar que la sesión se ha cerrado hasta obtener una respuesta satisfactoria del servidor. |
+| DT-2.6.3.B-14 | Garantizar que el formulario no pueda transmitir credenciales mediante URL, incluso antes de la hidratación. |
+| DT-2.6.3.B-15 | Realizar todas las pruebas funcionales con usuarios sintéticos en TEST y conservar las 309 pruebas existentes. |
+
+**Estrategia.** Se revisó `method="dialog"` y se conservó fuera de un diálogo. En Edge permitió el evento de envío controlado con Intro sin navegación nativa. El HTML del servidor no contiene campos y sin JavaScript nunca se montan. El bloqueo provisional se sustituyó por exclusión síncrona y controles deshabilitados durante cada operación. Véanse la [guía visual](DISENO_VISUAL.md#6-diseño-del-inicio-de-sesión) y los [contratos y recuperación](ARQUITECTURA.md#acceso-público-en-login--263b).
+
+**Alcance permanente.** Se adaptaron las seis pruebas de A en `login.test.ts`. El título inicial ahora corresponde a la comprobación de sesión. Los campos, errores y procesamiento se verifican en el formulario una vez disponible. La expectativa obsoleta de botón siempre deshabilitado se sustituyó por ausencia de credenciales antes de hidratar y protección frente a GET nativo. Las 16 nuevas pruebas de `auth-client.test.ts` verifican transporte, respuestas, mensajes, espera, concurrencia, limpieza, cancelación y recuperación sin reenvío.
+
+**Navegador, fuera del recuento permanente.** Con identidad TEST verificada y HTTPS local se probaron en Edge usuarios sintéticos, validación previa, rechazo uniforme de credenciales incorrectas, cuenta inexistente, inactiva y temporal vencida, inicio normal y restringido, DENIED, recarga, envíos rápidos, 429 real y cierre en ambos estados. Se comprobó la ausencia persistente de sesiones del usuario tras el cierre y el rechazo de una cookie revocada. El navegador no transmitió credenciales en la URL. Se comprobaron teclado, asociaciones de error, foco, escritorio, móvil, ampliación, colores forzados y movimiento reducido.
+
+**Fallos simulados.** En el navegador aislado se interrumpieron consultas y se descartaron respuestas tras POST reales de TEST. Se verificaron desconexión inicial, fallo de confirmación tras autenticación, pérdida de respuesta de inicio y cierre, y cierre que no llegó al servidor. La recuperación explícita solo consultó la sesión. Se cerraron los procesos, se retiraron los perfiles temporales y el fixture limpió sus propios datos. Quedan pendientes lectores de pantalla, gestores de credenciales y teclados virtuales físicos. No se acredita conformidad integral con WCAG 2.2 AA. No se realizaron autenticaciones automatizadas en DEV.
+
+**Resultados de B.** Pasaron `npm run verify` (incluidos lint, TypeScript y compilación), `npm run verify:integration` y `npm run test:http`. La línea base aprobada comprende 325 pruebas automatizadas permanentes satisfactorias, sin fallos ni omisiones (168 unitarias, 137 de integración PostgreSQL, 12 de Route Handlers y 8 HTTPS reales). Se sumaron 16 pruebas a las 309 anteriores, que incluyen las seis adaptadas para conservar su intención de seguridad. TEST terminó con las diez tablas de aplicación vacías.
+
+**Variación de DEV aceptada por Oscar.** Se conservaron 35 registros, sin sesiones, pero la huella global cambió de `14a4622aac13a06870820b5d5ef560f04abdeb88143648c3d0b2dd4bea4d58a4` a `15822802d22f4dbcd0f02481268a29435a2dc97cf1c90a009e3e4d699b35fc95`. El único cambio fue el contador global de `session` en `rate_limits`. El atributo `count` pasó de 4 a 1 y el fin de ventana (`last_request`) pasó de `2026-12-18 16:54:52.974` a `2026-12-18 18:36:39.337` UTC. Se reprodujo exactamente la huella aprobada sustituyendo solo esos dos valores en memoria, sin escribirlos. Las consultas de verificación fueron de solo lectura. Los otros 34 registros y los demás atributos del contador permanecieron intactos. La variación es compatible con una consulta de sesión durante una nueva ventana de limitación, incluso sin autenticación. No se pudo identificar el proceso que originó la solicitud. No se restauraron ni modificaron contadores para reproducir la huella anterior.
+
+La huella final observada se acepta únicamente como referencia histórica del cierre de 2.6.3.B. No se volvió a consultar DEV durante el cierre ni se presupone que esa huella represente su estado actual. Esta aceptación puntual no autoriza escrituras en DEV.

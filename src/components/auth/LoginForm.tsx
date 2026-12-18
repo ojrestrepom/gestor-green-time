@@ -1,99 +1,117 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ShieldCheck } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
+import type { AuthFailure, LoginErrors } from "@/services/auth.service";
 import { signInSchema, type SignInInput } from "@/validators/auth.validation";
 
-type LoginStatus = "unavailable" | "ready" | "processing" | { error: string };
-type Field = keyof SignInInput;
+type Props = {
+  denied: boolean;
+  processing?: boolean;
+  failure?: AuthFailure;
+  onLogin: (input: SignInInput, clear: () => void) => void;
+};
 
-export function LoginForm({ initialStatus = "unavailable" }: { initialStatus?: LoginStatus }) {
-  const [status, setStatus] = useState(initialStatus);
-  const [values, setValues] = useState<SignInInput>({ email: "", password: "" });
-  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
-  const processing = status === "processing";
-  const unavailable = status === "unavailable";
+export function LoginForm({ denied, processing, failure, onLogin }: Props) {
+  const email = useRef<HTMLInputElement>(null);
+  const password = useRef<HTMLInputElement>(null);
+  const [errors, setErrors] = useState<LoginErrors>({});
+  const [dismissed, setDismissed] = useState<AuthFailure>();
+  const [revision, setRevision] = useState(0);
+  const current = failure !== dismissed ? failure : undefined;
+  const fields = current?.fields ?? errors;
+  const message = denied ? "Acceso no permitido." : current?.message;
 
-  function update(field: Field, value: string) {
-    setValues({ ...values, [field]: value });
-    setErrors({ ...errors, [field]: undefined });
-    if (typeof status === "object") setStatus("ready");
+  useEffect(() => {
+    if (failure) {
+      const target = failure.fields?.email ? email : password;
+      target.current?.focus();
+    }
+  }, [failure]);
+
+  function edit(field: keyof SignInInput) {
+    setDismissed(failure);
+    setErrors({ ...fields, [field]: undefined });
   }
 
-  function validate(field?: Field) {
-    const result = signInSchema.safeParse(values);
-    const messages: Partial<Record<Field, string>> = {};
+  function validateField(field: keyof SignInInput, value: string) {
+    const result = signInSchema.shape[field].safeParse(value);
     if (!result.success) {
-      for (const issue of result.error.issues) {
-        const key = issue.path[0];
-        if (key === "email") messages.email = issue.message;
-        if (key === "password") messages.password = "Ingresa una contraseña válida.";
-      }
+      const message = field === "email" ? result.error.issues[0].message : "Ingresa una contraseña válida.";
+      setErrors(previous => ({ ...previous, [field]: message }));
     }
-    setErrors(field ? { ...errors, [field]: messages[field] } : messages);
-    if (result.success) setValues(result.data);
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!unavailable && !processing) validate();
+    if (processing || !email.current || !password.current) return;
+    const result = signInSchema.safeParse({
+      email: email.current.value,
+      password: password.current.value,
+    });
+    setDismissed(failure);
+    if (!result.success) {
+      const issues: LoginErrors = {};
+      for (const issue of result.error.issues) {
+        if (issue.path[0] === "email") issues.email = issue.message;
+        if (issue.path[0] === "password") issues.password = "Ingresa una contraseña válida.";
+      }
+      setErrors(issues);
+      (issues.email ? email : password).current?.focus();
+      return;
+    }
+    setErrors({});
+    const control = password.current;
+    onLogin(result.data, () => {
+      control.value = "";
+      setRevision(value => value + 1);
+    });
   }
 
   return (
     <form method="dialog" noValidate onSubmit={handleSubmit} aria-labelledby="login-title">
-      <h1 id="login-title" className="text-3xl font-semibold tracking-tight">
+      <h1 id="login-title" tabIndex={-1} className="text-3xl font-semibold tracking-tight focus:outline-none focus:shadow-none">
         Iniciar sesión
       </h1>
       <p className="mt-2 text-base text-secondary">Ingresa tus credenciales para acceder.</p>
 
       <div className="mt-7 grid gap-5">
-        {typeof status === "object" && (
-          <Alert variant="error" role="alert">{status.error}</Alert>
+        {message && !fields.email && !fields.password && (
+          <Alert variant="error" role="alert">{message}</Alert>
         )}
-        <FormField label="Correo electrónico" required error={errors.email}>
+        <FormField label="Correo electrónico" required error={fields.email}>
           <Input
+            ref={email}
             name="email"
             type="email"
             autoComplete="username"
-            value={values.email}
-            onChange={event => update("email", event.target.value)}
-            onBlur={() => validate("email")}
+            onChange={() => edit("email")}
+            onBlur={event => validateField("email", event.target.value)}
             disabled={processing}
           />
         </FormField>
-        <FormField label="Contraseña" required error={errors.password}>
+        <FormField label="Contraseña" required error={fields.password}>
           <PasswordInput
+            key={revision}
+            ref={password}
             name="password"
             autoComplete="current-password"
-            value={values.password}
-            onChange={event => update("password", event.target.value)}
-            onBlur={() => validate("password")}
+            onChange={() => edit("password")}
+            onBlur={event => validateField("password", event.target.value)}
             disabled={processing}
           />
         </FormField>
-        <Button
-          type="submit"
-          size="lg"
-          className="mt-1 w-full"
-          disabled={unavailable}
-          loading={processing}
-          loadingText="Iniciando sesión…"
-          aria-describedby={unavailable ? "login-notice" : undefined}
-        >
+        <Button type="submit" size="lg" className="mt-1 w-full" loading={processing} loadingText="Iniciando sesión…">
           Iniciar sesión
         </Button>
+        <span className="sr-only" role="status">{processing && "Iniciando sesión…"}</span>
       </div>
 
-      {unavailable && (
-        <p id="login-notice" className="mt-3 text-center text-sm text-secondary">
-          El inicio de sesión aún no está habilitado.
-        </p>
-      )}
       <p className="mt-7 flex items-center justify-center gap-2 border-t border-border pt-5 text-center text-sm text-secondary">
         <ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-primary" />
         Acceso exclusivo para usuarios autorizados

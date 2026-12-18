@@ -7,7 +7,8 @@ Gestor Green Time adopta un monolito modular. La aplicación se despliega como u
 | Directorio | Responsabilidad |
 | --- | --- |
 | `src/app/` | Páginas, layouts y los cuatro Route Handlers de `api/auth/`. |
-| `src/components/auth/` | `AuthShell` presenta la identidad en servidor. `LoginForm` gestiona la interacción local en `/login` sin acceso a servicios ni sesiones en 2.6.3.A. |
+| `src/components/auth/` | `AuthShell` presenta la identidad en servidor. `LoginAccess` coordina el formulario y los estados provisionales de sesión. |
+| `src/services/` | `auth.service.ts` consume desde el navegador los contratos de inicio, sesión y cierre. |
 | `src/components/ui/` | [Componentes visuales básicos](DISENO_VISUAL.md#componentes-básicos-de-262c) independientes del dominio |
 | `src/constants/` | Catálogo de permisos, códigos, estados HTTP y mensajes controlados de servidor |
 | `src/types/` | Contratos TypeScript compartidos entre cliente y servidor |
@@ -34,7 +35,6 @@ Estos directorios se crearán al incorporar su primer contenido.
 | Directorio | Responsabilidad prevista |
 | --- | --- |
 | `src/utils/` | Funciones auxiliares |
-| `src/services/` | Comunicación HTTP desde el cliente cuando sea necesaria |
 | `src/server/repositories/` | Consultas y persistencia |
 | `src/server/services/` | Reglas de negocio y transacciones |
 | `src/server/storage/` | Almacenamiento de archivos |
@@ -361,3 +361,25 @@ En `provisioning.test.ts` dos conexiones independientes comprueban visibilidad, 
 En `user.test.ts` tres clientes verificados observan esperas mediante `pg_blocking_pids` con tiempo acotado. Un bloqueo de tabla en TEST detiene la auditoría para verificar invisibilidad y revocación concurrente. Un intermediario exclusivo de pruebas sustituye el envío de una sentencia elegida por una división por cero real en PostgreSQL, incluso antes de enviar COMMIT. La conexión independiente contrasta el estado anterior y posterior. Con las tablas inicialmente vacías, la limpieza en `finally` usa correos sintéticos, UUID y códigos del catálogo de prueba y verifica las diez tablas.
 
 La verificación general (`npm run verify`) encadena los scripts de pruebas unitarias, lint, tipos y compilación. La verificación de integración (`npm run verify:integration`) encadena la comprobación de TEST y su suite. Cada prueba vuelve a validar su sesión. npm ejecuta los pasos en orden y se detiene ante un fallo. Las migraciones permanecen separadas de ambas verificaciones.
+
+## Acceso público en /login · 2.6.3.B
+
+La página y `AuthShell` siguen en servidor. `LoginAccess` inicia una consulta tras el montaje, también en recargas. La microtarea inicial descarta el montaje de comprobación de Strict Mode. Se aprobó separar la coordinación en `login-flow.ts` para aislar las transiciones de la presentación y comprobar las operaciones concurrentes y respuestas tardías sin navegador. Cada instancia tiene su propio coordinador. Un único `AbortController` activo bloquea operaciones concurrentes antes de actualizar React. Al desmontar, cancela la petición y descarta resultados tardíos. No hay sondeo, caché de identidad ni proveedor global.
+
+`src/services/auth.service.ts` usa fetch relativo con modo y credenciales del mismo origen, `cache: "no-store"`, sin seguir redirecciones. Se aprobaron el rechazo de redirecciones y un tiempo máximo inicial de 20 segundos por solicitud. Agotar el plazo interrumpe la espera del cliente sin garantizar que se cancele la operación en el servidor. Solo acepta JSON, sobres estrictos y éxito HTTP 200. Valida con Zod el discriminante y los campos antes de usarlos. El navegador administra las cookies HttpOnly.
+
+| Operación | Contrato y transición |
+| --- | --- |
+| `GET /api/auth/session` | Sin cuerpo. Solo AUTHENTICATED incluye el perfil público y permisos únicos reconocidos por `isPermissionCode`. La vista conserva únicamente el estado. |
+| `POST /api/auth/sign-in` | Solo correo y contraseña validados en JSON. Tras `authenticated: true` se mantiene el bloqueo hasta consultar la sesión. |
+| `POST /api/auth/sign-out` | Sin cuerpo. Tanto en sesión normal como restringida, solo `authenticated: false` permite volver directamente al formulario. |
+
+Se contrasta cada código con `ERROR_STATUS`. Se traducen localmente 400, 401, 403, 413, 415, 429, 500 y 503. Solo los detalles de validación de email y password reciben mensajes de campo locales. No se presentan textos arbitrarios ni datos de excepciones. Para 429 se admiten segundos enteros o fecha HTTP válida, incluidas formas históricas. Si la cabecera falta o no es válida se mantiene el mensaje general.
+
+Ante un POST de resultado incierto (transporte, tiempo agotado, error del servidor o respuesta incoherente), un cierre fallido o una consulta fallida, el usuario puede consultar de nuevo únicamente con GET. No se repite el POST. Una consulta posterior al inicio fallida no implica rechazo de credenciales. Tras perder la respuesta de cierre, UNAUTHENTICATED permite volver al formulario sin atribuir éxito al POST y DENIED no prueba revocación. La validación y la autorización definitivas corresponden al servidor.
+
+## Criterio de integridad de DEV tras 2.6.3.B
+
+Mantener el aislamiento estricto entre DEV y TEST. Ejecutar las pruebas automatizadas exclusivamente en TEST. Comparar la huella completa de DEV mediante consultas de solo lectura antes y después de cada intervención. Si difiere, comparar por tabla y localizar los registros y atributos afectados.
+
+Exigir la conservación exacta de información empresarial, usuarios, credenciales, roles, permisos y auditoría salvo operaciones expresamente autorizadas. Investigar y justificar por separado cada variación operativa de sesiones y contadores. No restaurar artificialmente datos operativos para reproducir una huella histórica. La aceptación del caso documentado en [2.6.3.B](DECISIONES.md) no concede permiso para escribir en DEV.
