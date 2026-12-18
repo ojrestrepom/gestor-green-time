@@ -96,6 +96,12 @@ Lee exclusivamente `DATABASE_URL` de `.env.local`. Exige PostgreSQL en `localhos
 
 El resumen distingue permisos nuevos, actualizados, intactos y obsoletos, el estado de `SYSTEM_ADMIN` y sus asignaciones nuevas y conservadas. Una colisión del código reservado con un rol configurable cancela toda la operación. Investigar la colisión antes de reintentar. No se crean usuarios ni se asignan roles a personas.
 
+## Primer administrador en DEV
+
+**La ejecución real queda pendiente para 2.5.8.C.** `npm run admin:bootstrap` escribe en DEV una sola vez. Es independiente de las verificaciones y no admite argumentos, redirección ni selección de entorno. Requiere una terminal interactiva, la configuración local de PostgreSQL y Better Auth en `.env.local`, migraciones compatibles y el catálogo sincronizado con SYSTEM_ADMIN protegido y completo. No repara datos.
+
+Antes de pedir información comprueba el destino. Solicita nombres, apellidos, correo, teléfono y cargo opcionales, contraseña definitiva y repetición oculta. La contraseña debe tener entre 15 y 128 puntos de código Unicode. Confirmar literalmente con `INICIALIZAR`. Ctrl+C cancela la interacción. El comando no abre sesión. Si no se recibe confirmación, comprobar el estado persistido antes de otra ejecución. No usarlo para recuperación ni para crear cuentas adicionales.
+
 ## Verificación automatizada
 
 Desde PowerShell en la raíz del proyecto, ejecuta cada comando según el alcance.

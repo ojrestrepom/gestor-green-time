@@ -25,7 +25,7 @@ Tras la evaluación 2.2.1 se aprobó integrar `better-auth@1.7.30` y `@better-au
 
 - **Ciclo de acceso.** El cambio inicial y el posterior a un restablecimiento administrativo son obligatorios. Las claves temporales vencen en un máximo de 24 horas desde su emisión. Validar también su vigencia en solicitudes protegidas. Limitar el acceso al cambio o cierre de sesión, limpiar el vencimiento al completar el cambio y exigir nueva autenticación. Revocar todas las sesiones tras cambio, restablecimiento o inactivación. El restablecimiento será administrativo, con identidad verificada y entrega segura sin correo.
 - **Integridad.** Conservar una identidad única sin borrado físico ordinario. Comprobar actividad, estado de contraseña y permisos por solicitud, sin cachés compartidas de datos privados. Proteger los roles esenciales y el último administrador efectivo incluso bajo concurrencia. Aplicar las [reglas de delegación y auditoría](REGLAS_NEGOCIO.md) sobre el [modelo aprobado](MODELO_DATOS.md).
-- **Primer administrador.** Se proyectan `scripts/create-admin.ts` y `npm run db:create-admin`, aún no disponibles. Usar un script independiente e interactivo con entrada oculta, sin contraseñas predeterminadas ni secretos en argumentos. Garantizar identidad, credencial, rol, asignación y auditoría consistentes. Impedir altas iniciales simultáneas o repetidas. La recuperación extraordinaria debe diseñarse y probarse por separado antes de producción.
+- **Primer administrador.** La inicialización se implementó en `scripts/bootstrap-admin.ts` mediante `npm run admin:bootstrap`. Usar un script independiente e interactivo con entrada oculta, sin contraseñas predeterminadas ni secretos en argumentos. Garantizar identidad, credencial, rol, asignación y auditoría consistentes. Impedir altas iniciales simultáneas o repetidas. La recuperación extraordinaria debe diseñarse y probarse por separado antes de producción.
 
 #### Antecedentes sustituidos
 
@@ -178,7 +178,7 @@ Las pruebas secuenciales cubren el límite absoluto, los cambios de estado y la 
 - **DT-2.5.4-02 · Denegación por defecto.** Sesión ausente o inválida produce `UNAUTHORIZED` (401). Acceso denegado, cambio obligatorio o permisos insuficientes producen `FORBIDDEN` (403). Solo `AUTHENTICATED` permite continuar. Los errores de infraestructura se propagan al tratamiento seguro existente.
 - **DT-2.5.4-03 · Contrato interno.** Se comprueba el requisito completo antes de consultar la sesión. Un código desconocido, incluso mezclado con válidos, o una lista vacía en los requisitos múltiples indica un error de programación. Se lanza `TypeError` y el manejador HTTP responde con un 500 genérico. Los requisitos se definen en el servidor, no desde entradas del cliente. Cada comprobación válida consulta una vez el acceso y, si procede, una vez los permisos.
 - **DT-2.5.4-04 · Vigencia.** No se almacenan permisos en cookies, tokens, sesiones ni cachés. Los cambios confirmados se aplican en la siguiente comprobación. Un actor refleja una lectura puntual. Cada futura escritura sensible deberá coordinar lecturas, comprobaciones y cambios dentro de la transacción empresarial, con el control de concurrencia apropiado.
-- **DT-2.5.4-05 · Sin privilegios implícitos.** Se aplican idénticas reglas a `SYSTEM_ADMIN`. La autorización no concede permisos por nombre o código de rol ni repara asignaciones. La sincronización sigue siendo independiente.
+- **DT-2.5.4-05 · Sin privilegios implícitos.** La resolución efectiva aplica las mismas reglas a `SYSTEM_ADMIN`. Su asignación en el alta tiene el control adicional aprobado en 2.5.8.A. La autorización no concede permisos por nombre o código de rol ni repara asignaciones. La sincronización sigue siendo independiente.
 - **DT-2.5.4-06 · Delegación.** Una solicitud vacía no concede capacidades y es un subconjunto válido. Se ignoran repeticiones, se rechazan códigos desconocidos como argumentos inválidos y se deniega con 403 cualquier capacidad reconocida que el actor no posea. Queda pendiente evaluar efectos directos e indirectos para el actor y terceros en cada modificación.
 - **DT-2.5.4-07 · Capacidades esenciales.** Se usa `ESSENTIAL_ADMIN_PERMISSIONS` sin contar duplicados ni códigos obsoletos. Las capacidades pueden proceder de varios roles activos. Para preservar el último administrador aún deben evaluarse la actividad, las credenciales utilizables, los cambios propuestos y la concurrencia.
 
@@ -252,3 +252,34 @@ Se revisaron las implementaciones y tipos instalados en `dist/api/routes`, `dist
 - `changePassword` exige sesión sensible. Busca una cuenta por usuario, proveedor credential e identificador de cuenta igual al usuario. Genera el hash nuevo, verifica la clave vigente y actualiza por ID. Devuelve usuario y token nullable. Con `revokeOtherSessions` elimina sesiones y emite otra con token y cookie. Sin esa opción conserva las sesiones. Ninguna variante comprueba por sí sola unicidad y equivalencia ni cubre el caso administrativo.
 - `setPassword` requiere sesión y solo establece una credencial ausente. `resetPassword` consume un token de recuperación y puede vincular una cuenta o actualizarla y revocar sesiones. El flujo de solicitud requiere envío configurado. `setUserPassword` requiere el plugin administrativo y su autorización, ajenos al RBAC aprobado.
 - Se eligen las exportaciones públicas `hashPassword` y `verifyPassword` con actualización selectiva mediante Drizzle. Permiten comprobar cardinalidad, rechazar equivalencias y sustituir una credencial existente sin token, sesión nueva, cookies ni dependencia de adaptadores internos. La compatibilidad se prueba mediante inicio nativo. Al actualizar el proveedor revisar el formato persistido, los límites y el orden de autenticación descritos en [arquitectura](ARQUITECTURA.md).
+
+### Primer administrador e integración · 2.5.8
+
+El responsable aprobó las quince decisiones de diseño y la división en tres intervenciones. Tras revisar la implementación, aprobó el cierre de 2.5.8.A y las dos correcciones complementarias de `user.service.ts`.
+
+**Línea base aprobada al cierre de 2.5.8.A.** Las 111 pruebas unitarias y 126 de integración suman 237 pruebas distintas, 22 más que en la línea base anterior. Las dos ejecuciones definitivas de la suite de integración fueron satisfactorias. En TEST se verificaron la inicialización única, la autenticación posterior del primer administrador y la creación de otro usuario mediante el servicio empresarial ordinario.
+
+La interacción de terminal se comprobó mediante simulaciones. La validación real en PowerShell o en la terminal integrada de VS Code y la ejecución de `npm run admin:bootstrap` en DEV quedan pendientes para 2.5.8.C.
+
+| Decisión | Alcance aprobado | Estado |
+| --- | --- | --- |
+| DT-2.5.8-01 | Comando independiente `npm run admin:bootstrap`, sin registro público, web ni cuenta predeterminada. | Implementada en A. |
+| DT-2.5.8-02 | Rechazar usuarios de cualquier estado, evidencia previa e identidades relacionadas incompatibles. Sin reparación. | Implementada en A. |
+| DT-2.5.8-03 | Comando solo para DEV local verificado. TEST únicamente mediante pruebas automatizadas. Excluir producción. | Implementada en A. |
+| DT-2.5.8-04 | Perfil interactivo, contraseña oculta dos veces, confirmación literal INICIALIZAR y rechazo de argumentos y redirección. | Implementada con pruebas simuladas. |
+| DT-2.5.8-05 | Excepción inicial de contraseña definitiva validada, cuenta activa, sin cambio obligatorio, vencimiento, verificación de correo ni último acceso. | Implementada en A. |
+| DT-2.5.8-06 | Reutilizar `provisionUser` y el mecanismo oficial. | Implementada en A. |
+| DT-2.5.8-07 | Validar catálogo y concesiones completas del rol reservado activo y protegido. Sin sincronización automática. | Implementada en A. |
+| DT-2.5.8-08 | Asignar solo SYSTEM_ADMIN y verificar con RBAC todos los permisos reconocidos. | Implementada en A. |
+| DT-2.5.8-09 | Una transacción raíz para identidad, credencial, asignación, estado y evidencia. | Implementada en A. |
+| DT-2.5.8-10 | Exclusión mediante bloqueo administrativo y comprobaciones definitivas tras la espera. | Implementada en A. |
+| DT-2.5.8-11 | Solo `system.admin-created`. Actor, creador, actualizador y asignador nulos. | Implementada en A. |
+| DT-2.5.8-12 | Sin sesión, cookies, tokens ni devolución de contraseña. | Implementada en A. |
+| DT-2.5.8-13 | Rutas empresariales de inicio, cierre, consulta de sesión y cambio personal en B. Alta y restablecimiento HTTP en 2.7. | Pendiente. |
+| DT-2.5.8-14 | CSRF, origen, cookies, límites, respuestas sin enumeración ni caché. Definir límites por IP y cuenta antes de B. | Pendiente. |
+| DT-2.5.8-15 | La inicialización no permite recuperación, reactivación, cambios de roles ni altas posteriores. | Separación implementada. Recuperación extraordinaria pendiente antes de producción. |
+
+**Correcciones del alta ordinaria completadas y aprobadas en 2.5.8.A**
+
+1. Asignar `SYSTEM_ADMIN` exige que el rol esté protegido mediante `isSystem` y que el actor posea todos los permisos reconocidos del catálogo de código, aunque falten concesiones persistidas. Se conserva la comprobación de autoridad delegable para todos los roles.
+2. Las comprobaciones de sesión que pueden producir escrituras se realizan dentro de la transacción empresarial desde la primera autorización. Así, un rechazo revierte también la eliminación de sesiones vencidas por Better Auth. Se revalidan identidad, sesión y autoridad tras los bloqueos y al finalizar el alta.

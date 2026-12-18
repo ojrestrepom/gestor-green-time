@@ -226,6 +226,19 @@ test("alta empresarial en TEST", { timeout: 120000 }, async t =>
           .where(eq(users.id, actor)));
       });
 
+      await check("el rechazo revierte la eliminación nativa de una sesión vencida", async () => {
+        const id = await sessionId();
+        await b.update(sessions).set({ expiresAt: new Date(Date.now() - 1000) }).where(eq(sessions.id, id));
+        let deleted = false;
+        const db = intercepted(first, statement => {
+          if (statement.startsWith('delete from "sessions"')) deleted = true;
+          return false;
+        });
+        await denied(401, () => create([basic], address(), headers, db));
+        assert.ok(deleted && await b.$count(sessions, eq(sessions.id, id)) === 1);
+        headers = await login();
+      });
+
       await check("permisos conjuntos, roles activos y autoridad incluso sobre SYSTEM_ADMIN", async () => {
         for (const list of [[], ...required.map(code => [code])]) {
           await change(db => grant(list, db));
@@ -242,6 +255,23 @@ test("alta empresarial en TEST", { timeout: 120000 }, async t =>
         await change(db => grant(required, db));
         await b.transaction(async tx => {
           await assert.rejects(create([basic], address(), headers, tx), TypeError);
+        });
+      });
+
+      await check("SYSTEM_ADMIN exige el catálogo completo aunque falten concesiones", async () => {
+        await change(async tx => {
+          await tx.delete(rolePermissions).where(eq(rolePermissions.roleId, admin));
+          await tx.insert(rolePermissions).values(required.map(permissionCode => ({ roleId: admin, permissionCode })));
+        });
+        await denied(403, () => create([admin]));
+        assert.equal(await b.$count(rolePermissions, eq(rolePermissions.roleId, admin)), required.length);
+        await change(tx => tx.update(roles).set({ isSystem: false }).where(eq(roles.id, admin)));
+        await denied(409, () => create([admin]));
+        // Restauración exclusiva de la fixture, sin recurrir al sincronizador.
+        await change(async tx => {
+          await tx.update(roles).set({ isSystem: true }).where(eq(roles.id, admin));
+          await tx.insert(rolePermissions).values(codes.map(permissionCode => ({ roleId: admin, permissionCode })))
+            .onConflictDoNothing();
         });
       });
 

@@ -11,6 +11,7 @@
     "verify": "npm test && npm run lint && npm run typecheck && npm run build",
     "verify:integration": "npm run db:test:check && npm run test:integration",
     "test:integration": "node --conditions=react-server --import tsx --test --test-concurrency=1 \"tests/integration/*.test.ts\"",
+    "admin:bootstrap": "node --conditions=react-server --import tsx scripts/bootstrap-admin.ts",
     "db:sync-permissions": "tsx scripts/sync-permissions.ts",
     "db:test:check": "tsx scripts/check-test-db.ts",
     "db:test:migrate": "tsx scripts/migrate-test-db.ts",

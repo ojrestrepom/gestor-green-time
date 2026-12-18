@@ -4,7 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { NodePgTransaction } from "drizzle-orm/node-postgres";
 import { AUDIT_ACTIONS as A, AUDIT_ENTITY_TYPES } from "../../constants/audit.constants";
 import { ERROR_STATUS } from "../../constants/error.constants";
-import { isPermissionCode, PERMISSIONS } from "../../constants/permissions";
+import { isPermissionCode, permissionCatalog, PERMISSIONS, SYSTEM_ADMIN } from "../../constants/permissions";
 import { createUserSchema, type CreateUserInput } from "../../validators/user.validation";
 import { createAuthInstances, provisionUser } from "../auth/auth.config";
 import {
@@ -55,7 +55,9 @@ function sameRoles(ids: string[], expected: string[]) {
 }
 
 async function validateRoles(tx: AdministrationTransaction, actor: AuthorizedActor, ids: string[]) {
-  const rows = await tx.select({ id: roles.id, code: rolePermissions.permissionCode })
+  const rows = await tx.select({
+    id: roles.id, reservedCode: roles.code, protectedRole: roles.isSystem, code: rolePermissions.permissionCode,
+  })
     .from(roles).leftJoin(rolePermissions, eq(rolePermissions.roleId, roles.id))
     .where(and(inArray(roles.id, ids), eq(roles.isActive, true)));
   if (!sameRoles(rows.map(row => row.id), ids)) {
@@ -63,6 +65,13 @@ async function validateRoles(tx: AdministrationTransaction, actor: AuthorizedAct
   }
   const codes = new Set(rows.flatMap(({ code }) => code && isPermissionCode(code) ? [code] : []));
   assertDelegablePermissions(actor.permissions, [...codes]);
+  const admin = rows.find(row => row.reservedCode === SYSTEM_ADMIN.code);
+  if (admin) {
+    if (!admin.protectedRole) {
+      throw new AppError("Rol reservado sin protección.", ERROR_STATUS.CONFLICT, "CONFLICT");
+    }
+    assertDelegablePermissions(actor.permissions, permissionCatalog.map(p => p.code));
+  }
 }
 
 async function auditCreation(
@@ -91,9 +100,8 @@ export async function createUserWithDatabase(
   if (!parsed.success) throw handleValidationError(parsed.error);
   const { roleIds, ...profile } = parsed.data;
   const headers = new Headers(requestHeaders);
-  const initial = await authorize(db, env, headers);
-
   const result = await db.transaction(async tx => {
+    const initial = await authorize(tx, env, headers);
     await acquireAdministrationLock(tx);
     await lockActor(tx, initial);
     const actor = await authorize(tx, env, headers);
@@ -126,6 +134,9 @@ export async function createUserWithDatabase(
         row.expires?.getTime() !== expires.getTime()) throw new Error("No se confirmó la activación.");
 
     await auditCreation(tx, actor.userId, identity, assigned);
+    const finalActor = await authorize(tx, env, headers);
+    if (finalActor.sessionId !== actor.sessionId || finalActor.userId !== actor.userId) unauthorized();
+    await validateRoles(tx, finalActor, roleIds);
     return {
       userId: row.userId, firstName: row.firstName, lastName: row.lastName, email: row.email,
       roleIds: assigned, temporaryPassword, temporaryPasswordExpiresAt: row.expires.toISOString(),
