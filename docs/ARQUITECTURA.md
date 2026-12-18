@@ -275,7 +275,7 @@ La revocación excepcional bloquea únicamente la sesión presentada, comprueba 
 
 Tras compilar, `npm run test:http` inicia Next con un proceso hijo y un certificado efímero en memoria, sin publicar diagnósticos. El hijo valida la identidad PostgreSQL del pool que suministra a la aplicación antes de escuchar en loopback, asigna el origen al puerto efectivo y contrasta el entorno tras preparar Next. El cliente confía en ese certificado para cada solicitud y comprueba el contador TEST. Se descartan las salidas del hijo y se cierran conexiones y proceso. La limpieza dirigida usa las identidades sintéticas y claves de la prueba.
 
-El administrador nace con credencial definitiva. Únicamente en TEST se prepara también el estado restringido autorizado. El recorrido incluye alta y restablecimiento privados, cambio obligatorio y voluntario, permisos y cierre. Next responde automáticamente 405 a métodos no admitidos, OPTIONS 204 y HEAD mediante GET. En `/api/auth/session` se verificó por HTTPS que HEAD comparte cuota y protección cross-site con GET, mantiene `no-store` y no prolonga la sesión. Las demás respuestas automáticas y 404 no garantizan el contrato JSON ni no-store de las rutas. Falta comprobar en navegador la aplicación efectiva de SameSite, Secure, expiraciones y navegación.
+El administrador nace con credencial definitiva. Únicamente en TEST se prepara también el estado restringido autorizado. El recorrido incluye alta y restablecimiento privados, cambio obligatorio y voluntario, permisos y cierre. Next responde automáticamente 405 a métodos no admitidos, OPTIONS 204 y HEAD mediante GET. En `/api/auth/session` se verificó por HTTPS que HEAD comparte cuota y protección cross-site con GET, mantiene `no-store` y no prolonga la sesión. Las demás respuestas automáticas y 404 no garantizan el contrato JSON ni no-store de las rutas. La comprobación en Edge se documenta en el apartado de espacio privado.
 
 ## Inicialización única del primer administrador
 
@@ -414,6 +414,8 @@ Cada página privada llama a `requirePrivatePage` con su ruta fija antes de leer
 El cierre utiliza `signOut` y vuelve a `/login` tras la confirmación. Si falla, se oculta el espacio privado y se ofrece consultar la sesión sin repetir el cierre. Al restaurar una página desde la caché de navegación del navegador se fuerza una recarga para volver a validar la sesión.
 
 Se amplió el caso HTTPS existente para revisar la entrega de HTML de `/home` con sesión normal, ausente y restringida, y la directiva `no-store`. En Edge aislado con TEST se comprobaron también la denegación, el cierre efectivo, el acceso directo tras salir, el plegado de la barra y la navegación móvil con Escape y retorno del foco.
+
+**Comprobación complementaria de 2.6.8.** Con la compilación que incluye la protección de 2.6.6, Edge aislado en HTTPS local y una identidad sintética de TEST, el acceso anónimo a `/home` volvió a `/login`. Tras autenticarse, el navegador registró la cookie con HttpOnly, Secure, SameSite=Lax, alcance `/` y vencimiento a 24 horas. No fue visible en `document.cookie`. La recarga mantuvo el vencimiento y la opción activa. El cierre eliminó la cookie y un nuevo acceso directo volvió a `/login`. TEST terminó vacío. Se verificaron los atributos almacenados y la eliminación al salir, sin esperar 24 horas ni simular navegación entre sitios.
 
 ## Criterio de integridad de DEV tras 2.6.3.B
 

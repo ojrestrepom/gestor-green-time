@@ -76,7 +76,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.5.8.C.3.2.A | Instrumento de diagnóstico | Completada y aprobada |
 | 2.5.8.C.3.2.B | Ejecución funcional real | Completada y aprobada |
 | 2.5.8.C.3.2.C | Verificación persistente y cierre | Completada y aprobada |
-| 2.6 | Layout principal y rutas protegidas | En curso |
+| 2.6 | Layout principal y rutas protegidas | Pendiente de aprobación final de Oscar |
 | 2.6.1 | Diseño visual, identidad gráfica y experiencia de usuario. | Completada y aprobada |
 | 2.6.2 | Componentes visuales y estilos transversales. | Completada y aprobada |
 | 2.6.2.A | Identidad gráfica | Completada y aprobada |
@@ -91,15 +91,15 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.6.4.B | Integración funcional | Completada y aprobada |
 | 2.6.4.C | Validación integral y cierre | Completada y aprobada |
 | 2.6.5 | Layout privado, encabezado y menú de navegación. | Completada y aprobada |
-| 2.6.6 | Protección de rutas y navegación basada en permisos. | Implementada, pendiente de aprobación funcional de Oscar |
-| 2.6.7 | Página inicial del espacio de trabajo y estados de acceso. | Pendiente |
-| 2.6.8 | Validación funcional desde navegador y cierre. | Pendiente |
+| 2.6.6 | Protección de rutas y navegación basada en permisos. | Completada y aprobada |
+| 2.6.7 | Página inicial del espacio de trabajo y estados de acceso. | Pendiente de aprobación final de Oscar |
+| 2.6.8 | Validación funcional desde navegador y cierre. | Pendiente de aprobación final de Oscar |
 | 2.7 | Gestión de usuarios y roles | Pendiente |
 | 2.8 | Validación integral | Pendiente |
 
 **Alcance de las intervenciones**
 
-La [guía oficial de diseño visual](DISENO_VISUAL.md) orienta 2.6. La división en actividades es organizativa. Toda ruta privada debe tener protección efectiva en el servidor desde que se exponga, incluso antes de 2.6.6. 2.6.2.A incorpora la marca y la portada provisional. 2.6.2.B integra los fundamentos visuales y Lucide React. 2.6.2.C aporta los cinco componentes básicos. 2.6.3.A los reúne en `/login`. 2.6.3.B habilita el inicio y cierre de sesión con estados provisionales de acceso. En 2.6.3.C Oscar validó el recorrido con su cuenta real de administrador en DEV. El dictamen final fue **VALIDACIÓN INTEGRAL CONFORME**. La portada `/` se conserva. En 2.6.5, `/home` ofrece un inicio sencillo protegido en el servidor. En 2.6.6 el servidor aplica una política común al acceso directo y al menú. La página inicial definitiva sigue prevista en 2.6.7.
+La [guía oficial de diseño visual](DISENO_VISUAL.md) orienta 2.6. La división en actividades es organizativa. Toda ruta privada debe tener protección efectiva en el servidor desde que se exponga, incluso antes de 2.6.6. 2.6.2.A incorpora la marca y la portada provisional. 2.6.2.B integra los fundamentos visuales y Lucide React. 2.6.2.C aporta los cinco componentes básicos. 2.6.3.A los reúne en `/login`. 2.6.3.B habilita el inicio y cierre de sesión con estados provisionales de acceso. En 2.6.3.C Oscar validó el recorrido con su cuenta real de administrador en DEV. El dictamen final fue **VALIDACIÓN INTEGRAL CONFORME**. La portada `/` se conserva. En 2.6.5, `/home` ofrece un inicio sencillo protegido en el servidor. En 2.6.6 el servidor aplica una política común al acceso directo y al menú. La página existente satisface 2.6.7 con saludo, fecha y acceso según la sesión, sin indicadores ficticios ni enlaces a módulos futuros. Para 2.6.8 se reutilizaron los recorridos aprobados de autenticación, cambio obligatorio y navegación, y se completó la [verificación de cookies y acceso privado](ARQUITECTURA.md).
 
 - **2.5.1.C** cubre identidades sintéticas, almacenamiento de credenciales, autenticación nativa, persistencia y recuperación de sesiones y la [política Unicode](DECISIONES.md).
 - **2.5.2** aplica vigencia, revocación, validación de usuarios activos y restricciones de acceso según el estado de las credenciales.

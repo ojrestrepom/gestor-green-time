@@ -277,7 +277,7 @@ Tomar como referencia los criterios aplicables de **WCAG 2.2 nivel AA** y el req
 - **Tabletas.** Plegar la navegación si reduce demasiado el área útil. Reorganizar formularios y mantener controles táctiles separados.
 - **Celulares y ampliación.** Priorizar una columna, permitir el ajuste del texto y evitar desplazamiento horizontal de la página. Si una tabla exige dos dimensiones, limitar el desplazamiento a su propio contenedor y conservar el contexto de cada columna.
 
-En 2.6.8 se comprobará en navegador el recorrido completo, incluidos formularios, cookies, redirecciones, cambio obligatorio, cierre, navegación y estados de acceso.
+En 2.6.8 se consolidaron las evidencias de formularios, cookies, redirecciones, cambio obligatorio, cierre, navegación y estados de acceso. Se conserva el diseño aprobado de «Inicio».
 
 ## 11. Separación de identidad y componentes reutilizables
 
