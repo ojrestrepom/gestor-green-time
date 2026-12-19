@@ -437,6 +437,14 @@ El servidor comprueba cada permiso y la autoridad sobre el destinatario. Las nue
 
 La prueba selectiva `node --import tsx --test tests/http/users.test.ts` invoca los manejadores en TEST migrado y vacío, sin otros escritores. Incluye paginación, denegación de autoescalamiento, auditoría, revocación y bajas simultáneas. Usa la limpieza dirigida de la infraestructura HTTP.
 
+## Gestión de roles y permisos
+
+En 2.7, `/admin/roles` y su enlace requieren `roles.read`. El listado incluye los permisos reconocidos asignados, busca por código o nombre y pagina de 20 en 20. El catálogo completo requiere `permissions.read` y procede del código. El código del rol queda fijo al crearlo. El nombre y la descripción son editables.
+
+`POST /api/roles` valida cada operación y exige su permiso específico. Asignar permisos, incluso durante el alta, requiere consultar el catálogo y tener `roles.assign-permissions`. La transacción revalida al actor bajo el bloqueo administrativo, protege SYSTEM_ADMIN y comprueba la autoridad sobre los permisos anteriores, los propuestos y los efectivos de los destinatarios afectados. Antes de confirmar cambios de estado o permisos, comprueba que queda un administrador disponible. La auditoría se confirma o revierte con la operación.
+
+La prueba selectiva `node --import tsx --test tests/http/roles.test.ts` requiere TEST migrado y vacío, sin otros escritores. Incluye dos desactivaciones concurrentes, retirada de capacidad administrativa, autoescalamiento y reversión de auditoría.
+
 ## Criterio de integridad de DEV tras 2.6.3.B
 
 Mantener el aislamiento estricto entre DEV y TEST. Ejecutar las pruebas automatizadas exclusivamente en TEST. Comparar la huella completa de DEV mediante consultas de solo lectura antes y después de cada intervención con posible impacto en los datos o el aislamiento. En cierres exclusivamente documentales sin operaciones sobre los entornos, reutilizar la evidencia histórica según la [metodología de implementación](ROADMAP.md#metodología-de-implementación). Si la huella difiere, comparar por tabla y localizar los registros y atributos afectados.

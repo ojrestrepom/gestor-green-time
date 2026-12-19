@@ -18,6 +18,8 @@ test("La misma política decide el acceso directo y la inclusión en el menú", 
   const routes = privateRoutes;
   const other = { ...profile, permissions: [PERMISSIONS.ROLES_READ] };
   assert.throws(() => authorizePage("/admin/users", other, routes), /NEXT_HTTP_ERROR_FALLBACK;404/);
+  assert.equal(authorizePage("/admin/roles", other, routes).navigation.at(-1)?.label, "Roles");
+  assert.throws(() => authorizePage("/admin/roles", profile, routes), /NEXT_HTTP_ERROR_FALLBACK;404/);
   const allowed = { ...profile, permissions: [PERMISSIONS.USERS_READ] };
   assert.deepEqual(authorizePage("/admin/users", allowed, routes).navigation, [
     { href: "/home", label: "Inicio" }, { href: "/admin/users", label: "Usuarios" },

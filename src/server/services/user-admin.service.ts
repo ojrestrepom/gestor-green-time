@@ -6,11 +6,11 @@ import { AUDIT_ACTIONS as A, AUDIT_ENTITY_TYPES } from "@/constants/audit.consta
 import { PERMISSIONS as P } from "@/constants/permissions";
 import type { AuditInput } from "@/validators/audit.validation";
 import { userCommandSchema, type UserCommand } from "@/validators/user.validation";
-import { createAuthInstances } from "../auth/auth.config";
-import { assertDelegablePermissions, createAuthorization, getEffectivePermissions, hasEssentialAdminPermissions } from "../auth/authorization.service";
+import { authorization } from "../auth/request-authorization";
+import { assertDelegablePermissions, getEffectivePermissions, hasEssentialAdminPermissions } from "../auth/authorization.service";
 import { consistentCredentialIds } from "../auth/credentials";
 import { userRequestLimit } from "../auth/rate-limit";
-import { getSessionAccess, isSessionCurrent, type SessionDb } from "../auth/session";
+import { isSessionCurrent, type SessionDb } from "../auth/session";
 import { revokeUserSessions } from "../auth/session.service";
 import { acquireAdministrationLock } from "../db/administration-lock";
 import { roles, sessions, userRoles, users } from "../db/schema";
@@ -24,14 +24,6 @@ const profile = {
   phone: users.phone, jobTitle: users.jobTitle,
 };
 const pageSize = 20;
-
-function authorization(db: SessionDb, headers: Headers) {
-  const { auth } = createAuthInstances(db, process.env);
-  return createAuthorization(
-    () => getSessionAccess(db, auth, new Headers(headers)),
-    id => getEffectivePermissions(db, id),
-  );
-}
 
 async function listUsers(db: SessionDb, headers: Headers, filter: Extract<UserCommand, { action: "list" }>) {
   return db.transaction(async tx => {

@@ -6,8 +6,9 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import type { Pool } from "pg";
 import { permissionCatalog } from "../../src/constants/permissions";
 import * as schema from "../../src/server/db/schema";
+import { roleCommandSchema } from "../../src/validators/role.validation";
 import { userCommandSchema } from "../../src/validators/user.validation";
-import { counterKey, userRequestLimit } from "../../src/server/auth/rate-limit";
+import { counterKey, roleRequestLimit, userRequestLimit } from "../../src/server/auth/rate-limit";
 import { syncPermissions } from "../../src/server/services/permission.service";
 import { bootstrapAdmin } from "../../src/server/services/bootstrap.service";
 import { createUserWithDatabase } from "../../src/server/services/user.service";
@@ -38,6 +39,7 @@ export async function fixture(pool: Pool, env: NodeJS.Dict<string>, run: (data: 
   const owned = new Set(["sign-in", "change-password", "session", "sign-out"].map(op =>
     counterKey(env, op as Parameters<typeof counterKey>[1], "global")));
   owned.add(counterKey(env, "sign-out", "reserve"));
+  for (const option of roleCommandSchema.options) owned.add(roleRequestLimit(env, option.shape.action.value).key);
   for (const option of userCommandSchema.options) owned.add(userRequestLimit(env, option.shape.action.value).key);
   for (const email of [admin, other, missing]) owned.add(counterKey(env, "sign-in", "account", email));
   const register = async (cookie: string) => {
@@ -62,14 +64,16 @@ export async function fixture(pool: Pool, env: NodeJS.Dict<string>, run: (data: 
       const ids = (await tx.select({ id: users.id }).from(users).where(inArray(users.email, [admin, other]))).map(r => r.id);
       for (const id of ids) owned.add(counterKey(env, "change-password", "user", id));
       await tx.delete(rateLimits).where(inArray(rateLimits.key, [...owned]));
-      await tx.delete(auditLogs).where(inArray(auditLogs.entityId, ids));
+      const created = await tx.select({ id: roles.id }).from(roles).where(inArray(roles.createdBy, ids));
+      cleanupRoles.push(...created.map(row => row.id));
+      await tx.delete(auditLogs).where(inArray(auditLogs.entityId, [...ids, ...cleanupRoles]));
       await tx.delete(userRoles).where(inArray(userRoles.userId, ids));
       await tx.delete(sessions).where(inArray(sessions.userId, ids));
       await tx.delete(accounts).where(inArray(accounts.userId, ids));
-      await tx.delete(users).where(eq(users.email, other));
-      await tx.delete(users).where(eq(users.email, admin));
       await tx.delete(rolePermissions).where(inArray(rolePermissions.roleId, cleanupRoles));
       await tx.delete(roles).where(inArray(roles.id, cleanupRoles));
+      await tx.delete(users).where(eq(users.email, other));
+      await tx.delete(users).where(eq(users.email, admin));
       await tx.delete(permissions).where(inArray(permissions.code, [...codes, obsolete]));
     });
     await empty();

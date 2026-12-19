@@ -173,7 +173,7 @@ En 2.6.3.A el panel superior conserva logotipo sobre blanco, nombre, descripció
 
 ## 7. Layout privado
 
-**2.6.5 · Completada y aprobada.** Oscar aprobó la presentación y el funcionamiento del espacio privado. La cabecera blanca muestra la marca, el nombre del usuario y la acción de cierre. En pantallas pequeñas conserva el logotipo y compacta la acción con un icono etiquetado. La opción activa se identifica por el fondo verde, el peso del texto y `aria-current="page"`. En 2.7, «Administración / Usuarios» aparece junto a «Inicio» solo con `users.read`. La bienvenida utiliza el nombre de pila, la fecha de Colombia y el lema institucional.
+**2.6.5 · Completada y aprobada.** Oscar aprobó la presentación y el funcionamiento del espacio privado. La cabecera blanca muestra la marca, el nombre del usuario y la acción de cierre. En pantallas pequeñas conserva el logotipo y compacta la acción con un icono etiquetado. La opción activa se identifica por el fondo verde, el peso del texto y `aria-current="page"`. En 2.7, Administración muestra Usuarios con `users.read` y Roles con `roles.read`. Ambos usan tablas adaptables y formularios modales. En Roles, los permisos se agrupan por módulo con descripciones en español. La bienvenida utiliza el nombre de pila, la fecha de Colombia y el lema institucional.
 
 | Región | Contenido y comportamiento |
 | --- | --- |

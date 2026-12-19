@@ -10,6 +10,7 @@ import { rateLimits } from "../db/schema";
 import { getBetterAuthSecret } from "../env";
 import { AppError } from "../errors/app-error";
 import { handleValidationError } from "../errors/validation-error";
+import type { RoleCommand } from "../../validators/role.validation";
 import type { UserCommand } from "../../validators/user.validation";
 import type { SessionAccess, SessionDb } from "./session";
 
@@ -116,9 +117,17 @@ async function consume(db: SessionDb, seconds: number, main: Counter, ip?: Count
 
 // Presupuestos independientes por operación, sin consumir la cuota del inicio o del cambio personal.
 export function userRequestLimit(env: NodeJS.Dict<string>, action: UserCommand["action"]) {
+  return administrationLimit(env, "users", action);
+}
+
+export function roleRequestLimit(env: NodeJS.Dict<string>, action: RoleCommand["action"]) {
+  return administrationLimit(env, "roles", action);
+}
+
+function administrationLimit(env: NodeJS.Dict<string>, scope: "users" | "roles", action: string) {
   const operation = action === "list" ? "session" : "change-password";
   const { seconds, global } = authLimits[operation];
-  const key = counterKey(env, operation, "global", "users:" + action);
+  const key = counterKey(env, operation, "global", scope + ":" + action);
   return { key, check: (db: SessionDb) => consume(db, seconds, { key, max: global }) };
 }
 

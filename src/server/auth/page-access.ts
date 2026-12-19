@@ -11,6 +11,7 @@ type RouteDefinition = {
 export const privateRoutes = [
   { href: "/home", label: "Inicio", permission: null },
   { href: "/admin/users", label: "Usuarios", permission: PERMISSIONS.USERS_READ },
+  { href: "/admin/roles", label: "Roles", permission: PERMISSIONS.ROLES_READ },
 ] as const satisfies readonly RouteDefinition[];
 
 export type PrivatePath = typeof privateRoutes[number]["href"];

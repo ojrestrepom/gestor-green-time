@@ -3,14 +3,14 @@
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { House, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Users, X } from "lucide-react";
+import { House, Shield, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Users, X } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { BRANDING } from "@/constants/branding";
 import type { NavigationItem } from "@/server/auth/page-access";
 import { signOut } from "@/services/auth.service";
 
-const icons = { "/home": House, "/admin/users": Users };
+const icons = { "/home": House, "/admin/users": Users, "/admin/roles": Shield };
 
 type NavigationProps = {
   items: readonly NavigationItem[];
@@ -26,7 +26,7 @@ function Navigation({ items, compact = false, onNavigate }: NavigationProps) {
         const Icon = icons[href];
         return (
           <div key={href}>
-            {href === "/admin/users" && !compact && (
+            {href === items.find(item => item.href.startsWith("/admin/"))?.href && !compact && (
               <p className="mt-6 mb-2 px-3 text-xs font-medium tracking-wide text-primary-soft uppercase">Administración</p>
             )}
             <a

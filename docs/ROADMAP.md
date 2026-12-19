@@ -94,7 +94,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.6.6 | Protección de rutas y navegación basada en permisos. | Completada y aprobada |
 | 2.6.7 | Página inicial del espacio de trabajo y estados de acceso. | Completada y aprobada |
 | 2.6.8 | Validación funcional desde navegador y cierre. | Completada y aprobada |
-| 2.7 | Gestión de usuarios y roles | En curso. Gestión de usuarios implementada, pendiente de aprobación funcional de Oscar. Gestión de roles pendiente. |
+| 2.7 | Gestión de usuarios y roles | En curso. Oscar aprobó el diseño visual de Usuarios. Roles y permisos implementados, pendientes de aprobación visual. Falta la validación funcional conjunta de ambos módulos. |
 | 2.8 | Validación integral | Pendiente |
 
 **Alcance de las intervenciones**
