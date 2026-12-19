@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { isPermissionCode, type PermissionCode } from "@/constants/permissions";
+import { PERMISSIONS, isPermissionCode, type PermissionCode } from "@/constants/permissions";
 import type { sessionProfile } from "./auth";
 
 type RouteDefinition = {
@@ -10,6 +10,7 @@ type RouteDefinition = {
 
 export const privateRoutes = [
   { href: "/home", label: "Inicio", permission: null },
+  { href: "/admin/users", label: "Usuarios", permission: PERMISSIONS.USERS_READ },
 ] as const satisfies readonly RouteDefinition[];
 
 export type PrivatePath = typeof privateRoutes[number]["href"];

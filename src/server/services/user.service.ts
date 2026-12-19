@@ -54,7 +54,7 @@ function sameRoles(ids: string[], expected: string[]) {
   return found.size === expected.length && expected.every(id => found.has(id));
 }
 
-async function validateRoles(tx: AdministrationTransaction, actor: AuthorizedActor, ids: string[]) {
+export async function validateRoles(tx: AdministrationTransaction, actor: AuthorizedActor, ids: string[]) {
   const rows = await tx.select({
     id: roles.id, reservedCode: roles.code, protectedRole: roles.isSystem, code: rolePermissions.permissionCode,
   })

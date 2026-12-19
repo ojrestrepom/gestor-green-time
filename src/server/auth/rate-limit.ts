@@ -10,6 +10,7 @@ import { rateLimits } from "../db/schema";
 import { getBetterAuthSecret } from "../env";
 import { AppError } from "../errors/app-error";
 import { handleValidationError } from "../errors/validation-error";
+import type { UserCommand } from "../../validators/user.validation";
 import type { SessionAccess, SessionDb } from "./session";
 
 export const authLimits = {
@@ -111,6 +112,14 @@ async function consume(db: SessionDb, seconds: number, main: Counter, ip?: Count
   }
   // Un 429 de IP conserva el consumo global. No mantener bloqueos durante la operación empresarial.
   if (retry !== null) throw new RateLimitError(retry);
+}
+
+// Presupuestos independientes por operación, sin consumir la cuota del inicio o del cambio personal.
+export function userRequestLimit(env: NodeJS.Dict<string>, action: UserCommand["action"]) {
+  const operation = action === "list" ? "session" : "change-password";
+  const { seconds, global } = authLimits[operation];
+  const key = counterKey(env, operation, "global", "users:" + action);
+  return { key, check: (db: SessionDb) => consume(db, seconds, { key, max: global }) };
 }
 
 type Identity = { email: string } | { access: SessionAccess };

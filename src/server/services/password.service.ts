@@ -114,7 +114,7 @@ function unavailable(): never {
   throw new AppError("No se puede garantizar la disponibilidad administrativa.", ERROR_STATUS.CONFLICT, "CONFLICT");
 }
 
-async function findAdministrator(tx: AdministrationTransaction, actorId: string, targetId: string) {
+export async function findAdministrator(tx: AdministrationTransaction, actorId: string, targetId: string) {
   const candidates = await tx.select({ id: users.id }).from(users)
     .innerJoin(userRoles, eq(userRoles.userId, users.id))
     .innerJoin(roles, eq(roles.id, userRoles.roleId))

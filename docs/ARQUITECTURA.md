@@ -62,7 +62,7 @@ Better Auth autentica por correo y contraseña en Node.js. Gestor Green Time com
 
 En `src/server/auth/`, `auth.config.ts` y `auth.ts` están protegidos con `server-only`. La fábrica `createAuthInstances` recibe la conexión y el entorno. `auth.ts` inyecta la conexión del aplicativo y expone `signIn`, `getAccess` y `signOut`. Se retiró la exportación directa de `provision`. No conectar las instancias a rutas hasta completar los controles empresariales.
 
-**Exposición HTTP.** B.2 integra las rutas de sesión y cambio personal. El registro público permanece cerrado. El aprovisionamiento privado carece de handler HTTP y usa `autoSignIn` desactivado. Alta y restablecimiento HTTP quedan para 2.7.
+**Exposición HTTP.** B.2 integra las rutas de sesión y cambio personal. El registro público permanece cerrado. El aprovisionamiento privado carece de handler HTTP y usa `autoSignIn` desactivado. La interfaz administrativa de 2.7 utiliza los servicios autorizados de alta y restablecimiento.
 
 ```mermaid
 flowchart TD
@@ -416,6 +416,26 @@ El cierre utiliza `signOut` y vuelve a `/login` tras la confirmación. Si falla,
 Se amplió el caso HTTPS existente para revisar la entrega de HTML de `/home` con sesión normal, ausente y restringida, y la directiva `no-store`. En Edge aislado con TEST se comprobaron también la denegación, el cierre efectivo, el acceso directo tras salir, el plegado de la barra y la navegación móvil con Escape y retorno del foco.
 
 **Comprobación complementaria de 2.6.8.** Con la compilación que incluye la protección de 2.6.6, Edge aislado en HTTPS local y una identidad sintética de TEST, el acceso anónimo a `/home` volvió a `/login`. Tras autenticarse, el navegador registró la cookie con HttpOnly, Secure, SameSite=Lax, alcance `/` y vencimiento a 24 horas. No fue visible en `document.cookie`. La recarga mantuvo el vencimiento y la opción activa. El cierre eliminó la cookie y un nuevo acceso directo volvió a `/login`. TEST terminó vacío. Se verificaron los atributos almacenados y la eliminación al salir, sin esperar 24 horas ni simular navegación entre sitios.
+
+## Gestión de usuarios
+
+En 2.7, `/admin/users` y el enlace Administración / Usuarios requieren `users.read`. El listado consulta PostgreSQL por nombre o correo con una pausa de 350 ms, estado y rol. La búsqueda es literal y sin distinción de mayúsculas. La paginación de 20 filas ordena por nombre e identificador. La lectura usa una instantánea consistente y excluye credenciales y sesiones.
+
+`POST /api/users` utiliza JSON estricto con la operación en `action`, origen exacto, límite de cuerpo y respuestas `no-store`. La búsqueda también va en el cuerpo para evitar incluir datos personales en la URL. Los contadores PostgreSQL se separan por operación mediante HMAC. Se reutiliza el límite global de consulta de sesión para listar y el global de cambio personal para cada escritura, sin consumir los contadores de autenticación.
+
+| Acción | Autorización y efecto |
+| --- | --- |
+| list | `users.read`. Incluye las asignaciones y opciones de filtro. |
+| create | `users.create` y `users.assign-roles`. Reutiliza el alta transaccional. |
+| update | `users.update`. Perfil limitado a nombres, apellidos, correo, teléfono y cargo. Cambiar el correo elimina su verificación. |
+| status | `users.change-status`. Activar exige credencial coherente y rol activo. Inactivar conserva la cuenta y revoca sus sesiones. |
+| roles | `users.assign-roles`. Conserva asignaciones sin cambios, admite retirar roles y solo añade roles activos delegables. |
+| revoke | `users.revoke-sessions`. Revoca todas las sesiones y audita la cantidad. |
+| reset | `users.reset-password`. Reutiliza la recuperación asistida tras verificar externamente la identidad. |
+
+El servidor comprueba cada permiso y la autoridad sobre el destinatario. Las nuevas escrituras usan el bloqueo administrativo compartido y revalidan al actor bajo bloqueo. Los cambios de estado y asignaciones evalúan la capacidad administrativa resultante, incluida la vigencia y consistencia de la credencial. La auditoría se confirma en la misma transacción. El alta y el restablecimiento muestran la temporal una sola vez tras confirmar la transacción. Debe entregarse por un canal seguro. Si se pierde la respuesta, comprobar el resultado antes de solicitar otra emisión.
+
+La prueba selectiva `node --import tsx --test tests/http/users.test.ts` invoca los manejadores en TEST migrado y vacío, sin otros escritores. Incluye paginación, denegación de autoescalamiento, auditoría, revocación y bajas simultáneas. Usa la limpieza dirigida de la infraestructura HTTP.
 
 ## Criterio de integridad de DEV tras 2.6.3.B
 

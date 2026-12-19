@@ -76,7 +76,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.5.8.C.3.2.A | Instrumento de diagnóstico | Completada y aprobada |
 | 2.5.8.C.3.2.B | Ejecución funcional real | Completada y aprobada |
 | 2.5.8.C.3.2.C | Verificación persistente y cierre | Completada y aprobada |
-| 2.6 | Layout principal y rutas protegidas | Pendiente de aprobación final de Oscar |
+| 2.6 | Layout principal y rutas protegidas | Completada y aprobada |
 | 2.6.1 | Diseño visual, identidad gráfica y experiencia de usuario. | Completada y aprobada |
 | 2.6.2 | Componentes visuales y estilos transversales. | Completada y aprobada |
 | 2.6.2.A | Identidad gráfica | Completada y aprobada |
@@ -92,9 +92,9 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.6.4.C | Validación integral y cierre | Completada y aprobada |
 | 2.6.5 | Layout privado, encabezado y menú de navegación. | Completada y aprobada |
 | 2.6.6 | Protección de rutas y navegación basada en permisos. | Completada y aprobada |
-| 2.6.7 | Página inicial del espacio de trabajo y estados de acceso. | Pendiente de aprobación final de Oscar |
-| 2.6.8 | Validación funcional desde navegador y cierre. | Pendiente de aprobación final de Oscar |
-| 2.7 | Gestión de usuarios y roles | Pendiente |
+| 2.6.7 | Página inicial del espacio de trabajo y estados de acceso. | Completada y aprobada |
+| 2.6.8 | Validación funcional desde navegador y cierre. | Completada y aprobada |
+| 2.7 | Gestión de usuarios y roles | En curso. Gestión de usuarios implementada, pendiente de aprobación funcional de Oscar. Gestión de roles pendiente. |
 | 2.8 | Validación integral | Pendiente |
 
 **Alcance de las intervenciones**
@@ -112,7 +112,7 @@ La [guía oficial de diseño visual](DISENO_VISUAL.md) orienta 2.6. La división
 - **2.5.7.B** unifica cambio obligatorio y voluntario con revalidación, revocación y auditoría.
 - **2.5.7.C** restablece credenciales con autorización, protección de disponibilidad administrativa para esta operación, emisión temporal, revocación y auditoría.
 - **2.5.8.A** implementa la inicialización única desde terminal y la verifica en TEST. Incluye dos correcciones del alta ordinaria, la protección de SYSTEM_ADMIN y la autorización transaccional desde la consulta inicial hasta la comprobación final.
-- **2.5.8.B.2** expone inicio, cierre y consulta de sesión y cambio personal de contraseña. La reserva de revocación se activa solo ante 429 ordinario, según DT-2.5.8.B-17. La exposición de alta y restablecimiento corresponde a 2.7.
+- **2.5.8.B.2** expone inicio, cierre y consulta de sesión y cambio personal de contraseña. La reserva de revocación se activa solo ante 429 ordinario, según DT-2.5.8.B-17. En 2.7 se conectaron el alta y el restablecimiento a la [gestión de usuarios](ARQUITECTURA.md#gestión-de-usuarios).
 - **Ajuste previo a 2.5.8.C completado y aprobado.** Se declaró `better-call` 1.4.9 directamente, conservando las copias 1.4.9 y 1.4.6 y el árbol resuelto. HEAD superó la verificación HTTPS sin modificar el Route Handler. Se conservaron las 281 pruebas anteriores y se añadió una de HEAD. La línea base aprobada comprende 282 pruebas distintas (125 unitarias, 149 de integración y 8 HTTPS). DEV conservó su huella y TEST quedó vacío. Ambas auditorías de npm mantienen los cuatro hallazgos moderados de la misma cadena de `esbuild`, detallados en [Decisiones](DECISIONES.md).
 - **2.5.8.C** concluyó con el recorrido real de Oscar en DEV y la comprobación persistente de la revocación. Se mantienen 290 pruebas automatizadas distintas (133 unitarias, 149 de integración y 8 HTTPS). La validación manual se registra por separado. El cierre técnico de 2.5 queda listo para revisión final y publicación por Oscar.
 - **Planificación entre fases.** Después de completar y aprobar la fase 02 y antes de iniciar la fase 03 se evaluará extraer una plantilla empresarial independiente y reutilizable. La evaluación no anticipa cambios de arquitectura ni la creación de un repositorio.

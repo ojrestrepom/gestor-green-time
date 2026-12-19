@@ -3,14 +3,14 @@
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { House, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { House, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Users, X } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { BRANDING } from "@/constants/branding";
 import type { NavigationItem } from "@/server/auth/page-access";
 import { signOut } from "@/services/auth.service";
 
-const icons = { "/home": House };
+const icons = { "/home": House, "/admin/users": Users };
 
 type NavigationProps = {
   items: readonly NavigationItem[];
@@ -25,17 +25,21 @@ function Navigation({ items, compact = false, onNavigate }: NavigationProps) {
       {items.map(({ href, label }) => {
         const Icon = icons[href];
         return (
-          <a
-            key={href}
-            href={href}
-            aria-current={pathname === href ? "page" : undefined}
-            title={compact ? label : undefined}
-            onClick={onNavigate}
-            className={`flex min-h-11 items-center gap-3 rounded-lg hover:bg-primary-hover aria-[current=page]:bg-primary aria-[current=page]:font-semibold ${compact ? "justify-center" : "px-3"}`}
-          >
-            <Icon aria-hidden="true" className="size-5 shrink-0" />
-            <span className={compact ? "sr-only" : undefined}>{label}</span>
-          </a>
+          <div key={href}>
+            {href === "/admin/users" && !compact && (
+              <p className="mt-6 mb-2 px-3 text-xs font-medium tracking-wide text-primary-soft uppercase">Administración</p>
+            )}
+            <a
+              href={href}
+              aria-current={pathname === href ? "page" : undefined}
+              title={compact ? label : undefined}
+              onClick={onNavigate}
+              className={`flex min-h-11 items-center gap-3 rounded-lg hover:bg-primary-hover aria-[current=page]:bg-primary aria-[current=page]:font-semibold ${compact ? "justify-center" : "px-3"}`}
+            >
+              <Icon aria-hidden="true" className="size-5 shrink-0" />
+              <span className={compact ? "sr-only" : undefined}>{label}</span>
+            </a>
+          </div>
         );
       })}
     </nav>

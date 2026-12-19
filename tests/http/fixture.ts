@@ -6,7 +6,8 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import type { Pool } from "pg";
 import { permissionCatalog } from "../../src/constants/permissions";
 import * as schema from "../../src/server/db/schema";
-import { counterKey } from "../../src/server/auth/rate-limit";
+import { userCommandSchema } from "../../src/validators/user.validation";
+import { counterKey, userRequestLimit } from "../../src/server/auth/rate-limit";
 import { syncPermissions } from "../../src/server/services/permission.service";
 import { bootstrapAdmin } from "../../src/server/services/bootstrap.service";
 import { createUserWithDatabase } from "../../src/server/services/user.service";
@@ -37,6 +38,7 @@ export async function fixture(pool: Pool, env: NodeJS.Dict<string>, run: (data: 
   const owned = new Set(["sign-in", "change-password", "session", "sign-out"].map(op =>
     counterKey(env, op as Parameters<typeof counterKey>[1], "global")));
   owned.add(counterKey(env, "sign-out", "reserve"));
+  for (const option of userCommandSchema.options) owned.add(userRequestLimit(env, option.shape.action.value).key);
   for (const email of [admin, other, missing]) owned.add(counterKey(env, "sign-in", "account", email));
   const register = async (cookie: string) => {
     const { readSignedToken } = await import("../../src/server/auth/auth");
