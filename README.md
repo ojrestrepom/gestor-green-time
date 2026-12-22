@@ -1,5 +1,7 @@
 # Gestor Green Time
 
+La [fase 02 · Administración y seguridad](docs/ROADMAP.md#cierre-de-la-fase-02) está cerrada. La siguiente actividad será crear una plantilla empresarial independiente y reutilizable antes de la fase 03.
+
 ## Ejecución
 
 - `npm run dev` inicia el servidor de desarrollo en [localhost:3000](http://localhost:3000).
@@ -17,11 +19,11 @@ Las pruebas de `tests/unit/` usan datos sintéticos y clases reales de pg y Driz
 ## PostgreSQL y Drizzle ORM
 
 1. Instala las dependencias con `npm ci` en un clon nuevo.
-2. Inicia PostgreSQL (entorno local probado con 18.3) en `localhost:5432`. Usa la base `green_time_dev` en UTF8 con `green_time_app` como propietario y permiso de creación en el esquema `public`.
+2. Inicia PostgreSQL (entorno local reconstruido y validado en Windows 10 con 19.0) en `localhost:5432`. Usa la base `green_time_dev` en UTF8 con `green_time_app` como propietario y permiso de creación en el esquema `public`.
 3. Si aún no existe `.env.local`, copia `.env.example` a `.env.local` en la raíz. Sustituye `REEMPLAZAR` por la contraseña local en `DATABASE_URL`. Codifica los caracteres reservados de la contraseña con codificación porcentual. Mantén las credenciales fuera de Git.
 4. Ejecuta `npm run db:check` para consultar la base, el usuario y la versión del servidor en modo de solo lectura.
 
-El esquema en `src/server/db/schema.ts` exporta diez tablas de administración y seguridad. La [primera migración](drizzle/0000_initial_administration.sql) se aplicó y verificó en `green_time_dev`. Al cierre de 2.3.3 las diez tablas están vacías, sin usuarios, roles ni permisos registrados.
+El esquema en `src/server/db/schema.ts` exporta diez tablas de administración y seguridad. La [primera migración](drizzle/0000_initial_administration.sql) se aplicó y verificó en `green_time_dev`. En DEV ya se sincronizaron los 13 permisos y el rol `SYSTEM_ADMIN` y se creó el primer administrador.
 
 ### Procedimiento de migraciones
 
@@ -36,7 +38,7 @@ Ejecuta `npm run db:studio` y abre [Drizzle Studio](https://local.drizzle.studio
 
 ## Configuración de Better Auth
 
-La actividad 2.3.1 prepara las opciones de servidor. La actividad 2.3.2 define el esquema Drizzle. Better Auth funciona mediante su API interna. Las cuatro rutas de autenticación están disponibles. La interfaz de acceso sigue pendiente. Los comandos actuales de base de datos no requieren las variables de autenticación.
+La actividad 2.3.1 prepara las opciones de servidor. La actividad 2.3.2 define el esquema Drizzle. Better Auth funciona mediante su API interna. Las cuatro rutas de autenticación están disponibles. El acceso se realiza por `/login`. Desde el espacio privado se gestionan usuarios y roles en `/admin/users` y `/admin/roles` según los permisos efectivos. Los comandos actuales de base de datos no requieren las variables de autenticación.
 
 Configura manualmente estas variables en `.env.local` sin sobrescribir `DATABASE_URL`. En producción usa secretos independientes del entorno de desarrollo.
 
@@ -57,7 +59,7 @@ El inicio de sesión y la sustitución de credenciales se coordinan por usuario 
 
 El servidor dispone de `provisionUser(tx, input, temporaryPassword, env)` y `generateTemporaryPassword()`. Solo la operación transaccional puede registrar una identidad inactiva mediante Better Auth. Mantén la contraseña en memoria, sin imprimirla ni incluirla en registros de auditoría. El resultado interno no confirma el COMMIT.
 
-`createUser(input)` exige sesión habilitada, `users.create`, `users.assign-roles` y autoridad sobre los permisos concedidos. Confirma perfil, credencial, roles, activación y tres evidencias antes de devolver la contraseña inicial de 24 horas. No registrar ni almacenar el resultado. No hay endpoint ni comando de creación. Ver [arquitectura](docs/ARQUITECTURA.md).
+`createUser(input)` exige sesión habilitada, `users.create`, `users.assign-roles` y autoridad sobre los permisos concedidos. Confirma perfil, credencial, roles, activación y tres evidencias antes de devolver la contraseña inicial de 24 horas. No registrar ni almacenar el resultado. El alta se realiza mediante `POST /api/users` con autorización en el servidor. No existe registro público. Ver [arquitectura](docs/ARQUITECTURA.md).
 
 ## Autorización en el servidor
 
@@ -109,7 +111,7 @@ Antes de pedir información comprueba el destino. Solicita nombres, apellidos, c
 
 ## Validación privada del primer administrador
 
-**Validación real completada por Oscar y revocación confirmada en DEV.** El procedimiento siguiente queda como referencia para futuras ejecuciones autorizadas. El instrumento es independiente de las suites automáticas y de la futura interfaz.
+**Validación real completada por Oscar y revocación confirmada en DEV.** El procedimiento siguiente queda como referencia para futuras ejecuciones autorizadas. El instrumento es independiente de las suites automáticas y de la interfaz web.
 
 1. Desde la raíz en una terminal local de confianza, iniciar `npm run dev`. Comprobar que el servidor pertenece a este proyecto, usa DEV y coincide con el origen de BETTER_AUTH_URL. No continuar si el puerto está ocupado por otro proceso. Evitar clientes concurrentes y registros de depuración HTTP.
 2. En una segunda terminal interactiva en la misma raíz ejecutar `npm run auth:verify` sin argumentos ni redirecciones. La consulta anónima inicial ya consume cuota. Solo después de verificar DEV y el servidor aparecerán los campos de correo y contraseña definitiva. Escribir cada dato y pulsar Enter. Ambos se ocultan.

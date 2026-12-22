@@ -226,7 +226,7 @@ El responsable revisó y aprobó el restablecimiento administrativo (2.5.7.C) y 
 
 **Línea base aprobada al cierre de 2.5.7.** Las 105 pruebas unitarias y 110 de integración suman 215 pruebas distintas. La suite de integración se ejecutó satisfactoriamente dos veces. Se verificaron los ciclos empresariales completos de incorporación y recuperación asistida de usuarios en el servidor.
 
-La protección de disponibilidad administrativa cubre los restablecimientos y depende del protocolo compartido de bloqueos. Su aplicación a las demás operaciones administrativas sigue pendiente. El procedimiento de recuperación asistida debe verificar la identidad del solicitante. Quedan pendientes la recuperación extraordinaria del administrador, la exposición HTTP administrativa, la entrega segura de contraseñas temporales, la validación en navegador, los eventos de seguridad fallidos y el endurecimiento de privilegios de PostgreSQL antes de producción.
+La protección de disponibilidad administrativa cubre los restablecimientos y depende del protocolo compartido de bloqueos. En 2.7 se extendió a los cambios de estado, asignaciones y permisos que pueden reducir la capacidad administrativa. El procedimiento de recuperación asistida debe verificar la identidad del solicitante. Quedan pendientes la recuperación extraordinaria del administrador, la exposición HTTP administrativa, la entrega segura de contraseñas temporales, la validación en navegador, los eventos de seguridad fallidos y el endurecimiento de privilegios de PostgreSQL antes de producción.
 
 | Decisión | Diseño aprobado | Estado |
 | --- | --- | --- |
@@ -355,9 +355,9 @@ La prueba HTTPS de `HEAD /api/auth/session` verificó el comportamiento automát
 
 **Línea base aprobada.** Las 281 pruebas aprobadas de B.2 más una nueva prueba HTTPS suman 282 pruebas distintas según Node Test Runner, distribuidas en 125 unitarias, 149 de integración y 8 HTTPS. La verificación del ajuste confirmó la conservación de la huella de los 27 registros de DEV y la limpieza de las diez tablas de TEST. Se conserva el cierre aprobado de B y B.2. En ese momento la inicialización de DEV seguía pendiente de autorización.
 
-## Evaluación de una plantilla empresarial reutilizable
+## Plantilla empresarial reutilizable
 
-Después de completar y aprobar la fase 02 y antes de iniciar la fase 03, se evaluará extraer una plantilla independiente que conserve la infraestructura transversal, los módulos administrativos, la arquitectura, la documentación generalizable y las pruebas automatizadas. Se excluirán los datos reales, secretos, credenciales y la lógica específica del negocio de Green Time. Esta decisión de planificación no autoriza iniciar la extracción, crear el repositorio ni adaptar anticipadamente la arquitectura.
+La siguiente actividad acordada tras el cierre de la fase 02 y antes de iniciar la fase 03 será crear una plantilla independiente que conserve la infraestructura transversal, los módulos administrativos, la arquitectura, la documentación generalizable y las pruebas automatizadas. Se excluirán los datos reales, secretos, credenciales y la lógica específica del negocio de Green Time. Esta decisión de planificación no autoriza iniciar la extracción, crear el repositorio ni adaptar anticipadamente la arquitectura.
 
 ## Validación privada del administrador · 2.5.8.C
 
@@ -399,7 +399,7 @@ El rol SYSTEM_ADMIN sigue activo y protegido con los 13 permisos efectivos. No q
 
 Las cuatro consultas de sesión incluyen la anónima inicial, la autenticada y las dos posteriores al cierre. Un único inicio consumió dos dimensiones. Las claves coincidieron con las derivadas por HMAC en el espacio propio. Las ventanas resultaron coherentes con el último acceso. No hubo cuota por IP ni reserva excepcional. Los contadores se conservaron.
 
-**Seguimiento posterior.** Validar autenticación y cookies en navegador y proteger rutas e interfaces. Antes de producción verificar el proxy y la fuente de IP, organizar la limpieza periódica de contadores, evaluar límites, concurrencia y tiempos máximos de recepción, coordinar la rotación de secretos, preparar la recuperación extraordinaria de administradores, registrar eventos de seguridad fallidos y asegurar los privilegios e integridad de la auditoría en PostgreSQL. Resolver los cuatro hallazgos moderados asociados a GHSA-67mh-4wv8-2f99 antes del despliegue. Evaluar la plantilla independiente tras completar y aprobar la fase 02 y antes de iniciar la fase 03.
+**Seguimiento posterior.** La validación de autenticación, cookies y rutas privadas quedó registrada en 2.6 y 2.7. Antes de producción verificar el proxy y la fuente de IP, organizar la limpieza periódica de contadores, evaluar límites, concurrencia y tiempos máximos de recepción, coordinar la rotación de secretos, preparar la recuperación extraordinaria de administradores, registrar eventos de seguridad fallidos y asegurar los privilegios e integridad de la auditoría en PostgreSQL. Resolver los cuatro hallazgos moderados asociados a GHSA-67mh-4wv8-2f99 antes del despliegue.
 
 ## Diseño visual, identidad gráfica y experiencia de usuario · 2.6.1
 

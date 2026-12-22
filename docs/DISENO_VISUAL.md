@@ -287,7 +287,7 @@ En 2.6.8 se consolidaron las evidencias de formularios, cookies, redirecciones, 
 
 Mantener la identidad en recursos, constantes de marca y variables CSS. Un botón debe expresar una función como «principal» o «destructiva» sin incluir colores corporativos literales. Los componentes de composición podrán recibir el nombre y el logotipo sin acoplar los controles básicos a Green Time.
 
-No desarrollar un motor de temas, personalización dinámica ni infraestructura multiempresa. Tras completar y aprobar la fase 02 y antes de iniciar la fase 03 se evaluará la extracción de una plantilla empresarial independiente y reutilizable, según la [decisión de planificación](DECISIONES.md#evaluación-de-una-plantilla-empresarial-reutilizable). Se excluirán datos reales, secretos, credenciales y lógica específica del negocio.
+No desarrollar un motor de temas, personalización dinámica ni infraestructura multiempresa. Tras el cierre de la fase 02 y antes de iniciar la fase 03 se creará una plantilla empresarial independiente y reutilizable, según la [decisión de planificación](DECISIONES.md#plantilla-empresarial-reutilizable). Se excluirán datos reales, secretos, credenciales y lógica específica del negocio.
 
 ## 12. Organización prevista
 

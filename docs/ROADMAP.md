@@ -22,14 +22,14 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 - **Aceptación** — Green Time revisa y aprueba ambos documentos. Su elaboración por sí sola no cierra la fase.
 - **Decisiones pendientes** — Validar la clasificación inicial y las prioridades de desarrollo.
 
-### 02 · Administración y seguridad — En curso
+### 02 · Administración y seguridad — Completada
 
 - **Objetivo** — Controlar el acceso e identificar responsables.
 - **Alcance** — RF-ADM y protección de operaciones en el servidor.
 - **Dependencias** — 01 y validación de responsabilidades.
 - **Entregables** — Gestión de cuentas, autenticación y autorización.
 - **Aceptación** — Una cuenta activa realiza las acciones permitidas, las restricciones se aplican en el servidor y se identifica al responsable.
-- **Decisiones pendientes** — Concretar la matriz operativa de roles y permisos. Tras el [cierre de autenticación](DECISIONES.md) quedan pendientes la protección del último administrador en operaciones futuras y la validación de la infraestructura de IP confiable.
+- **Seguimiento funcional** — La matriz de roles por función operativa (RF-ADM-004) sigue pendiente de validación con Oscar al definir los procesos.
 
 | Actividad | Alcance | Estado |
 | --- | --- | --- |
@@ -94,18 +94,34 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 | 2.6.6 | Protección de rutas y navegación basada en permisos. | Completada y aprobada |
 | 2.6.7 | Página inicial del espacio de trabajo y estados de acceso. | Completada y aprobada |
 | 2.6.8 | Validación funcional desde navegador y cierre. | Completada y aprobada |
-| 2.7 | Gestión de usuarios y roles | En curso. Oscar aprobó el diseño visual de Usuarios. Roles y permisos implementados, pendientes de aprobación visual. Falta la validación funcional conjunta de ambos módulos. |
-| 2.8 | Validación integral | Pendiente |
+| 2.7 | Gestión de usuarios y roles | Completada y aprobada funcionalmente por Oscar |
+| 2.8 | Validación integral | Completada sin bloqueantes para la fase 02 |
 
-**Alcance de las intervenciones**
+#### Cierre de la fase 02
+
+**2.7.** Oscar creó roles personalizados, asignó permisos y roles a usuarios nuevos y validó el acceso con contraseña temporal y cambio obligatorio. Con `users.read` pudo listar usuarios sin habilitar acciones no autorizadas. El acceso directo a `/admin/roles` estaba restringido. Al conceder `roles.read` obtuvo acceso sin reiniciar sesión y al revocarlo volvió a quedar restringido al recargar.
+
+**2.8.** Se contrastaron los [requerimientos confirmados](REQUERIMIENTOS.md) con la validación anterior, los resultados previos de 2.5 y 2.6 y la revisión de los servicios y casos de prueba existentes. No se repitieron las suites ni se modificaron datos.
+
+| Criterio aceptado | Evidencia |
+| --- | --- |
+| Cuenta activa y acciones permitidas (RF-ADM-001, 002 y 005) | Alta privada y autenticación validadas. El servicio de usuarios controla la activación y revoca sesiones al inactivar. `tests/http/users.test.ts` cubre cambios de estado y bajas concurrentes. |
+| Restricciones en el servidor (RF-ADM-003) | Permisos efectivos por solicitud según roles activos. Los servicios revalidan la autoridad bajo bloqueo. Las pruebas HTTP de usuarios y roles contemplan autoescalamiento, protección de SYSTEM_ADMIN y conservación del último administrador. |
+| Responsable identificado (RF-ADM-006) | Las escrituras administrativas toman el actor de la sesión y registran la evidencia en la misma transacción. `tests/integration/audit.test.ts` comprueba la identidad registrada y las pruebas administrativas cubren la reversión. |
+
+Oscar confirmó la reconstrucción en Windows 10 con PostgreSQL 19.0 mediante migraciones y scripts existentes, las conexiones y el aislamiento de DEV y TEST, el administrador inicial y el acceso al aplicativo.
+
+**Antes de producción** quedan los controles de infraestructura, recuperación, eventos fallidos, privilegios de auditoría y dependencias detallados en [Decisiones](DECISIONES.md). El cierre acredita el alcance funcional de la fase en desarrollo.
+
+#### Antecedentes de implementación
 
 La [guía oficial de diseño visual](DISENO_VISUAL.md) orienta 2.6. La división en actividades es organizativa. Toda ruta privada debe tener protección efectiva en el servidor desde que se exponga, incluso antes de 2.6.6. 2.6.2.A incorpora la marca y la portada provisional. 2.6.2.B integra los fundamentos visuales y Lucide React. 2.6.2.C aporta los cinco componentes básicos. 2.6.3.A los reúne en `/login`. 2.6.3.B habilita el inicio y cierre de sesión con estados provisionales de acceso. En 2.6.3.C Oscar validó el recorrido con su cuenta real de administrador en DEV. El dictamen final fue **VALIDACIÓN INTEGRAL CONFORME**. La portada `/` se conserva. En 2.6.5, `/home` ofrece un inicio sencillo protegido en el servidor. En 2.6.6 el servidor aplica una política común al acceso directo y al menú. La página existente satisface 2.6.7 con saludo, fecha y acceso según la sesión, sin indicadores ficticios ni enlaces a módulos futuros. Para 2.6.8 se reutilizaron los recorridos aprobados de autenticación, cambio obligatorio y navegación, y se completó la [verificación de cookies y acceso privado](ARQUITECTURA.md).
 
 - **2.5.1.C** cubre identidades sintéticas, almacenamiento de credenciales, autenticación nativa, persistencia y recuperación de sesiones y la [política Unicode](DECISIONES.md).
 - **2.5.2** aplica vigencia, revocación, validación de usuarios activos y restricciones de acceso según el estado de las credenciales.
 - **2.5.3** define los permisos en código y sincroniza el catálogo y el rol administrador del sistema. La inicialización de DEV fue autorizada, ejecutada y verificada.
-- **2.5.4** aporta resolución de permisos efectivos y comprobaciones RBAC por solicitud. El alta ya aplica la delegación transaccional. Faltan los demás servicios y la protección del último administrador.
-- **2.5.5** aporta contratos y registro transaccional de auditoría. Quedan pendientes la integración en las demás operaciones empresariales y la separación de privilegios antes de producción.
+- **2.5.4** aporta resolución de permisos efectivos y comprobaciones RBAC por solicitud. El alta ya aplica la delegación transaccional. En 2.7 se extendieron los controles a la gestión de usuarios y roles.
+- **2.5.5** aporta contratos y registro transaccional de auditoría. Los módulos futuros deberán integrarlo en sus escrituras.
 - **2.5.6.A** crea identidad inactiva y credencial en una transacción inyectada. Incluye generación de claves temporales y control de duplicados.
 - **2.5.6.B** coordina autorización, concurrencia administrativa, autoridad delegable, roles, vencimiento, activación y auditoría. La entrega de la temporal exige un COMMIT exitoso.
 - **2.5.7.A** reutiliza la política Unicode y coordina la verificación y sustitución privada de credenciales con el inicio de sesión.
@@ -115,9 +131,12 @@ La [guía oficial de diseño visual](DISENO_VISUAL.md) orienta 2.6. La división
 - **2.5.8.B.2** expone inicio, cierre y consulta de sesión y cambio personal de contraseña. La reserva de revocación se activa solo ante 429 ordinario, según DT-2.5.8.B-17. En 2.7 se conectaron el alta y el restablecimiento a la [gestión de usuarios](ARQUITECTURA.md#gestión-de-usuarios).
 - **Ajuste previo a 2.5.8.C completado y aprobado.** Se declaró `better-call` 1.4.9 directamente, conservando las copias 1.4.9 y 1.4.6 y el árbol resuelto. HEAD superó la verificación HTTPS sin modificar el Route Handler. Se conservaron las 281 pruebas anteriores y se añadió una de HEAD. La línea base aprobada comprende 282 pruebas distintas (125 unitarias, 149 de integración y 8 HTTPS). DEV conservó su huella y TEST quedó vacío. Ambas auditorías de npm mantienen los cuatro hallazgos moderados de la misma cadena de `esbuild`, detallados en [Decisiones](DECISIONES.md).
 - **2.5.8.C** concluyó con el recorrido real de Oscar en DEV y la comprobación persistente de la revocación. Se mantienen 290 pruebas automatizadas distintas (133 unitarias, 149 de integración y 8 HTTPS). La validación manual se registra por separado. El cierre técnico de 2.5 queda listo para revisión final y publicación por Oscar.
-- **Planificación entre fases.** Después de completar y aprobar la fase 02 y antes de iniciar la fase 03 se evaluará extraer una plantilla empresarial independiente y reutilizable. La evaluación no anticipa cambios de arquitectura ni la creación de un repositorio.
 
 La primera migración se aprobó, aplicó y [verificó en desarrollo](MODELO_DATOS.md). El responsable del proyecto aprobó la actividad 2.4. En 2.5 se verificaron los controles de identidad, credenciales, roles, auditoría, recuperación de fallos y exclusión concurrente del primer administrador. Validar la recuperación extraordinaria antes de producción.
+
+#### Siguiente actividad · Plantilla empresarial
+
+Antes de la fase 03 se creará una [plantilla empresarial reutilizable e independiente](DECISIONES.md#plantilla-empresarial-reutilizable). La extracción queda pendiente de inicio.
 
 ### 03 · Catálogos y productos — Pendiente
 
