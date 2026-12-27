@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
+import { Help } from "@/components/help/Help";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { FormField } from "@/components/ui/FormField";
@@ -122,6 +123,7 @@ export function UserDialog({ data, user, onClose }: Props) {
       className="m-auto max-h-[90dvh] w-[32rem] max-w-[94vw] rounded-xl bg-surface p-6 text-foreground shadow-xl backdrop:bg-foreground/40">
       <div className="mb-4 flex items-center justify-between gap-2">
         <h2 id="user-title" className="text-xl font-semibold">{title}</h2>
+        <Help topic={expires || action === "reset" || action === "revoke" ? "sessions" : "users"} />
         <Button variant="ghost" icon={X} aria-label="Cerrar" disabled={busy} onClick={close} />
       </div>
       {user && <div className="mb-4 wrap-anywhere">
@@ -152,7 +154,7 @@ export function UserDialog({ data, user, onClose }: Props) {
                 <>
                   <FormField label="Nombres" required><Input name="firstName" defaultValue={user?.firstName} maxLength={100} /></FormField>
                   <FormField label="Apellidos" required><Input name="lastName" defaultValue={user?.lastName} maxLength={100} /></FormField>
-                  <FormField label="Correo electrónico" required>
+                  <FormField hint={["users", "Correo electrónico"]} label="Correo electrónico" required>
                     <Input name="email" type="email" defaultValue={user?.email} maxLength={254} />
                   </FormField>
                   <FormField label="Teléfono"><Input name="phone" type="tel" defaultValue={user?.phone ?? ""} maxLength={30} /></FormField>
@@ -161,7 +163,7 @@ export function UserDialog({ data, user, onClose }: Props) {
               )}
               {(action === "create" || action === "roles") && (
                 <fieldset className="grid gap-2">
-                  <legend className="mb-2 font-semibold">{action === "create" ? "Roles (mínimo uno)" : "Roles asignados"}</legend>
+                  <legend className="mb-2 font-semibold">{action === "create" ? "Roles (mínimo uno)" : "Roles asignados"}<Help hint={["users", "Roles asignados"]} /></legend>
                   {data.roles.filter(r => r.active || user?.roleIds.includes(r.id)).map(role => (
                     <label key={role.id} className="flex items-center gap-2 py-1">
                       <input type="checkbox" name="roleIds" value={role.id} className="size-4 accent-primary"
@@ -173,7 +175,7 @@ export function UserDialog({ data, user, onClose }: Props) {
               )}
               {action === "reset" && <>
                 <Alert variant="warning">Se sustituirá la contraseña y se cerrarán todas las sesiones.</Alert>
-                <label><input type="checkbox" required /> Verifiqué la identidad del solicitante.</label>
+                <label><input type="checkbox" required /> Verifiqué la identidad del solicitante.</label><Help hint={["sessions", "Restablecer contraseña"]} />
               </>}
               {(action === "revoke" || (action === "status" && user?.isActive)) &&
                 <Alert variant="warning">Se cerrarán todas las sesiones de esta cuenta.</Alert>}

@@ -1,8 +1,11 @@
 import { cloneElement, useId, type ReactElement } from "react";
+import type { Hint } from "@/content/help";
+import { Help } from "@/components/help/Help";
 import type { InputProps } from "./Input";
 
 export type FormFieldProps = {
   label: string;
+  hint?: Hint;
   htmlFor?: string;
   required?: boolean;
   description?: string;
@@ -11,7 +14,7 @@ export type FormFieldProps = {
 };
 
 export function FormField({
-  label, htmlFor, required, description, error, children,
+  label, hint, htmlFor, required, description, error, children,
 }: FormFieldProps) {
   const uid = useId();
   const control = children.props;
@@ -25,10 +28,13 @@ export function FormField({
 
   return (
     <div className="grid min-w-0 gap-1.5 wrap-anywhere">
-      <label htmlFor={id} className="font-medium">
-        {label}
-        {mandatory && <span aria-hidden="true" className="text-danger"> *</span>}
-      </label>
+      <div className="flex items-center">
+        <label htmlFor={id} className="font-medium">
+          {label}
+          {mandatory && <span aria-hidden="true" className="text-danger"> *</span>}
+        </label>
+        {hint && <Help hint={hint} />}
+      </div>
       {cloneElement(children, {
         id,
         required: mandatory,

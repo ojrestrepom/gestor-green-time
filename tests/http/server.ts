@@ -17,6 +17,7 @@ async function serve() {
   const hostname = "127.0.0.1";
   process.exitCode = 12;
   const { pool, env } = await prepare("https://" + hostname);
+  process.env.GREEN_TIME_HTTP_TEST = "1";
   process.exitCode = 13;
   const server = createServer({ key: pem, cert });
   server.listen(0, hostname);

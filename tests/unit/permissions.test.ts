@@ -7,11 +7,11 @@ import {
 import { parseLocalConfig, withLocalDatabase } from "../../scripts/lib/local-db";
 
 test("catálogo único, completo y coherente con las referencias", () => {
-  assert.equal(permissionCatalog.length, 13);
-  assert.equal(new Set(Object.values(PERMISSIONS)).size, 13);
+  assert.equal(permissionCatalog.length, 26);
+  assert.equal(new Set(Object.values(PERMISSIONS)).size, 26);
   assert.deepEqual(Object.values(PERMISSIONS), permissionCatalog.map(p => p.code));
   for (const p of permissionCatalog) {
-    assert.match(p.code, /^(users|roles|permissions)\.[a-z]+(?:-[a-z]+)*$/);
+    assert.match(p.code, /^(users|roles|permissions|catalogs|products)\.[a-z]+(?:-[a-z]+)*$/);
     assert.equal(p.module, p.code.split(".")[0]);
     assert.ok(p.name.trim() && p.description.trim() && isPermissionCode(p.code));
     const key = p.code.toUpperCase().replace(/[.-]/g, "_");
@@ -32,7 +32,7 @@ test("rol protegido y diez capacidades esenciales reconocidas", () => {
   assert.equal(new Set(ESSENTIAL_ADMIN_PERMISSIONS).size, 10);
   assert.ok(ESSENTIAL_ADMIN_PERMISSIONS.every(isPermissionCode));
   assert.deepEqual([...ESSENTIAL_ADMIN_PERMISSIONS], Object.values(PERMISSIONS).filter(code =>
-    !["users.update", "users.revoke-sessions", "roles.update"].includes(code)));
+    !code.startsWith("products.") && !code.startsWith("catalogs.") && !["users.update", "users.revoke-sessions", "roles.update"].includes(code)));
 });
 
 const valid = "DATABASE_URL=postgresql://green_time_app:synthetic@localhost:5432/green_time_dev";

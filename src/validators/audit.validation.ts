@@ -33,7 +33,49 @@ const grants = z.strictObject({
 });
 const revocation = z.strictObject({ revokedCount: z.int().nonnegative() });
 
+const catalog = z.strictObject({
+  catalog: z.string(), code: z.string(), name: z.string(), isActive: z.boolean(),
+  parentId: uuidSchema.nullable().optional(), warehouseId: uuidSchema.optional(), isGeneral: z.boolean().optional(),
+  kind: z.string().optional(), magnitude: z.string().optional(), allowsFractions: z.boolean().optional(),
+  symbol: z.string().optional(), decimalPlaces: z.int().optional(), isBase: z.boolean().optional(),
+});
+const catalogChange = catalog.partial().required({ catalog: true });
+const product = z.strictObject({
+  name: z.string(), description: z.string().nullable(), categoryId: uuidSchema, baseUnitId: uuidSchema,
+  isPurchasable: z.boolean(), isManufacturable: z.boolean(), isSellable: z.boolean(),
+  tracksInventory: z.boolean(), requiresSerialNumber: z.boolean(),
+});
+const code = z.strictObject({ currentCode: z.string().regex(/^[A-Z0-9._-]{1,50}$/) });
+const amount = z.string().regex(/^\d+(?:\.\d+)?$/).nullable();
+const bomHeader = z.strictObject({ outputQuantity: z.string(), description: z.string().nullable() });
+const bomStatus = z.strictObject({ status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]) });
 const shapes = {
+  [A.BOMS_CREATED]: bomHeader.extend({ productId: uuidSchema, version: z.int().positive(), sourceId: uuidSchema.nullable() }),
+  [A.BOMS_UPDATED]: bomHeader.partial(),
+  [A.BOMS_ITEM]: z.strictObject({ item: z.strictObject({
+    id: uuidSchema, componentId: uuidSchema, quantity: z.string(), notes: z.string().nullable(), sortOrder: z.int(),
+  }).nullable() }),
+  [A.BOMS_PUBLISHED]: bomStatus,
+  [A.BOMS_ARCHIVED]: bomStatus,
+  [A.PRODUCTS_MINIMUM]: z.strictObject({ minimumStock: amount }),
+  [A.PRODUCTS_PRICE]: z.strictObject({ referenceSalePrice: amount, saleCurrencyId: uuidSchema.nullable(),
+    salePriceIncludesTax: z.boolean().nullable() }),
+  [A.PRODUCTS_SPECIFICATION]: z.strictObject({ specification: z.strictObject({
+    id: uuidSchema, name: z.string(), value: z.string(), unit: z.string().nullable(), sortOrder: z.int(),
+  }).nullable() }),
+  [A.PRODUCTS_FILE]: z.strictObject({ file: z.strictObject({
+    id: uuidSchema, mediaType: z.string(), sizeBytes: z.int().positive(), isPrimary: z.boolean(),
+  }).nullable() }),
+  [A.PRODUCTS_PRIMARY]: z.strictObject({ imageId: uuidSchema.nullable() }),
+  [A.PRODUCTS_CREATED]: product.extend({ ...code.shape, isActive: z.boolean() }),
+  [A.PRODUCTS_UPDATED]: product.partial(),
+  [A.PRODUCTS_CODE]: code,
+  [A.PRODUCTS_STATUS]: z.strictObject({ isActive: z.boolean() }),
+  [A.CATALOGS_INITIALIZED]: catalog,
+  [A.CATALOGS_CREATED]: catalog,
+  [A.CATALOGS_UPDATED]: catalogChange,
+  [A.CATALOGS_STATUS]: catalogChange,
+  [A.CATALOGS_BASE]: catalogChange,
   [A.SYSTEM_ADMIN_CREATED]: user,
   [A.USERS_CREATED]: user,
   [A.USERS_UPDATED]: profile.partial(),
@@ -112,6 +154,10 @@ function prepare(action: AuditAction, before: unknown, after: unknown, select: b
   const schema = shapes[action];
   const newValues = validateValues(schema, after, select);
   switch (action) {
+    case A.BOMS_CREATED:
+    case A.PRODUCTS_CREATED:
+    case A.CATALOGS_INITIALIZED:
+    case A.CATALOGS_CREATED:
     case A.SYSTEM_ADMIN_CREATED:
     case A.USERS_CREATED:
     case A.ROLES_CREATED:
@@ -128,7 +174,13 @@ function prepare(action: AuditAction, before: unknown, after: unknown, select: b
     case A.USERS_PASSWORD_RESET:
       return { previousValues: before === null ? null : validateValues(schema, before, select), newValues };
     default:
-      return changes(validateValues(schema, before, select), newValues);
+      const previous = validateValues(schema, before, select);
+      const diff = changes(previous, newValues);
+      if (diff && schema === catalogChange) {
+        if (previous.catalog !== newValues.catalog) invalid();
+        diff.previousValues.catalog = diff.newValues.catalog = newValues.catalog;
+      }
+      return diff;
   }
 }
 
@@ -140,7 +192,7 @@ export function selectAuditValues(action: AuditAction, before: unknown, after: u
 export function validateAudit(input: AuditInput) {
   const { actorId, entityId, entityType, action, previousValues, newValues } = parse(envelope, input);
   if (entityType !== auditEntityFor(action) ||
-      (actorId === null) !== (action === A.SYSTEM_ADMIN_CREATED)) invalid();
+      (actorId === null) !== (action === A.SYSTEM_ADMIN_CREATED || action === A.CATALOGS_INITIALIZED)) invalid();
   const values = prepare(action, previousValues, newValues, false);
   return values && { actorId, entityId, entityType, action, ...values };
 }

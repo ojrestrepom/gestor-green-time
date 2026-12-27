@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { KeyRound, ShieldCheck } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { administration } from "@/content/help/administration";
 import { FormField } from "@/components/ui/FormField";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { changePasswordSchema, type ChangePasswordInput } from "@/validators/password.validation";
@@ -147,7 +148,7 @@ export function ChangePasswordForm({
           validate();
         }}
       >
-        <FormField label="Contraseña actual" required error={rejection?.passwordField === "currentPassword" ? rejection.message : errors.currentPassword}>
+        <FormField label="Contraseña actual" description={administration.sessions.sections["Contraseña actual"]} required error={rejection?.passwordField === "currentPassword" ? rejection.message : errors.currentPassword}>
           <PasswordInput
             key={revision.current}
             name="currentPassword"
@@ -157,7 +158,7 @@ export function ChangePasswordForm({
             onBlur={() => validate("currentPassword")}
           />
         </FormField>
-        <FormField label="Nueva contraseña" required error={rejection?.passwordField === "newPassword" ? rejection.message : errors.newPassword} description="Usa entre 15 y 128 caracteres.">
+        <FormField label="Nueva contraseña" required error={rejection?.passwordField === "newPassword" ? rejection.message : errors.newPassword} description={administration.sessions.sections["Nueva contraseña"]}>
           <PasswordInput
             key={revision.next}
             name="newPassword"

@@ -82,7 +82,7 @@ test("Rutas de autenticación en TEST", { timeout: 90000 }, async t => {
         const [before] = await db.select().from(sessions);
         const [user] = await db.select().from(users);
         assert.ok(user.lastLoginAt);
-        assert.equal((await call("session", 200, a)).json.data.permissions.length, 13);
+        assert.equal((await call("session", 200, a)).json.data.permissions.length, 26);
         assert.deepEqual((await db.select().from(sessions))[0], before);
         assert.deepEqual((await db.select().from(users))[0].lastLoginAt, user.lastLoginAt);
         await status("", "UNAUTHENTICATED");

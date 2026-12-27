@@ -357,7 +357,7 @@ La prueba HTTPS de `HEAD /api/auth/session` verificó el comportamiento automát
 
 ## Plantilla empresarial reutilizable
 
-La siguiente actividad acordada tras el cierre de la fase 02 y antes de iniciar la fase 03 será crear una plantilla independiente que conserve la infraestructura transversal, los módulos administrativos, la arquitectura, la documentación generalizable y las pruebas automatizadas. Se excluirán los datos reales, secretos, credenciales y la lógica específica del negocio de Green Time. Esta decisión de planificación no autoriza iniciar la extracción, crear el repositorio ni adaptar anticipadamente la arquitectura.
+Gestor Base v1.0.0 se completó y publicó como proyecto independiente tras la fase 02. Green Time continúa con su propio código e identidad visual, sin incorporar automáticamente cambios de Gestor Base.
 
 ## Validación privada del administrador · 2.5.8.C
 
@@ -667,3 +667,65 @@ Se mantienen las protecciones de envío, el bloqueo de operaciones incompatibles
 Se conservan las 36 decisiones y la línea base de 349 pruebas satisfactorias de B, sin fallos ni omisiones. Las comprobaciones en navegador siguen siendo adicionales. En C no se repitieron pruebas ni se consultaron bases de datos. Las huellas anteriores son históricas. Siguen pendientes las validaciones con lectores de pantalla, gestores de credenciales reales y teclados virtuales en dispositivos físicos. No se acredita conformidad integral con WCAG 2.2 AA.
 
 Este cierre adopta la [metodología incremental basada en riesgos](ROADMAP.md#metodología-de-implementación).
+
+## Fase 03
+
+### 3.3 · Administración de catálogos
+
+- **DT-3.3-01.** Reutilizar el bloqueo administrativo para las escrituras breves de los siete catálogos. Serializa también cambios simultáneos de jerarquía y moneda sin introducir otro protocolo. Revisar la granularidad si se observa contención.
+- **DT-3.3-02.** Identificar las altas iniciales con una clave interna estable. Omitir las ya inicializadas aunque cambie su código. Ante colisión con un registro manual cancelar la transacción sin sobrescribirlo.
+- **DT-3.3-03.** Validar los códigos monetarios en servidor contra las monedas ISO 4217 disponibles en Intl de Node.js. PostgreSQL garantiza el formato y la unicidad. Los códigos de catálogo, nombres y símbolos admiten hasta 200 caracteres, salvo el código ISO de tres letras.
+- **DT-3.3-04.** Actualizar el control de esquema del primer administrador a 17 claves primarias, 30 foráneas, 6 restricciones únicas, 16 CHECK y 41 índices, conservando la comprobación de columnas e historial.
+
+### 3.4 · Administración de productos
+
+- **DT-3.4-01.** Diferir la FK compuesta del código vigente en el SQL de la migración. Permite crear la referencia y reservar el código antes de confirmar. El registro único arbitra colisiones y se conservan los códigos de cada UUID incluso tras inactivar.
+- **DT-3.4-02.** Usar el modo compartido del bloqueo administrativo para las escrituras de productos. Permite altas simultáneas y excluye cambios concurrentes de permisos y catálogos. Bloquear la referencia al editarla.
+- **DT-3.4-03.** Con cacheComponents, iniciar la autorización privada con `await io()` dentro de Suspense. El registro de desarrollo mostró una lectura de fecha durante el prerenderizado de Monedas. La protección común se aplica en tiempo de petición sin cachear decisiones de acceso.
+- **DT-3.4-04.** Los cinco permisos de productos se añaden al catálogo de 17 permisos. Precios, archivos y composiciones conservan el alcance de las entregas posteriores.
+
+### 3.5 · Información técnica, comercial y documental
+
+- **DT-3.5-01.** Conservar los decimales como cadenas hasta PostgreSQL. Validar fraccionamiento y decimales de moneda bajo el bloqueo compartido con Catálogos. Impedir reducir la precisión si invalida valores existentes. Antes de cambiar la unidad base, retirar el mínimo y el precio para que los responsables vuelvan a definirlos sin conversión implícita.
+- **DT-3.5-02.** Declarar directamente sharp 0.35.6, ya instalado con Next.js, para decodificar imágenes y generar miniaturas privadas con límite de píxeles. Se mantiene la versión resuelta. Los PDF se validan estructuralmente de forma básica y se sirven como adjuntos.
+- **DT-3.5-03.** Una solicitud por archivo permite acotar el cuerpo binario y confirmar cada alta de forma independiente. Se evita sobrescribir destinos mediante enlace físico en el mismo volumen y se retira el temporal antes de confirmar. Véase [recuperación](ARQUITECTURA.md#archivos-privados).
+- **DT-3.5-04.** Las escrituras de ficha reutilizan autorización y transacción del producto. Los cambios técnicos, comerciales y documentales se auditan por referencia. Para adjuntos se registran identificador, tipo, tamaño e indicador de principal sin contenido, nombre original ni clave física.
+
+### 3.6 · Composición de productos
+
+- **DT-3.6-01.** Reutilizar el bloqueo transaccional de catálogos y productos en modo exclusivo para escrituras de composiciones. Serializar estas operaciones breves evita que dos publicaciones válidas por separado cierren un ciclo al coincidir. Los índices únicos parciales protegen el límite de un borrador y una versión vigente por referencia.
+- **DT-3.6-02.** Interpretar los borradores con las unidades actuales y las versiones publicadas con sus instantáneas. Rechazar copias con unidades incompatibles y proteger las unidades usadas en composiciones vigentes. La publicación comprueba la actividad del resultado y sus componentes sin imponer capacidades adicionales.
+
+### 3.7 · Sistema de ayuda integrado
+
+Decisiones aprobadas por Oscar para la ayuda de Gestor Green Time.
+
+- **AYU-01.** Ofrecer explicaciones de campo, guías contextuales y Centro de ayuda.
+- **AYU-02.** Reutilizar una fuente común de conocimiento funcional en los tres niveles.
+- **AYU-03.** Versionar los contenidos junto al aplicativo.
+- **AYU-04.** Escribir en español comprensible para el usuario final.
+- **AYU-05.** Explicar los conceptos, los criterios de negocio y los procedimientos.
+- **AYU-06.** Distinguir las obligaciones de las recomendaciones y de los ejemplos ilustrativos.
+- **AYU-07.** Incluir primeros pasos y una secuencia recomendada de carga inicial.
+- **AYU-08.** Permitir consultas sin perder datos de formularios en curso.
+- **AYU-09.** Buscar localmente por título, resumen, contenido y términos alternativos, ignorando mayúsculas y acentos.
+- **AYU-10.** Permitir la navegación directa entre artículos relacionados.
+- **AYU-11.** Conservar identificadores permanentes y rutas estables.
+- **AYU-12.** Dar acceso a toda sesión normal sin permisos administrativos y sin exponer datos restringidos.
+- **AYU-13.** Mantener la ayuda al actualizar las funciones que explica, conforme a AGENTS.md.
+- **AYU-14.** Estructurar el contenido para su futura consulta por un asistente inteligente.
+- **AYU-15.** Resolver la entrega inicial sin nuevas tablas, dependencias ni servicios externos.
+- **AYU-16.** Validar la utilidad mediante el registro autónomo de referencias y composiciones ficticias.
+
+### Criterios de la solución manufacturera
+
+- DM-01 · Green Time será la primera implementación y entorno de validación empresarial de la solución manufacturera.
+- DM-02 · Modelar conceptos generales de empresas manufactureras.
+- DM-03 · Representar las particularidades de Green Time preferentemente mediante datos y configuración, no mediante código específico.
+- DM-04 · No implementar funcionalidades especulativas únicamente por razones de reutilización.
+- DM-05 · Realizar entregas incrementales cuando exista utilidad operativa independiente.
+- DM-06 · El aplicativo también debe orientar la formalización de procesos e información empresarial.
+- DM-07 · Mantener la información operativa real separada de DEV y TEST.
+- DM-08 · Evaluar la extracción de una plantilla manufacturera reutilizable después de validar la solución mediante su utilización real.
+
+La posible extracción de DM-08 es distinta de Gestor Base. Esta fase se limita a Green Time. El [modelo propuesto](MODELO_DATOS.md#fase-03) y la [arquitectura](ARQUITECTURA.md#fase-03) desarrollan las [reglas aprobadas](REGLAS_NEGOCIO.md#fase-03).

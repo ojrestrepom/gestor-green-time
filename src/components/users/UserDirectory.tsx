@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
+import { Help } from "@/components/help/Help";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PERMISSIONS as P } from "@/constants/permissions";
@@ -70,6 +71,7 @@ export function UserDirectory() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Usuarios</h1>
+          <Help topic="users" />
           <p className="mt-1 text-secondary">Consulta las cuentas, sus roles y su estado de acceso.</p>
         </div>
         {canCreate && <Button icon={Plus} disabled={loading} onClick={() => { setNotice(""); setSelected("new"); }}>Nuevo usuario</Button>}

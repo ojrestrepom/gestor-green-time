@@ -51,6 +51,54 @@ const definitions = {
     code: "permissions.read", module: "permissions",
     name: "Consultar permisos", description: "Consultar el catálogo de permisos reconocidos.",
   },
+  CATALOGS_READ: {
+    code: "catalogs.read", module: "catalogs", name: "Consultar catálogos", description: "Ver catálogos y ubicaciones.",
+  },
+  CATALOGS_CREATE: {
+    code: "catalogs.create", module: "catalogs", name: "Crear registros", description: "Agregar registros a los catálogos.",
+  },
+  CATALOGS_UPDATE: {
+    code: "catalogs.update", module: "catalogs", name: "Modificar registros", description: "Editar catálogos y elegir la moneda base.",
+  },
+  CATALOGS_CHANGE_STATUS: {
+    code: "catalogs.change-status", module: "catalogs", name: "Cambiar estado", description: "Activar e inactivar registros de catálogos.",
+  },
+  PRODUCTS_READ: {
+    code: "products.read", module: "products", name: "Consultar productos",
+    description: "Consultar referencias y exportar el listado.",
+  },
+  PRODUCTS_CREATE: {
+    code: "products.create", module: "products", name: "Crear productos",
+    description: "Registrar nuevas referencias.",
+  },
+  PRODUCTS_UPDATE: {
+    code: "products.update", module: "products", name: "Modificar productos",
+    description: "Editar información general y capacidades.",
+  },
+  PRODUCTS_CHANGE_STATUS: {
+    code: "products.change-status", module: "products", name: "Cambiar estado de productos",
+    description: "Activar e inactivar referencias.",
+  },
+  PRODUCTS_CHANGE_CODE: {
+    code: "products.change-code", module: "products", name: "Cambiar código de productos",
+    description: "Sustituir el código comercial vigente.",
+  },
+  PRODUCTS_MANAGE_PRICES: {
+    code: "products.manage-prices", module: "products", name: "Administrar precios",
+    description: "Registrar, modificar o retirar el precio de referencia.",
+  },
+  PRODUCTS_MANAGE_FILES: {
+    code: "products.manage-files", module: "products", name: "Administrar archivos",
+    description: "Adjuntar o retirar archivos y elegir la imagen principal.",
+  },
+  PRODUCTS_MANAGE_BOMS: {
+    code: "products.manage-boms", module: "products", name: "Administrar composiciones",
+    description: "Crear y copiar versiones y editar borradores y sus componentes.",
+  },
+  PRODUCTS_PUBLISH_BOMS: {
+    code: "products.publish-boms", module: "products", name: "Publicar composiciones",
+    description: "Publicar el borrador y archivar la composición vigente anterior.",
+  },
 } as const;
 
 export const permissionCatalog = Object.values(definitions);

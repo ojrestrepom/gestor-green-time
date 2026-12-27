@@ -1,3 +1,6 @@
+export * from "../models/catalog.model";
+export * from "../models/product.model";
+export * from "../models/product-bom.model";
 export { users } from "../models/user.model";
 export { accounts } from "../models/account.model";
 export { sessions } from "../models/session.model";

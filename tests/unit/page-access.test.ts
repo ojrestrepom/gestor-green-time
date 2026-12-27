@@ -9,9 +9,9 @@ const profile = {
   permissions: [],
 } as const;
 
-test("Inicio admite una sesión normal sin permisos y entrega solo los datos de navegación", () => {
-  const { navigation } = authorizePage("/home", profile, privateRoutes);
-  assert.deepEqual(navigation, [{ href: "/home", label: "Inicio" }]);
+test("El Centro de ayuda admite una sesión normal sin permisos y entrega solo los datos de navegación", () => {
+  const { navigation } = authorizePage("/help", profile, privateRoutes);
+  assert.deepEqual(navigation, [{ href: "/home", label: "Inicio" }, { href: "/help", label: "Centro de ayuda" }]);
 });
 
 test("La misma política decide el acceso directo y la inclusión en el menú", () => {
@@ -22,15 +22,17 @@ test("La misma política decide el acceso directo y la inclusión en el menú", 
   assert.throws(() => authorizePage("/admin/roles", profile, routes), /NEXT_HTTP_ERROR_FALLBACK;404/);
   const allowed = { ...profile, permissions: [PERMISSIONS.USERS_READ] };
   assert.deepEqual(authorizePage("/admin/users", allowed, routes).navigation, [
-    { href: "/home", label: "Inicio" }, { href: "/admin/users", label: "Usuarios" },
+    { href: "/home", label: "Inicio" }, { href: "/help", label: "Centro de ayuda" }, { href: "/admin/users", label: "Usuarios" },
   ]);
   assert.throws(() => authorizePage("/home", allowed, []), /NEXT_HTTP_ERROR_FALLBACK;404/);
 });
 
 test("Sin sesión normal se vuelve a login sin resolver navegación privada", () => {
   for (const status of ["UNAUTHENTICATED", "DENIED", "PASSWORD_CHANGE_REQUIRED"] as const) {
-    assert.throws(() => authorizePage("/home", { status }, privateRoutes),
-      (error: unknown) => error instanceof Error && "digest" in error &&
-        String(error.digest).includes(";/login;"));
+    for (const path of ["/home", "/help"]) {
+      assert.throws(() => authorizePage(path, { status }, privateRoutes),
+        (error: unknown) => error instanceof Error && "digest" in error &&
+          String(error.digest).includes(";/login;"));
+    }
   }
 });

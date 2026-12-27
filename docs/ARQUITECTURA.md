@@ -450,3 +450,100 @@ La prueba selectiva `node --import tsx --test tests/http/roles.test.ts` requiere
 Mantener el aislamiento estricto entre DEV y TEST. Ejecutar las pruebas automatizadas exclusivamente en TEST. Comparar la huella completa de DEV mediante consultas de solo lectura antes y después de cada intervención con posible impacto en los datos o el aislamiento. En cierres exclusivamente documentales sin operaciones sobre los entornos, reutilizar la evidencia histórica según la [metodología de implementación](ROADMAP.md#metodología-de-implementación). Si la huella difiere, comparar por tabla y localizar los registros y atributos afectados.
 
 Exigir la conservación exacta de información empresarial, usuarios, credenciales, roles, permisos y auditoría salvo operaciones expresamente autorizadas. Investigar y justificar por separado cada variación operativa de sesiones y contadores. No restaurar artificialmente datos operativos para reproducir una huella histórica. La aceptación del caso documentado en [2.6.3.B](DECISIONES.md) no concede permiso para escribir en DEV.
+
+## Fase 03
+
+Diseño para implementar por actividad, siguiendo el [modelo](MODELO_DATOS.md#fase-03) y los [recorridos aprobados](DISENO_VISUAL.md#fase-03). Mantener el monolito modular. Incorporar modelos en src/server/models y exportarlos desde src/server/db/schema.ts cuando corresponda a cada entrega.
+
+### Páginas, servicios y contratos
+
+- Registrar en privateRoutes las entradas disponibles de Gestión operativa. Proteger en el servidor /catalogs y /catalogs/[catalog] con catalogs.read, /products y /products/[id] con products.read. Resolver el grupo y la ficha contra su entrada protegida, sin confiar en el menú. Usar una lista cerrada de grupos (units-of-measure, product-categories, warehouses, supplier-categories, currencies, expense-categories). Las ubicaciones se gestionan dentro de la bodega.
+- Componer en src/app/(private) las páginas con PrivateLayout y componentes de src/components/catalogs y src/components/products. Reutilizar controles de Usuarios y Roles. Separar listado, alta y formularios por pestaña. Los clientes de src/services consumen los contratos HTTP sin acceder a Drizzle.
+- Seguir el patrón POST de /api/roles en /api/catalogs y /api/products. Separar /api/products/boms y /api/products/files para sus ciclos propios. Usar origen validado, sesión ordinaria, límites por operación, errores comunes y respuestas privadas no-store. Validar en src/validators con uniones discriminadas Zod estrictas por acción y catálogo. Nunca aceptar nombres de tabla, SQL, actor ni campos de auditoría del cliente.
+- En src/server/services, catalog.service y product.service coordinan autorización, validación de relaciones, escritura y auditoría. Separar product-file.service y product-bom.service por sus requisitos transaccionales. Compartir las funciones pequeñas de consulta y validación necesarias. Cada comando actualiza exclusivamente su sección. Usar UUID para relaciones y verificar de nuevo cada selección al guardar.
+- Listar con filtros parametrizados, búsqueda literal y orden estable. Exportar mediante POST /api/products/export con products.read y los mismos filtros y campos autorizados del listado completo, sin limitarse a la página visible. Generar CSV UTF-8 con escape de comillas, delimitadores y saltos de línea, y neutralizar fórmulas en celdas de texto. Diferir importación.
+
+### Autorización y auditoría
+
+Ampliar src/constants/permissions.ts y sincronizar explícitamente con el mecanismo existente a medida que se habiliten las operaciones. Al completar la fase, SYSTEM_ADMIN tendrá los 13 permisos nuevos además de los 13 iniciales. Conservar las capacidades esenciales de administración y los roles configurables. Verificar permisos efectivos en cada solicitud y revalidarlos dentro de la transacción de escritura después de adquirir los bloqueos. Denegar por defecto.
+
+| Permiso | Alcance exclusivo de la operación |
+| --- | --- |
+| catalogs.read | Consultar los seis grupos y sus ubicaciones |
+| catalogs.create | Crear registros, incluida la ubicación General automática |
+| catalogs.update | Editar datos, código, superior y configuración de moneda base |
+| catalogs.change-status | Activar o inactivar registros |
+| products.read | Consultar ficha, listados, selectores de producto, imágenes, documentos, versiones y CSV |
+| products.create | Alta básica con código inicial y capacidades |
+| products.update | Editar datos generales, capacidades, mínimo y especificaciones |
+| products.change-status | Activar o inactivar la referencia |
+| products.change-code | Sustituir el código vigente de una referencia existente |
+| products.manage-prices | Establecer, modificar o retirar el precio junto con moneda e impuestos |
+| products.manage-files | Adjuntar, retirar y elegir imagen principal |
+| products.manage-boms | Crear, copiar y editar borradores y sus componentes |
+| products.publish-boms | Publicar un borrador existente y archivar automáticamente la versión anterior |
+
+Cada escritura requiere conjuntamente el permiso de lectura del dominio y el de la acción. Publicar solo acepta el identificador del borrador, sin editarlo. El alta y la actualización general rechazan campos ajenos, incluso anidados. El servidor determina el estado inicial. Rechazar solicitudes mixtas que intenten modificar estado, precio, código u otros datos protegidos fuera del contrato correspondiente.
+
+Con products.read, resolver etiquetas vinculadas y las opciones mínimas necesarias para la ficha mediante proyecciones del servicio de productos (id, código, nombre y datos de unidad o moneda requeridos). Ofrecer componentes desde la lectura de productos. No exponer la administración de catálogos ni exigir catalogs.read para diligenciar productos. Validar la relación y su vigencia en la operación, conservando la visualización histórica.
+
+Extender audit.constants y audit.validation con acciones y campos permitidos por entidad. Llamar a recordAudit en la misma transacción con actor del servidor, UUID, acción y diferencias relevantes de catálogos, ubicaciones, moneda base, referencias, códigos, estados, capacidades, mínimos, precios, especificaciones, adjuntos, borradores, publicación y archivo de versión. Vincular detalles a su cabecera. Registrar solo metadatos necesarios de los archivos, sin contenido ni rutas privadas. Revertir al fallar la auditoría. Excluir consultas y búsquedas.
+
+### Implementación de 3.3
+
+La ruta opcional `/catalogs/[[...group]]` protege tanto el índice como cada grupo con requirePrivatePage y rechaza rutas desconocidas. El cliente consulta `POST /api/catalogs` mediante las acciones list, create, update, status y base. Las ubicaciones exigen warehouseId y no admiten traslado implícito. Las categorías incluyen la proyección mínima del árbol para reconstruir rutas y excluir descendientes. Los listados usan una instantánea repetible y paginan de 20 en 20.
+
+Las escrituras comparten el bloqueo administrativo con RBAC y el inicializador. El servicio revalida la sesión y los permisos bajo bloqueo y registra cada cambio con recordAudit dentro de la transacción. La acción técnica catalogs.initialized admite actor nulo. Las demás acciones de catálogo identifican al usuario. El cambio de base registra las dos monedas afectadas.
+
+### Inicialización de catálogos
+
+En 3.3, [el script de inicialización](../scripts/init-catalogs.ts) es explícito e idempotente, separado de migraciones, arranque y sincronización de permisos. Reutilizar la comprobación de identidad y aislamiento del destino. No ampliar los comandos DEV para operar en producción. Preparar un procedimiento operativo independiente antes del despliegue.
+
+Usar una transacción bajo el bloqueo de moneda base. Cargar por código unidades habituales (unidad, kilogramo, gramo, metro, centímetro, milímetro, metro cuadrado, metro cúbico, litro y hora) con símbolo, magnitud y fraccionamiento explícitos, y COP, USD y EUR con metadatos ISO. Aplicar COP solo como base inicial configurable. Conservar UUID, ediciones y base ya elegida. Omitir coincidencias, informar conflictos semánticos sin sobrescribir ni duplicar registros y auditar solo altas o cambios efectivos con origen técnico identificable. Excluir datos empresariales ficticios.
+
+### Implementación de 3.4
+
+La ruta `/products/[[...path]]` sirve el listado y la ficha por UUID. Solo se presenta General. Tanto esta entrada como Catálogos y Administración usan requirePrivatePage bajo Suspense. El helper espera `io()` de next/cache antes de leer encabezados y evaluar sesión, límites, hora y permisos en la petición.
+
+`POST /api/products` valida contratos estrictos para list, detail, create, update, code y status. La consulta entrega las etiquetas de categorías y unidades necesarias con products.read. Para altas y nuevas selecciones se exige vigencia. Una relación inactiva existente sigue visible. Al editar se conservan relaciones sin cambios. Cada escritura exige también su permiso específico. Se revalida la sesión bajo bloqueo y se audita en la transacción. La actualización general incluye las capacidades y excluye código y estado. La reserva y el cambio de código siguen el [modelo de productos](MODELO_DATOS.md#34--referencias-y-códigos).
+
+La búsqueda literal incluye reservas históricas sin duplicar resultados. Las capacidades seleccionadas se exigen conjuntamente. `POST /api/products/export` aplica los mismos filtros y permiso de consulta a todo el resultado, sin paginación. Genera CSV UTF-8 con comillas duplicadas, campos entrecomillados y prefijo de texto para posibles fórmulas. Mantener la exportación sencilla en memoria mientras el volumen lo permita.
+
+### Archivos privados
+
+La actividad 3.5 usa `POST /api/products/information` con contratos estrictos independientes para mínimo, precio, alta o edición de especificación, eliminación de especificación, selección de principal y retirada de archivo. El servicio bloquea la referencia, verifica la pertenencia de cada detalle y exige lectura y el permiso específico. Las secciones no aceptan campos de otras operaciones.
+
+**Almacenamiento.** [Configuración local](../README.md#ficha-y-archivos-privados). Las funciones de src/server/storage aceptan un identificador físico UUID generado en el servidor. Se comprueba la ruta real, se rechazan enlaces simbólicos y no se permite almacenar dentro del proyecto. La configuración admite únicamente los destinos locales DEV y TEST. El servidor HTTPS de pruebas establece `GREEN_TIME_HTTP_TEST=1` después de validar su conexión porque el proceso hijo no hereda el contexto de `node:test`. El almacenamiento exige además la identidad exacta de la base y el usuario TEST. La prueba de persistencia utiliza una raíz temporal exclusiva para los dos procesos sucesivos. La futura instalación operativa requiere su propio destino verificado.
+
+1. `POST /api/products/files?productId=…` exige origen, sesión, lectura y gestión antes de consumir el flujo binario. Se recibe un archivo por petición, nombre original codificado en X-File-Name y MIME en Content-Type. Se cuentan los bytes reales del temporal incluso sin Content-Length. Los límites son 10 × 1024² bytes por imagen y 25 × 1024² por PDF. Se contrastan extensión, tipo y contenido. Sharp verifica JPEG, PNG y WebP con un máximo de 40 millones de píxeles. En PDF se comprueban cabecera, objetos, posición de referencias y final. Esta comprobación básica no detecta todo contenido malicioso.
+2. Reautorizar al confirmar, insertar metadatos y auditoría, enlazar temporal y destino sin sobrescribir y retirar el temporal antes del COMMIT. Si falla tras la promoción, comprobar la clave desde otra consulta antes de retirar el archivo. Ante incertidumbre conservar el binario para conciliación.
+3. `GET /api/products/files/[id]?productId=…` exige sesión, lectura y asociación a la referencia. Responde con no-store, nosniff y contenido restringido al mismo origen. Los PDF se descargan. Las imágenes admiten vista, descarga y miniatura WebP generada al solicitarla. Cambiar la principal bloquea el producto y sustituye la marca en una sola transacción.
+4. Retirar primero los metadatos con auditoría y eliminar el binario tras confirmar. Una interrupción o un fallo de disco puede dejar temporales o binarios huérfanos. No se publican al quedar sin asociación.
+
+**Respaldo y restauración conjunta**
+
+1. Detener escrituras y esperar a que terminen las cargas. Copiar la base PostgreSQL completa y la raíz privada del mismo entorno como un solo conjunto identificado por fecha, entorno y migración. Proteger ambos con los mismos controles de acceso y retención. Nunca mezclar datos operativos con DEV o TEST.
+2. Restaurar ambos componentes del mismo punto en un destino aislado y autorizado. Verificar identidad, permisos de la carpeta e historial de migraciones antes de habilitar acceso.
+3. Con las escrituras aún detenidas, comparar `product_files.storage_key` y `size_bytes` con los nombres físicos y tamaños. Recuperar faltantes desde la copia correspondiente. Separar temporales .part y archivos sin fila, verificar que no hay operaciones pendientes y solicitar autorización antes de eliminarlos. Revisar avisos de conciliación tras errores.
+4. Probar lectura autorizada de una imagen, su miniatura y un PDF, además del rechazo anónimo. Reabrir las escrituras solo tras reconciliar el conjunto. Ensayar este procedimiento antes del despliegue operativo.
+
+### Composiciones de productos
+
+`POST /api/products/boms` exige `products.read`. El servidor separa la consulta de versiones, la administración de borradores y la publicación. Al publicar se releen las referencias y cantidades, se comprueba el grafo vigente sustituyendo las aristas del producto por sus componentes propuestos y se congelan las unidades de cabecera y detalle. El archivado anterior, la publicación y su auditoría se confirman juntos. Ver [modelo de composición](MODELO_DATOS.md#36--composición-teórica).
+
+### Ayuda integrada
+
+La ruta privada opcional `/help/[[...slug]]` verifica primero la sesión normal con la política de `/help`. Admite el índice o un solo artículo conocido. La ayuda general contiene únicamente explicaciones aptas para cualquier usuario, sin consultar datos de negocio ni conceder acceso a operaciones. No enlazar operaciones sin comprobar su autorización. Durante el cambio obligatorio de contraseña solo se reutilizan los textos pertinentes en el propio formulario.
+
+[El contenido](../src/content/help) reúne cinco grupos. Cada entrada tiene como clave un slug estable en inglés y como identidad permanente un código GT seguido de guion y tres cifras. Los apartados ordenados alimentan el artículo, el panel y los textos breves. La búsqueda local exige todos los términos normalizados y da prioridad al título y después a palabras clave. Las relaciones apuntan a slugs. Las fuentes funcionales se conservan como metadatos internos. Una futura herramienta consultiva podrá leer artículos y apartados por identidad y procedencia. No hay integración con modelos ni ejecución de acciones.
+
+**Mantenimiento**
+
+1. Contrastar la decisión o regla vigente con la pantalla real. Actualizar el artículo correspondiente o añadir uno al grupo adecuado, sin cambiar ni reciclar identificadores o slugs. Si se crea un grupo, incorporarlo en `index.ts`.
+2. Completar `id`, `group`, `title`, `summary`, `keywords`, `sources`, `related` y `sections`. Incluir criterios de elección, procedimientos y errores útiles. Identificar reglas, sugerencias y ejemplos ficticios. Evitar jerga interna, datos privados y promesas de funciones futuras. Enlazar el artículo desde otro tema accesible.
+3. Vincular la guía con `<Help topic="composition" />` y el texto breve con `<Help hint={["composition", "Cantidad de salida"]} />` o la misma propiedad en `FormField`. Usar una sección breve con título único dentro del artículo. TypeScript comprueba cada pareja.
+4. Ejecutar `node --import tsx --test tests/unit/help.test.ts tests/unit/page-access.test.ts` y verificar tipos. Al modificar la interacción, comprobar foco, cierre, conservación del formulario y ancho móvil. Aplicar las [decisiones de ayuda](DECISIONES.md#37--sistema-de-ayuda-integrado).
+
+### Verificación incremental
+
+En TEST priorizar cambios simultáneos de superior y base monetaria, inicialización repetida, colisiones de códigos, denegación de campos protegidos, archivos inválidos y fallos entre disco y transacción, publicación concurrente con ciclos y conservación de versiones. Probar cada riesgo en su entrega. Para comprobar persistencia después de compilar, ejecutar `node --import tsx --test tests/http/persistence.test.ts` en exclusiva con TEST vacío. El ensayo inicia dos procesos sucesivos, conserva la sesión, compara los originales descargados y exige el mismo BUILD_ID. Antes de operar con datos reales ensayar restauración y satisfacer los controles de producción de fase 02.

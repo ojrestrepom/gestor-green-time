@@ -14,6 +14,7 @@
     "test:http": "node --import tsx --test tests/http/next.test.ts",
     "auth:verify": "node --conditions=react-server --import tsx scripts/verify-auth.ts",
     "admin:bootstrap": "node --conditions=react-server --import tsx scripts/bootstrap-admin.ts",
+    "db:init-catalogs": "node --conditions=react-server --import tsx scripts/init-catalogs.ts",
     "db:sync-permissions": "tsx scripts/sync-permissions.ts",
     "db:test:check": "tsx scripts/check-test-db.ts",
     "db:test:migrate": "tsx scripts/migrate-test-db.ts",
@@ -34,6 +35,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "sharp": "0.35.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {

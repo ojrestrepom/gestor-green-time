@@ -93,7 +93,11 @@ La clasificación inicial está sujeta a revisión. Ningún estado autoriza por 
 | RF-PRD-007 | Mantener precios de venta de referencia. | Confirmado |
 | RF-PRD-008 | Asociar imágenes y documentos al producto. | Confirmado |
 | RF-PRD-009 | Mantener la composición de cada producto que la requiera. | Confirmado |
-| RF-PRD-010 | Versionar composiciones cuando sea necesario conservar su trazabilidad. | Propuesto |
+| RF-PRD-010 | Versionar por producto y publicar composiciones multinivel conservando las versiones anteriores. | Confirmado |
+| RF-PRD-011 | Buscar referencias por código actual, anterior o nombre, filtrar y exportar a CSV. | Confirmado |
+| RF-PRD-012 | Crear referencias progresivamente y guardar cada sección de la ficha por separado. | Confirmado |
+
+En fase 03, RF-CAT-001 a 006 se concretan en CAT-01 a 18 y RF-PRD-001 a 010 en PRD, CAP, INF y BOM de las [reglas de negocio](REGLAS_NEGOCIO.md#fase-03). [UX-01 a 18](DISENO_VISUAL.md#fase-03) cubren la interacción, incluidos RF-PRD-011 y 012, la autorización, la inicialización y la primera entrega operativa.
 
 ### RF-ABA — Abastecimiento
 
@@ -233,8 +237,7 @@ Resolver cada cuestión con el propietario mediante casos concretos y propuestas
 | Fase de consulta | Pregunta abierta |
 | --- | --- |
 | 02 | ¿Qué roles y permisos operativos necesita cada responsable? |
-| 03 | ¿Qué nomenclatura comercial y criterios de cambio se adoptarán? |
-| 03, 06 y 07 | ¿Qué referencias se serializan y en qué operaciones se exige la serie? |
+| 05, 06 y 07 | ¿En qué operaciones se exige capturar la serie de las referencias marcadas para serialización? |
 | 05 | ¿Qué método se usará para valorar inventario? |
 | 05 | ¿Cómo tratar el costo desconocido del inventario inicial y su incorporación posterior? |
 | 05 y 07 | ¿Cuándo se crean y liberan reservas y cómo se calcula la disponibilidad? |

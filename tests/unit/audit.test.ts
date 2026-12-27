@@ -20,10 +20,11 @@ const read = PERMISSIONS.USERS_READ;
 
 function entry(action: AuditAction, previousValues: AuditInput["previousValues"], newValues: AuditInput["newValues"]): AuditInput {
   return {
-    actorId: action === A.SYSTEM_ADMIN_CREATED ? null : id,
+    actorId: action === A.SYSTEM_ADMIN_CREATED || action === A.CATALOGS_INITIALIZED ? null : id,
     entityId: other, entityType: auditEntityFor(action), action, previousValues, newValues,
   };
 }
+const currency = { catalog: "currencies" };
 const cases = [
   entry(A.SYSTEM_ADMIN_CREATED, null, user),
   entry(A.USERS_CREATED, null, user),
@@ -35,6 +36,29 @@ const cases = [
   entry(A.USERS_PASSWORD_CHANGED, credentials, credentials),
   entry(A.USERS_SESSIONS_REVOKED, null, revoked),
   entry(A.ROLES_CREATED, null, role),
+  entry(A.PRODUCTS_CREATED, null, { currentCode: "TEST", name: "Uno", description: null, categoryId: id,
+    baseUnitId: other, isActive: true, isPurchasable: false, isManufacturable: false,
+    isSellable: false, tracksInventory: true, requiresSerialNumber: false }),
+  entry(A.BOMS_CREATED, null, { productId: id, version: 1, sourceId: null, outputQuantity: "1", description: null }),
+  entry(A.BOMS_UPDATED, { outputQuantity: "1" }, { outputQuantity: "2" }),
+  entry(A.BOMS_ITEM, { item: null }, { item: { id, componentId: other, quantity: "2", sortOrder: 1, notes: null } }),
+  entry(A.BOMS_PUBLISHED, { status: "DRAFT" }, { status: "ACTIVE" }),
+  entry(A.BOMS_ARCHIVED, { status: "ACTIVE" }, { status: "ARCHIVED" }),
+  entry(A.PRODUCTS_MINIMUM, { minimumStock: null }, { minimumStock: "0" }),
+  entry(A.PRODUCTS_PRICE, { referenceSalePrice: null, saleCurrencyId: null, salePriceIncludesTax: null },
+    { referenceSalePrice: "0", saleCurrencyId: id, salePriceIncludesTax: false }),
+  entry(A.PRODUCTS_SPECIFICATION, { specification: null },
+    { specification: { id, name: "A", value: "B", unit: null, sortOrder: 1 } }),
+  entry(A.PRODUCTS_FILE, { file: null }, { file: { id, mediaType: "image/png", sizeBytes: 10, isPrimary: false } }),
+  entry(A.PRODUCTS_PRIMARY, { imageId: null }, { imageId: id }),
+  entry(A.PRODUCTS_UPDATED, { isSellable: false }, { isSellable: true }),
+  entry(A.PRODUCTS_CODE, { currentCode: "A" }, { currentCode: "B" }),
+  entry(A.PRODUCTS_STATUS, on, off),
+  entry(A.CATALOGS_INITIALIZED, null, { ...currency, ...role }),
+  entry(A.CATALOGS_CREATED, null, { ...currency, ...role }),
+  entry(A.CATALOGS_UPDATED, { ...currency, name: "Uno" }, { ...currency, name: "Dos" }),
+  entry(A.CATALOGS_STATUS, { ...currency, ...on }, { ...currency, ...off }),
+  entry(A.CATALOGS_BASE, { ...currency, isBase: false }, { ...currency, isBase: true }),
   entry(A.ROLES_UPDATED, { name: "Uno" }, { name: "Dos" }),
   entry(A.ROLES_ACTIVATED, off, on),
   entry(A.ROLES_DEACTIVATED, on, off),
@@ -48,9 +72,9 @@ function invalid(input: unknown) {
 }
 
 test("catálogo de acciones distinto del catálogo de permisos", () => {
-  assert.equal(Object.keys(A).length, 14);
-  assert.equal(new Set(cases.map(c => c.action)).size, 14);
-  assert.deepEqual(Object.values(E), ["user", "role"]);
+  assert.equal(Object.keys(A).length, 33);
+  assert.equal(new Set(cases.map(c => c.action)).size, 33);
+  assert.deepEqual(Object.values(E), ["product_bom", "product", "catalog", "user", "role"]);
   assert.ok(!isAuditAction(read) && !isAuditAction("users.deleted") && !isAuditEntityType("account"));
   invalid({ ...cases[1], action: read });
   invalid({ ...cases[1], entityType: "account" });
@@ -58,7 +82,8 @@ test("catálogo de acciones distinto del catálogo de permisos", () => {
 
 for (const event of cases) {
   test(event.action + " exige entidad, actor, valores y atributos coherentes", () => {
-    const entityType = event.action.startsWith("roles.") ? E.ROLE : E.USER;
+    const entityType = event.action.startsWith("boms.") ? E.BOM : event.action.startsWith("products.") ? E.PRODUCT :
+      event.action.startsWith("catalogs.") ? E.CATALOG : event.action.startsWith("roles.") ? E.ROLE : E.USER;
     assert.ok(isAuditAction(event.action) && isAuditEntityType(entityType));
     assert.equal(event.entityType, entityType);
     assert.deepEqual(validateAudit(event), event);

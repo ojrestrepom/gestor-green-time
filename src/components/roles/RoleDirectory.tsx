@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
+import { Help } from "@/components/help/Help";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { PERMISSIONS as P } from "@/constants/permissions";
@@ -70,6 +71,7 @@ export function RoleDirectory() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Roles</h1>
+          <Help topic="roles" />
           <p className="mt-1 text-secondary">Consulta los roles y administra sus permisos de acceso.</p>
         </div>
         <div className="flex flex-wrap gap-2">

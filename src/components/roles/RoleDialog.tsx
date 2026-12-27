@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
+import { Help } from "@/components/help/Help";
 import { Button } from "@/components/ui/Button";
 import { FormField } from "@/components/ui/FormField";
 import { Input } from "@/components/ui/Input";
@@ -10,7 +11,7 @@ import { PERMISSIONS as P, permissionCatalog, type PermissionCode } from "@/cons
 import type { RoleList } from "@/server/services/role-admin.service";
 import { requestRoles, type RoleMutation, type RoleRow } from "@/services/roles.service";
 
-const modules = { users: "Usuarios", roles: "Roles", permissions: "Permisos" };
+const modules = { users: "Usuarios", roles: "Roles", permissions: "Permisos", catalogs: "Catálogos", products: "Productos" };
 
 type Props = {
   data: RoleList;
@@ -85,6 +86,7 @@ export function RoleDialog({ data, selected, onClose }: Props) {
           <h2 id="role-title" className="text-xl font-semibold">{catalog ? "Catálogo de permisos" : role?.name ?? "Nuevo rol"}</h2>
           {role && <p className="text-secondary">{role.code} · {role.isActive ? "Activo" : "Inactivo"}{role.isSystem && " · Protegido"}</p>}
         </div>
+        <Help topic="roles" />
         <Button variant="ghost" icon={X} aria-label="Cerrar" disabled={busy} onClick={close} />
       </div>
       <form method="dialog" onSubmit={submit}>
@@ -101,7 +103,7 @@ export function RoleDialog({ data, selected, onClose }: Props) {
               </div>}
             </>
           )}
-          {mode === "create" && <FormField label="Código" required description="Usa letras sin tilde, números y guion bajo. Comienza con una letra. El código será permanente.">
+          {mode === "create" && <FormField hint={["roles", "Código del rol"]} label="Código" required description="Usa letras sin tilde, números y guion bajo. Comienza con una letra. El código será permanente.">
             <Input name="code" required maxLength={64} pattern="[A-Za-z][A-Za-z0-9_]*" className="uppercase" />
           </FormField>}
           {(mode === "create" || mode === "update") && <>
@@ -112,7 +114,7 @@ export function RoleDialog({ data, selected, onClose }: Props) {
             ¿Confirmas que deseas {role?.isActive ? "desactivar" : "activar"} este rol? El cambio afecta a todos los usuarios que lo tienen asignado.
           </Alert>}
           {(mode === "view" || picking) && <>
-            {!catalog && <h3 className="font-semibold">Permisos asignados ({codes.length})</h3>}
+            {!catalog && <h3 className="font-semibold">Permisos asignados ({codes.length})<Help hint={["roles", "Permisos asignados"]} /></h3>}
             {Object.entries(modules).map(([key, label]) => {
               const group = options.filter(item => item.module === key);
               return group.length > 0 && <fieldset key={key} className="grid gap-3 rounded-lg border border-border p-4">

@@ -62,3 +62,15 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 - Deja a Oscar las comprobaciones visuales sencillas, la validación funcional y las operaciones que requieran autorización. Evita pedir comprobaciones redundantes.
 - Mantén los controles esenciales de seguridad, autorización, aislamiento de entornos e integridad de datos.
 - Finaliza cuando se cumplan los criterios de aceptación. Resume los cambios, resultados, riesgos y pendientes sin reproducir salidas completas de pruebas satisfactorias.
+
+### Autonomía y validación incremental
+
+- Prioriza entregas con utilidad operativa independiente. Reutiliza patrones sencillos cuando exista una necesidad concreta.
+- Decide sin solicitar aprobación los detalles técnicos ordinarios coherentes con la arquitectura. Consulta a Oscar ante contradicciones funcionales, decisiones de negocio relevantes o consecuencias difíciles de revertir.
+- Aprovecha las restricciones nativas de PostgreSQL. Valida en el servidor las entradas, la autorización y las reglas de negocio. Evita duplicar comprobaciones sin una garantía adicional.
+- Prueba selectivamente los comportamientos nuevos según su riesgo. Reserva preferentemente las suites integrales y compilaciones completas para cierres de módulos o fases. Informa brevemente del resultado y los riesgos pendientes.
+- Agrupa las operaciones técnicas ordinarias ya autorizadas por el alcance sin pedir reconfirmación. Incluyen diagnósticos, migraciones incrementales aprobadas en DEV y TEST, sincronización e inicialización autorizadas y creación y limpieza de datos sintéticos en TEST. Verifica identidad y aislamiento y respeta los controles del entorno. Solicita autorización expresa para operaciones destructivas, cambios sensibles, actualizaciones de dependencias, intervenciones operativas, cambios en otros proyectos, commits y publicaciones.
+
+### Ayuda al usuario
+
+A partir de la implementación del sistema de ayuda en 3.7, toda funcionalidad nueva o modificada deberá incorporar o actualizar, cuando corresponda, la ayuda necesaria para su uso autónomo. Incluye conceptos, criterios de negocio, instrucciones y ejemplos. Mantén el contenido coherente con las funciones disponibles y las decisiones aprobadas.

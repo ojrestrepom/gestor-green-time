@@ -72,7 +72,7 @@ async function verifySchema(db: SessionDb) {
     from pg_constraint where connamespace = 'public'::regnamespace and convalidated
   `);
   const row = constraints.rows[0];
-  if ([row.pk, row.fk, row.uq, row.checks, row.indexes].join() !== "10,13,4,2,21") deny();
+  if ([row.pk, row.fk, row.uq, row.checks, row.indexes].join() !== "23,54,10,31,62") deny();
 }
 
 async function checkAvailability(db: SessionDb) {

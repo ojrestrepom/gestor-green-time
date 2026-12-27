@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { CalendarDays } from "lucide-react";
+import { Help } from "@/components/help/Help";
 import { PrivateLayout } from "@/components/layout/PrivateLayout";
 import { Alert } from "@/components/ui/Alert";
 import { BRANDING } from "@/constants/branding";
@@ -39,6 +40,7 @@ async function Workspace() {
     <PrivateLayout navigation={access.navigation} name={`${firstName} ${lastName}`}>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">Inicio</h1>
+          <Help topic="start" />
         <p className="flex items-center gap-2 text-sm text-secondary">
           <CalendarDays aria-hidden="true" className="size-4 shrink-0" />
           {date}

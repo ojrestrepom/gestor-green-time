@@ -10,6 +10,9 @@ type RouteDefinition = {
 
 export const privateRoutes = [
   { href: "/home", label: "Inicio", permission: null },
+  { href: "/help", label: "Centro de ayuda", permission: null },
+  { href: "/catalogs", label: "Catálogos", permission: PERMISSIONS.CATALOGS_READ },
+  { href: "/products", label: "Productos", permission: PERMISSIONS.PRODUCTS_READ },
   { href: "/admin/users", label: "Usuarios", permission: PERMISSIONS.USERS_READ },
   { href: "/admin/roles", label: "Roles", permission: PERMISSIONS.ROLES_READ },
 ] as const satisfies readonly RouteDefinition[];

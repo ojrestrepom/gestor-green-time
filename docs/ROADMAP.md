@@ -134,18 +134,61 @@ La [guía oficial de diseño visual](DISENO_VISUAL.md) orienta 2.6. La división
 
 La primera migración se aprobó, aplicó y [verificó en desarrollo](MODELO_DATOS.md). El responsable del proyecto aprobó la actividad 2.4. En 2.5 se verificaron los controles de identidad, credenciales, roles, auditoría, recuperación de fallos y exclusión concurrente del primer administrador. Validar la recuperación extraordinaria antes de producción.
 
-#### Siguiente actividad · Plantilla empresarial
+#### Plantilla empresarial · Completada
 
-Antes de la fase 03 se creará una [plantilla empresarial reutilizable e independiente](DECISIONES.md#plantilla-empresarial-reutilizable). La extracción queda pendiente de inicio.
+[Gestor Base v1.0.0](DECISIONES.md#plantilla-empresarial-reutilizable) se completó y publicó como proyecto independiente.
 
-### 03 · Catálogos y productos — Pendiente
+<a id="fase-03"></a>
+
+### 03 · Catálogos y productos — Completada
 
 - **Objetivo** — Establecer referencias comunes para los procesos.
 - **Alcance** — RF-CAT y RF-PRD.
-- **Dependencias** — 02 y ejemplos de referencias reales.
+- **Dependencias** — Fase 02 cerrada. Usar ejemplos sintéticos en DEV y TEST.
 - **Entregables** — Catálogos administrables, referencias, propiedades y composiciones.
 - **Aceptación** — Una misma referencia participa en varios procesos y conserva su identidad al cambiar de código.
-- **Decisiones pendientes** — Nomenclatura, serialización y necesidad de versionar composiciones.
+- **Aceptación complementaria** — Catálogos utilizables, permisos efectivos por operación, archivos privados recuperables y composiciones trazables sin ciclos vigentes.
+
+| Actividad | Resultado esperado | Estado |
+| --- | --- | --- |
+| 3.1 | Diseño funcional y decisiones de negocio · [Reglas](REGLAS_NEGOCIO.md#fase-03) | Completada |
+| 3.2 | Modelo de datos y diseño técnico · [Modelo](MODELO_DATOS.md#fase-03) y [arquitectura](ARQUITECTURA.md#fase-03) | Completada en diseño |
+| 3.3 | Administración de catálogos | Completada y validada funcionalmente por Oscar |
+| 3.4 | Administración de productos, capacidades, códigos y CSV | Completada y validada funcionalmente por Oscar |
+| 3.5 | Información técnica, comercial y documental | Completada y validada por Oscar |
+| 3.6 | Composición de productos | Completada y validada por Oscar |
+| 3.7 | Sistema de ayuda integrado | Completada y validada por Oscar |
+| 3.8 | Validación integral y cierre | Completada en entorno aislado |
+
+**Evidencia de 3.3.** Se verificaron las dos migraciones en DEV y TEST, las 17 tablas y el aislamiento de datos. DEV recibió cuatro permisos, diez unidades y tres monedas. TEST quedó vacío tras comprobar autorización, auditoría, cambios de código y estado, ciclos, ubicación General, moneda base e idempotencia. Pasaron los controles selectivos de tipos, lint, navegación y permisos. Oscar aprobó sin observaciones la navegación y presentación, las unidades, las categorías jerárquicas, las bodegas y ubicaciones, y las monedas y permisos.
+
+**Evidencia de 3.4.** Tres migraciones y 19 tablas verificadas en DEV y TEST. SYSTEM_ADMIN tiene 22 permisos en DEV. En TEST se comprobaron altas simultáneas, colisiones, identidad y búsqueda histórica, permisos especializados, auditoría, serialización y CSV filtrado. TEST quedó sin filas sintéticas. Oscar aprobó los cinco bloques sin observaciones ni pendientes.
+
+**Evidencia de 3.5.** Cuatro migraciones verificadas en DEV y TEST, 21 tablas y 24 permisos de SYSTEM_ADMIN en DEV. Se conservaron las referencias anteriores. Prueba selectiva en TEST con datos sintéticos de especificaciones, cantidades, precios, permisos, archivos, imagen principal y limpieza ante fallo de persistencia. Oscar aprobó los cinco bloques sin observaciones ni pendientes funcionales.
+
+**Evidencia de 3.6.** Cinco migraciones verificadas y 23 tablas en DEV y TEST. SYSTEM_ADMIN tiene 26 permisos en DEV. Se conservaron las referencias y las asignaciones de los demás roles. En TEST se verificaron cantidades, edición, copia, historial, permisos, concurrencia de borradores y publicaciones, ciclos indirectos y reversión de la publicación ante fallo de auditoría. La validación funcional se completó junto con 3.7.
+
+#### 3.7 · Sistema de ayuda integrado
+
+Implementados los tres niveles con [contenido común versionado](ARQUITECTURA.md#ayuda-integrada), búsqueda local, navegación relacionada y acceso para sesiones normales. Incluye la guía de carga inicial y el ejemplo ficticio de extracción de aceites esenciales. Se verificaron integridad, búsqueda, política de acceso, conservación de los formularios y retorno de foco en paneles.
+
+**Cierre funcional de 3.6 y 3.7.** Oscar aprobó los diez criterios sin observaciones ni pendientes funcionales. Registró de forma autónoma referencias y composiciones ficticias coherentes utilizando la ayuda del aplicativo.
+
+Como evolución futura, prever un asistente inteligente de consulta basado en ese conocimiento, inicialmente sin capacidad de modificar datos ni ejecutar operaciones. Su diseño e implementación quedan fuera de esta actividad.
+
+#### 3.8 · Validación integral y cierre
+
+**Cierre técnico de fase 03.** Se cumplen los criterios de aceptación. Las pruebas de productos verificaron capacidades combinables, conservación de la referencia al cambiar el código, búsqueda histórica y rechazo de reutilización. Los recorridos de catálogos, permisos, composición y archivos complementan la aprobación funcional de Oscar.
+
+- Instalación aislada con Node.js 24.24.0 y npm 11.21.3. `npm ci` instaló 402 paquetes con versiones coincidentes con el bloqueo, incluido sharp 0.35.6 directo, sin ajustes. Las dos auditorías npm mantienen cuatro avisos moderados por [GHSA-67mh-4wv8-2f99](https://github.com/advisories/GHSA-67mh-4wv8-2f99), sin hallazgos nuevos. Revisar antes del despliegue la cadena de Drizzle Kit, los avisos de compatibilidad de complementos de ESLint y los scripts de esbuild.
+- 379 comprobaciones aprobadas según los recuentos de Node, incluidas pruebas agrupadoras. Se ejecutaron 217 unitarias, 137 de integración, 12 de rutas, 4 recorridos HTTP de fase 03, 8 de autenticación HTTPS y 1 de persistencia. TypeScript y ESLint sin errores.
+- Una compilación de producción con Next.js 16.5.2, `cacheComponents` y prerenderizado parcial habilitados. Se corrigió la selección de almacenamiento TEST para el proceso HTTPS independiente. El servidor comprobó identidad TEST y sirvió las rutas privadas y los archivos sin servidor de desarrollo.
+- Tras compilar se crearon dos referencias, especificación, precio, imagen y PDF. Se seleccionó la principal, se recuperó la miniatura desde el listado, se modificó el producto y se publicó su composición. Se comprobó el rechazo anónimo y la revocación y restitución de lectura en la misma sesión sintética. Se consultaron ficha, navegación, índice y artículo de ayuda. Sin recompilar y tras reiniciar con el mismo BUILD_ID persistieron los cambios, la versión vigente, la miniatura y ambos originales idénticos byte por byte. No se observó información obsoleta en estos recorridos.
+- DEV conservó su huella de datos persistentes. TEST volvió a quedar vacío y se retiraron los archivos sintéticos. Ambos entornos mantienen cinco migraciones y 23 tablas. No se modificaron migraciones ni dependencias.
+
+#### Preparación y despliegue operativo · Pendiente
+
+Cumplir la [lista de preparación operativa](../README.md#validación-previa-al-despliegue). Siguen pendientes el ensayo de restauración conjunta y la habilitación de un destino operativo independiente. El cierre técnico no autoriza el despliegue. Solo tras autorizar el despliegue se podrán diligenciar datos reales de Green Time mientras avanza la fase 04. Mantener el cierre global previsto en fase 10.
 
 ### 04 · Proveedores y clientes — Pendiente
 

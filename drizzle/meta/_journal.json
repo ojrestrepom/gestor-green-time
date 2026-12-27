@@ -8,6 +8,34 @@
       "when": 1797461058709,
       "tag": "0000_initial_administration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797946815406,
+      "tag": "0001_catalogs",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797950569095,
+      "tag": "0002_products",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798061203586,
+      "tag": "0003_product_information",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798079362069,
+      "tag": "0004_product_boms",
+      "breakpoints": true
     }
   ]
 }

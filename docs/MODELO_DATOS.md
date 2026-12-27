@@ -2,7 +2,7 @@
 
 ## Administración y seguridad · Cierre de la actividad 2.3.3
 
-**Diseño lógico aprobado.** Este documento evolutivo cubre únicamente administración y seguridad. Los diez modelos Drizzle tienen estructuras físicas en el esquema `public` de `green_time_dev` tras aplicar la [primera migración SQL](../drizzle/0000_initial_administration.sql). Véanse las [decisiones](DECISIONES.md) y las [reglas de negocio](REGLAS_NEGOCIO.md).
+**Diseño lógico aprobado.** Esta sección cubre administración y seguridad. Los diez modelos Drizzle tienen estructuras físicas en el esquema `public` de `green_time_dev` tras aplicar la [primera migración SQL](../drizzle/0000_initial_administration.sql). Véanse las [decisiones](DECISIONES.md) y las [reglas de negocio](REGLAS_NEGOCIO.md).
 
 ## Verificación física en desarrollo
 
@@ -254,3 +254,72 @@ erDiagram
         bigint last_request
     }
 ```
+
+## Fase 03
+
+Diseño lógico de 3.2 para [las reglas aprobadas](REGLAS_NEGOCIO.md#fase-03). Las siete tablas de 3.3 están desplegadas en DEV y TEST mediante [0001_catalogs](../drizzle/0001_catalogs.sql). Las dos de 3.4 se aplicaron en ambos entornos mediante [0002_products](../drizzle/0002_products.sql). En 3.5 se aplicó [0003_product_information](../drizzle/0003_product_information.sql). En 3.6 se aplicó [0004_product_boms](../drizzle/0004_product_boms.sql) en ambos entornos. El esquema suma 23 tablas, 23 PK, 54 FK, 10 restricciones únicas, 31 CHECK y 62 índices. Las FK usan UUID y conservación restrictiva, salvo donde se indica otra clave. Los campos son obligatorios salvo los marcados con `?`. Los textos son `text`, con rechazo de cadenas obligatorias vacías tras recortar. Los estados enumerados se limitan con CHECK.
+
+Cada entidad tiene `id uuid` PK generado, salvo las excepciones expresas. Incorporar `created_at` y `updated_at` timestamptz, `created_by` y `updated_by` FK a users siguiendo el patrón de roles. Solo la inicialización técnica puede carecer de actor. En registros inmutables basta la creación. Los eventos se integran en audit_logs. Indexar FK de búsqueda inversa que no encabecen ya una clave o índice. Para listas usar orden estable por nombre e id.
+
+### 3.3 · Catálogos
+
+En units_of_measure y currencies, `seed_key text` es opcional y único por tabla. Identifica cada alta del inicializador independientemente de su código comercial. La API no lo expone ni acepta cambios de ese atributo.
+
+Las siete tablas comparten `code`, `name`, `is_active boolean`. Guardar códigos recortados y exigir unicidad por tabla incluso inactivos mediante índice único sobre `upper(code)`, salvo el ámbito local indicado. Los cambios de código conservan el UUID y quedan auditados.
+
+| Tabla | Columnas adicionales e integridad |
+| --- | --- |
+| units_of_measure | symbol, magnitude (COUNT, MASS, LENGTH, AREA, VOLUME, TIME, OTHER), allows_fractions boolean |
+| product_categories | parent_id? FK a la misma tabla, distinto de id. Índice por superior |
+| expense_categories | Misma estructura jerárquica en su propia tabla |
+| warehouses | kind (PHYSICAL, VIRTUAL) |
+| warehouse_locations | warehouse_id FK a warehouses, is_general boolean. Único por (warehouse_id, upper(code)) e índice único por warehouse_id donde is_general |
+| supplier_categories | Sin superior. La asociación muchos a muchos con proveedores corresponde a fase 04 |
+| currencies | code de tres letras ASCII mayúsculas validado contra ISO 4217, symbol, decimal_places smallint ≥ 0, is_base boolean. CHECK de base activa e índice único parcial sobre is_base donde sea verdadero |
+
+Crear bodega y ubicación General en una transacción. El indicador interno identifica la ubicación aunque cambie su código. El alta de otras ubicaciones no admite ese indicador. En cada jerarquía serializar cambios de superior con el bloqueo asesor transaccional administrativo compartido antes de leer en READ COMMITTED. Recorrer los ancestros propuestos mediante CTE recursiva y rechazar si aparece el nodo editado. El CHECK directo cubre solo la autorreferencia.
+
+Inicializar COP como base de Green Time. Después de inicializar, conservar exactamente una base mediante operación exclusiva de sustitución bajo bloqueo transaccional común con la inicialización y los cambios de estado. Verificar destino activo, retirar la marca anterior y marcar la nueva en la misma transacción. Rechazar la inactivación de la base sin sustitución. No reinterpretar importes ni gestionar tasas de cambio.
+
+### 3.4 · Referencias y códigos
+
+La migración añade la secuencia global `product_code_seq` y declara `product_current_code` como DEFERRABLE INITIALLY DEFERRED en el SQL revisado. Preservar ambos detalles al revisar migraciones futuras. El esquema de 3.4 tenía 19 PK, 37 FK, 7 restricciones únicas, 20 CHECK y 47 índices. La información comercial se incorporó en 3.5.
+
+**products** incluye name (1–200 caracteres), description? (hasta 2.000), category_id FK a product_categories, base_unit_id FK a units_of_measure, current_code y is_active boolean. Nombre no único. Indexar (category_id, name, id) y (name, id). Usar cinco booleanos obligatorios. Solo tracks_inventory inicia en true. is_purchasable, is_manufacturable, is_sellable y requires_serial_number inician en false. Única dependencia entre ellos: `CHECK (NOT requires_serial_number OR tracks_inventory)`. No guardar saldos ni números de serie.
+
+**product_codes** sustituye el historial separado. Cada código reservado permanece ligado a una referencia. Usar code text PK, product_id FK a products, metadatos de creación y UNIQUE(product_id, code) como destino de la FK compuesta de products(id, current_code). Esta última es diferible, inicialmente diferida. Al confirmar, toda referencia tiene exactamente un código vigente propio. Los restantes son históricos. El servicio nunca elimina ni reasigna reservas. La auditoría conserva la secuencia temporal de cambios, incluso si se vuelve a un código propio.
+
+1. Recortar espacios exteriores, admitir únicamente letras ASCII, dígitos, punto, guion y guion bajo, convertir a mayúsculas y exigir en PostgreSQL `^[A-Z0-9._-]{1,50}$` con comparación C.
+2. Para alta, generar UUID e insertar el producto con el candidato dentro de la transacción. Para cambio, bloquear el producto con FOR UPDATE. Reservar mediante INSERT ON CONFLICT (code) DO NOTHING RETURNING. Una colisión manual con otra referencia revierte la operación. En un cambio solo puede recuperarse una reserva de la misma referencia.
+3. Para generación automática usar nextval de una secuencia bigint global desde 1. Prefijar PRD- y rellenar a la izquierda hasta **al menos** cinco dígitos, sin truncar (PRD-00001, PRD-100000). Ante colisión avanzar al siguiente valor y repetir la reserva. Se admiten saltos. Actualizar current_code al candidato reservado, auditar y confirmar juntos. La PK arbitra también carreras manuales y automáticas.
+4. Buscar por nombre o por EXISTS sobre las reservas del producto, sin duplicar referencias. El índice de la PK resuelve igualdad de código. Evaluar índices adicionales para búsquedas parciales solo con evidencia de volumen.
+
+### 3.5 · Información complementaria
+
+La migración mantiene los cuatro campos nuevos en NULL en las referencias existentes. Las cantidades y precios son no negativos. Las especificaciones y los archivos tienen UUID y metadatos de creación y actualización. La clave física es un UUID único distinto del identificador público. El esquema verificado incluye 21 PK, 44 FK, 8 restricciones únicas, 26 CHECK y 54 índices.
+
+Usar `numeric` exacto sin redondeo implícito y rechazar valores no finitos. Intercambiar decimales como cadenas. Validar cantidades enteras cuando la unidad no admite fracciones y respetar los decimales de la moneda al registrar precios.
+
+- **products** añade minimum_stock? numeric en unidad base (NULL sin definir, cero explícito), reference_sale_price? numeric por unidad base, sale_currency_id? FK a currencies y sale_price_includes_tax? boolean. CHECK con num_nonnulls de los tres campos de precio en (0, 3). El indicador false es válido. Sin saldo, costo ni rentabilidad en el maestro.
+- **product_specifications** incluye product_id FK a products, name, value, unit? de texto libre y sort_order integer. Índice (product_id, sort_order, id).
+- **product_files** incluye product_id FK a products, kind (IMAGE, DOCUMENT), original_name, storage_key único, media_type, size_bytes bigint positivo e is_primary boolean. CHECK de correspondencia entre clase y MIME, principal solo para IMAGE. Índice por product_id y único parcial por product_id donde is_primary. Cambiar la principal bajo bloqueo del producto en una transacción. Los binarios permanecen fuera de PostgreSQL.
+
+### 3.6 · Composición teórica
+
+| Tabla | Atributos y restricciones |
+| --- | --- |
+| product_boms | product_id FK a products, version integer positiva, output_quantity numeric positiva, description?, status (DRAFT, ACTIVE, ARCHIVED), published_at? timestamptz, published_by? FK a users. UNIQUE(product_id, version). Dos índices únicos parciales por product_id, uno para DRAFT y otro para ACTIVE. Los dos datos de publicación son nulos solo en borrador y obligatorios en los otros estados |
+| product_bom_items | bom_id FK a product_boms, component_id FK a products, quantity numeric positiva, notes?, sort_order integer. UNIQUE(bom_id, component_id). Índices por component_id y (bom_id, sort_order, id) |
+
+Congelar al publicar, en encabezado y en cada línea, `unit_id` FK a units_of_measure, unit_code, unit_name, unit_symbol, unit_magnitude y unit_allows_fractions boolean. Estos campos son nulos en borrador y se completan juntos al publicar. Leer las instantáneas para interpretar cantidades publicadas. Las líneas identifican referencias, sin fijar una versión hija para la fabricación real.
+
+Bajo bloqueo de la referencia resultante asignar la siguiente versión (máxima + 1, desde 1). Copiar a borrador genera cabecera y detalles nuevos sin metadatos de publicación. Comprobar las unidades de origen antes de copiar cantidades. Serializar las ediciones mediante bloqueo del encabezado y verificar DRAFT antes de escribir.
+
+**Publicación transaccional**
+
+1. Serializar publicaciones con un bloqueo asesor transaccional exclusivo para el grafo, adquirido antes de consultar en READ COMMITTED. Coordinar con ese bloqueo los cambios de unidad, fraccionamiento, estado y capacidades que puedan afectar la validación. Bloquear el borrador y releer su detalle bajo bloqueo. Revalidar autorización.
+2. Comprobar al menos una línea, resultado y componentes activos, cantidades positivas y compatibles con sus unidades base, sin duplicados ni componente igual al resultado.
+3. Recorrer desde los componentes las aristas ACTIVE con una CTE recursiva que elimine repetidos (UNION sobre UUID). Excluir la salida anterior del resultado que se sustituye. Si el recorrido alcanza el resultado, cancelar. El bloqueo evita que dos publicaciones simultáneas introduzcan juntas un ciclo.
+4. Archivar la vigente anterior si existe y activar el borrador con instantáneas, responsable, fecha y auditoría. Cualquier fallo revierte todo. La transición ACTIVE a ARCHIVED solo cambia estado y metadatos de transición. Ningún servicio edita líneas o contenido ya publicado.
+
+Ante cambios posteriores, comprobar usos como resultado y componente. Impedir reinterpretar una cantidad vigente mediante cambio de unidad base o magnitud y rechazar fraccionamiento incompatible con mínimos o cantidades vigentes. Revisar también los importes por unidad y mínimos al cambiar de base, sin conversiones implícitas. Conservar las versiones históricas mediante sus instantáneas. Los cambios de estado o capacidades no reescriben composiciones ni crean dependencias nuevas. Señalar referencias inactivas y volver a validar en cada operación. Las restricciones derivadas de movimientos, órdenes, series y costos corresponden a sus módulos.

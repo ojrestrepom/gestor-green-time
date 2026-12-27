@@ -198,7 +198,9 @@ Combinar estado de sesión, estado de credencial, permisos efectivos y disponibi
 
 Mientras se resuelve la sesión o si falla la consulta, evitar mostrar contenido privado, incluso transitoriamente. Diferenciar un error de servicio de la ausencia de acceso. Ocultar una opción solo orienta la navegación. El servidor debe verificar cada acceso y operación, incluido el acceso directo por URL.
 
-**Protección desde la primera exposición.** La división de 2.6 es organizativa. Si falta protección efectiva, mantener la ruta privada sin exponer. Desde 2.6.6 el servidor aplica la misma regla de acceso al enlace y a la página. «Inicio» sigue disponible para toda sesión normal.
+**Protección desde la primera exposición.** La división de 2.6 es organizativa. Si falta protección efectiva, mantener la ruta privada sin exponer. Desde 2.6.6 el servidor aplica la misma regla de acceso al enlace y a la página. «Inicio» y «Centro de ayuda» están disponibles para toda sesión normal.
+
+**Ayuda contextual.** Situar el icono de información junto a la etiqueta, fuera del elemento que activa el campo. Usar un botón Ayuda para la sección activa. En el panel lateral adaptable, permitir ampliar una explicación, consultar artículos relacionados y volver sin navegar fuera del formulario. Al abrir, enfocar el encabezado. Al cerrar con Escape o Cerrar, devolver el foco al botón de origen y mantener el diálogo inferior. Reservar la navegación en la misma pestaña para el centro independiente.
 
 ## 9. Componentes transversales
 
@@ -287,7 +289,7 @@ En 2.6.8 se consolidaron las evidencias de formularios, cookies, redirecciones, 
 
 Mantener la identidad en recursos, constantes de marca y variables CSS. Un botón debe expresar una función como «principal» o «destructiva» sin incluir colores corporativos literales. Los componentes de composición podrán recibir el nombre y el logotipo sin acoplar los controles básicos a Green Time.
 
-No desarrollar un motor de temas, personalización dinámica ni infraestructura multiempresa. Tras el cierre de la fase 02 y antes de iniciar la fase 03 se creará una plantilla empresarial independiente y reutilizable, según la [decisión de planificación](DECISIONES.md#plantilla-empresarial-reutilizable). Se excluirán datos reales, secretos, credenciales y lógica específica del negocio.
+Conservar la identidad visual de Green Time tras la publicación independiente de Gestor Base v1.0.0. No desarrollar un motor de temas, personalización dinámica ni infraestructura multiempresa.
 
 ## 12. Organización prevista
 
@@ -306,3 +308,34 @@ Las rutas siguientes orientan el trabajo futuro. Los archivos existentes se adap
 | `src/constants/branding.ts` | Nombre, textos institucionales y referencias de marca |
 
 `BRANDING` centraliza nombre, empresa, descripción, lema y rutas públicas del PNG y el SVG. El layout raíz utiliza el nombre y la descripción para los metadatos en español. Next.js descubre el ICO por convención. La portada provisional utiliza el PNG sin transformación.
+
+## Fase 03
+
+- UX-01 · Incorporar Catálogos y Productos dentro de la sección Gestión operativa del menú lateral.
+- UX-02 · Reutilizar los componentes visuales, patrones de navegación y mecanismos de administración existentes.
+- UX-03 · Definir cuatro permisos comunes para la administración de catálogos.
+- UX-04 · Definir nueve permisos específicos para la administración de productos.
+- UX-05 · Incorporar los nuevos permisos al rol SYSTEM_ADMIN mediante la sincronización existente.
+- UX-06 · Mantener los roles operativos configurables, sin establecer roles de negocio obligatorios desde el código.
+- UX-07 · Conservar los patrones de búsqueda automática, filtros inmediatos y paginación de 20 registros.
+- UX-08 · Administrar categorías jerárquicas mediante formularios y listados sencillos.
+- UX-09 · Utilizar un listado compacto de productos con indicadores visuales de sus capacidades.
+- UX-10 · Permitir la búsqueda por códigos vigentes, códigos históricos y nombres de productos.
+- UX-11 · Separar la creación básica de productos de la administración de su información complementaria.
+- UX-12 · Organizar la ficha del producto en pestañas General, Especificaciones, Comercial, Archivos y Composición.
+- UX-13 · Permitir la edición y persistencia independiente de las secciones de la ficha.
+- UX-14 · Proporcionar unidades de medida y monedas iniciales mediante un mecanismo explícito de inicialización, sin datos ficticios de negocio.
+- UX-15 · Incorporar textos de ayuda breves en los campos relevantes para orientar el diligenciamiento.
+- UX-16 · Diferir la importación masiva e incorporar una exportación sencilla de productos a CSV.
+- UX-17 · Extender la auditoría existente y aplicar verificaciones selectivas proporcionales al riesgo, con autonomía técnica para Codex.
+- UX-18 · Preparar una primera entrega operativa independiente de DEV y TEST, una vez completada la fase 03 y satisfechas las condiciones de despliegue.
+
+### Recorrido operativo
+
+En 3.4 los listados de catálogos reducen el espacio vertical y conservan el total cuando se oculta la paginación de una sola página. Productos muestra las capacidades activas mediante etiquetas y lleva las acciones de edición, código y estado a la ficha General según permisos. Desde 3.5 el listado presenta una miniatura privada de la imagen principal o un icono neutro.
+
+En Catálogos, mostrar seis accesos para unidades de medida, categorías de productos, bodegas con sus ubicaciones, categorías de proveedores, monedas y categorías de gastos. Mostrar el superior en los listados jerárquicos y excluir la propia categoría y sus descendientes del selector.
+
+En Productos, mostrar miniatura cuando exista, código actual, nombre, categoría, unidad base, capacidades con etiquetas accesibles, estado y acciones autorizadas. Filtrar por categoría, estado y capacidades. Identificar la coincidencia histórica sin sustituir el código actual. Reutilizar la pausa de 350 ms de Usuarios y volver a la primera página al cambiar criterios.
+
+El alta solo pide modalidad automática o código manual, nombre, categoría, unidad base, descripción opcional y capacidades. Tras guardar, abrir la ficha. Cada pestaña conserva sus cambios locales y muestra sus propios errores y confirmación. Guardar una sección no sobrescribe las demás. En General, separar el cambio de código y el de estado. En General, guardar el mínimo por separado. En Comercial, gestionar exclusivamente el precio por unidad base, moneda e impuestos. En Especificaciones, editar el orden numérico de cada característica. En Archivos, mostrar el avance por archivo, permitir abrir la imagen y descargar los originales. En Composición, distinguir guardar borrador de publicar versión. Aplicar la [matriz de permisos](ARQUITECTURA.md#fase-03).

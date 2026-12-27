@@ -1,5 +1,24 @@
-export const AUDIT_ENTITY_TYPES = { USER: "user", ROLE: "role" } as const;
+export const AUDIT_ENTITY_TYPES = { BOM: "product_bom", PRODUCT: "product", CATALOG: "catalog", USER: "user", ROLE: "role" } as const;
 export const AUDIT_ACTIONS = {
+  BOMS_CREATED: "boms.created",
+  BOMS_UPDATED: "boms.updated",
+  BOMS_ITEM: "boms.item-changed",
+  BOMS_PUBLISHED: "boms.published",
+  BOMS_ARCHIVED: "boms.archived",
+  PRODUCTS_MINIMUM: "products.minimum-changed",
+  PRODUCTS_PRICE: "products.price-changed",
+  PRODUCTS_SPECIFICATION: "products.specification-changed",
+  PRODUCTS_FILE: "products.file-changed",
+  PRODUCTS_PRIMARY: "products.primary-changed",
+  PRODUCTS_CREATED: "products.created",
+  PRODUCTS_UPDATED: "products.updated",
+  PRODUCTS_STATUS: "products.status-changed",
+  PRODUCTS_CODE: "products.code-changed",
+  CATALOGS_INITIALIZED: "catalogs.initialized",
+  CATALOGS_CREATED: "catalogs.created",
+  CATALOGS_UPDATED: "catalogs.updated",
+  CATALOGS_STATUS: "catalogs.status-changed",
+  CATALOGS_BASE: "catalogs.base-changed",
   SYSTEM_ADMIN_CREATED: "system.admin-created",
   USERS_CREATED: "users.created",
   USERS_UPDATED: "users.updated",
@@ -32,5 +51,8 @@ export function isAuditEntityType(value: unknown): value is AuditEntityType {
 
 export function auditEntityFor(action: AuditAction): AuditEntityType {
   if (!isAuditAction(action)) throw new TypeError("Acción de auditoría inválida.");
+  if (action.startsWith("boms.")) return AUDIT_ENTITY_TYPES.BOM;
+  if (action.startsWith("products.")) return AUDIT_ENTITY_TYPES.PRODUCT;
+  if (action.startsWith("catalogs.")) return AUDIT_ENTITY_TYPES.CATALOG;
   return action.startsWith("roles.") ? AUDIT_ENTITY_TYPES.ROLE : AUDIT_ENTITY_TYPES.USER;
 }

@@ -89,3 +89,106 @@ El módulo funcional es Administración y seguridad. Los módulos técnicos son 
 | `roles.change-status` | Roles | Activar o inactivar roles |
 | `roles.assign-permissions` | Roles | Asignar y retirar permisos de un rol |
 | `permissions.read` | Permisos | Consultar el catálogo de permisos |
+
+## Fase 03
+
+Decisiones funcionales aprobadas. La [hoja de ruta](ROADMAP.md#fase-03) distingue el diseño de la implementación. Véanse también los [criterios transversales](DECISIONES.md#fase-03) y la [experiencia de usuario](DISENO_VISUAL.md#fase-03).
+
+### Catálogos · RF-CAT-001 a 006
+
+- CAT-01 · Mantener tablas independientes para cada catálogo.
+- CAT-02 · Utilizar UUID como identidad interna y códigos comerciales únicos.
+- CAT-03 · Permitir cambios controlados de códigos sin perder la identidad interna.
+- CAT-04 · Utilizar estados activo/inactivo, sin eliminación física desde la interfaz.
+- CAT-05 · Registrar metadatos de creación, actualización y auditoría.
+- CAT-06 · Clasificar las unidades de medida por magnitud.
+- CAT-07 · Configurar si una unidad admite cantidades fraccionarias.
+- CAT-08 · Diferir las conversiones adicionales hasta el diseño de las unidades operativas de productos.
+- CAT-09 · Permitir categorías jerárquicas de productos.
+- CAT-10 · Asociar cada producto a una categoría.
+- CAT-11 · Separar las entidades bodegas y ubicaciones.
+- CAT-12 · Permitir bodegas físicas y virtuales.
+- CAT-13 · Crear una ubicación General por cada bodega.
+- CAT-14 · Permitir múltiples categorías por proveedor, sin jerarquía inicial.
+- CAT-15 · Utilizar códigos ISO 4217 para las monedas.
+- CAT-16 · Establecer una moneda base configurable por instalación.
+- CAT-17 · Permitir categorías jerárquicas de gastos.
+- CAT-18 · Centralizar el acceso a los catálogos en una opción de navegación.
+
+### Identidad · RF-PRD-001 a 003
+
+- PRD-01 · Utilizar una única entidad Producto para materiales, componentes, piezas y productos terminados.
+- PRD-02 · No establecer tipos rígidos de productos que determinen su comportamiento operativo.
+- PRD-03 · Utilizar UUID como identificador interno permanente.
+- PRD-04 · Mantener un código comercial único e independiente del UUID.
+- PRD-05 · Permitir generación automática mediante consecutivo general.
+- PRD-06 · Permitir códigos comerciales ingresados manualmente.
+- PRD-07 · Normalizar y validar los códigos, con longitud máxima de 50 caracteres.
+- PRD-08 · Garantizar generación concurrente segura y unicidad de códigos.
+- PRD-09 · Permitir cambios de código mediante autorización y auditoría.
+- PRD-10 · Conservar el historial de códigos y permitir búsquedas por códigos anteriores.
+- PRD-11 · Impedir la reutilización de códigos históricos en otras referencias.
+- PRD-12 · Asociar obligatoriamente cada producto a una categoría y una unidad base.
+- PRD-13 · Distinguir las referencias de producto de las unidades físicas serializadas.
+- PRD-14 · Registrar las variantes como referencias independientes, sin motor de variantes inicial.
+- PRD-15 · Utilizar nombre obligatorio de máximo 200 caracteres y descripción opcional de máximo 2.000 caracteres.
+- PRD-16 · Administrar estados activo/inactivo, conservando la información histórica.
+- PRD-17 · No permitir eliminación física de productos desde la interfaz.
+- PRD-18 · Permitir el diligenciamiento progresivo y validar la información requerida al ejecutar cada operación.
+
+### Capacidades · RF-PRD-005
+
+- CAP-01 · Representar las cinco capacidades operativas mediante atributos booleanos independientes.
+- CAP-02 · No determinar las capacidades automáticamente a partir de la categoría.
+- CAP-03 · Permitir que una referencia participe simultáneamente en compras, fabricación y ventas.
+- CAP-04 · Permitir referencias con y sin control de inventario.
+- CAP-05 · Exigir control de inventario cuando la referencia requiera serialización.
+- CAP-06 · Permitir referencias preliminares sin capacidades operativas habilitadas.
+- CAP-07 · No distinguir mediante atributos del producto la fabricación interna de la transformación externa.
+- CAP-08 · No almacenar existencias directamente en la entidad Producto.
+- CAP-09 · Diferir el diseño de unidades físicas serializadas y números de serie hasta inventarios y producción.
+- CAP-10 · Permitir modificaciones autorizadas y auditadas de las capacidades.
+- CAP-11 · Incorporar restricciones relacionadas con operaciones existentes cuando se desarrollen los módulos correspondientes.
+- CAP-12 · Habilitar inicialmente el control de inventario y dejar deshabilitadas las otras cuatro capacidades.
+
+### Información complementaria · RF-PRD-004 y 006 a 008
+
+- INF-01 · Representar las especificaciones mediante características dinámicas nombre-valor.
+- INF-02 · Mantener las especificaciones en una entidad independiente del producto.
+- INF-03 · Utilizar valores descriptivos de texto y unidades opcionales de texto libre.
+- INF-04 · Permitir múltiples características y configurar su orden de presentación.
+- INF-05 · No implementar inicialmente plantillas de atributos por categoría ni motores de atributos tipados.
+- INF-06 · Permitir una existencia mínima general opcional por producto, expresada en su unidad base.
+- INF-07 · Distinguir una existencia mínima no definida de una existencia mínima de cero.
+- INF-08 · Utilizar la existencia mínima como indicador, no como restricción de consumo.
+- INF-09 · Permitir un precio de venta de referencia opcional por producto y unidad base.
+- INF-10 · Asociar al precio su moneda y la indicación de inclusión de impuestos.
+- INF-11 · No implementar inicialmente listas de precios, promociones ni precios por cliente.
+- INF-12 · No almacenar costos operativos ni rentabilidad directamente en el maestro de productos.
+- INF-13 · Permitir múltiples imágenes opcionales y seleccionar una imagen principal.
+- INF-14 · Permitir documentos técnicos asociados a los productos.
+- INF-15 · Admitir inicialmente imágenes JPEG, PNG y WebP, y documentos PDF.
+- INF-16 · Utilizar una entidad común de metadatos para imágenes y documentos.
+- INF-17 · Almacenar archivos de manera privada en el sistema de archivos del servidor, con acceso autorizado.
+- INF-18 · Configurar almacenamiento independiente por entorno, límites de carga y respaldo conjunto de datos y archivos.
+
+### Composición · RF-PRD-009 y 010
+
+- BOM-01 · Diferenciar la composición teórica de un producto del proceso real de fabricación.
+- BOM-02 · Representar las composiciones mediante encabezado y detalle de componentes.
+- BOM-03 · Permitir composiciones multinivel mediante referencias a otros productos.
+- BOM-04 · Establecer una única referencia resultante por composición.
+- BOM-05 · Permitir definir una cantidad resultante diferente de una unidad.
+- BOM-06 · Expresar las cantidades en las unidades base de las referencias correspondientes.
+- BOM-07 · Implementar versionamiento consecutivo de composiciones por producto.
+- BOM-08 · Manejar los estados borrador, vigente e histórica.
+- BOM-09 · Permitir como máximo una versión vigente y una en borrador por producto.
+- BOM-10 · Permitir crear nuevas versiones copiando composiciones existentes.
+- BOM-11 · Conservar sin modificaciones las composiciones publicadas y archivar la versión anterior al publicar una nueva.
+- BOM-12 · No exigir una composición a todas las referencias fabricables.
+- BOM-13 · Reservar las transformaciones con múltiples entradas y salidas para las órdenes de fabricación.
+- BOM-14 · No exigir referencias de inventario para desperdicios no aprovechables.
+- BOM-15 · Exigir cantidades positivas y respetar las restricciones de fraccionamiento de las unidades.
+- BOM-16 · Impedir componentes duplicados, autorreferencias y dependencias circulares entre composiciones vigentes.
+- BOM-17 · Exigir al menos un componente y referencias activas para publicar una composición.
+- BOM-18 · Administrar las composiciones desde la ficha del producto y diferir la planeación, ejecución y valoración de fabricación.
