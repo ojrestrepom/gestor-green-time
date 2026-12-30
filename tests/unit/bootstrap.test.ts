@@ -29,7 +29,7 @@ test("bootstrap rechaza atributos externos y aplica los límites Unicode", () =>
 
 const answers = ["Ana", "Díaz", "ana@example.invalid", "", "", password + "😀\b", password, "INICIALIZAR"];
 
-async function simulate(lines: string[], args: string[] = [], tty = true, failure = false) {
+async function simulate(lines: string[], args: string[] = [], tty = true, failure = false, target: "DEV" | "PROD" = "DEV") {
   const stream = Object.assign(new PassThrough(), {
     isTTY: tty, isRaw: false,
     setRawMode(value: boolean) { this.isRaw = value; return this; },
@@ -56,7 +56,7 @@ async function simulate(lines: string[], args: string[] = [], tty = true, failur
       assert.ok(!stream.isRaw && data.password === password);
       if (failure) throw new Error(password);
       return { userId: "test", roleId: "role", firstName: data.firstName, lastName: data.lastName, email: data.email };
-    });
+    }, target);
   assert.ok(!stream.isRaw && stream.listenerCount("data") === 0);
   assert.ok(!output.includes(password) && !output.includes("😀") && !output.includes("Ａ"));
   return { status, writes, checks, output };
@@ -65,6 +65,16 @@ async function simulate(lines: string[], args: string[] = [], tty = true, failur
 test("terminal simulada oculta ambas claves, admite retroceso Unicode y restaura el modo", async () => {
   const result = await simulate(answers);
   assert.ok(result.status === 0 && result.writes === 1 && result.output.includes("SYSTEM_ADMIN"));
+});
+
+test("PROD comprueba antes de solicitar datos y omite el perfil en la confirmación", async () => {
+  const result = await simulate(answers, [], true, false, "PROD");
+  assert.equal(result.status, 0);
+  assert.equal(result.checks, 1);
+  assert.equal(result.writes, 1);
+  assert.ok(result.output.indexOf("PROD verificado") < result.output.indexOf("Nombres:"));
+  assert.ok(result.output.includes("PROD verificado"));
+  assert.ok(result.output.endsWith("Inicialización satisfactoria.\n"));
 });
 
 test("terminal simulada rechaza argumentos y redirección antes de conectar", async () => {

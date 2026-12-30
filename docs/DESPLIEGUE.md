@@ -1,6 +1,6 @@
 # Primer despliegue operativo de Gestor Green Time
 
-**Estado D.2.** Preparado en desarrollo sobre la fase 03 publicada (`50dfa94`). Las acciones D.3 a D.7 son instrucciones para el servidor y requieren autorización. No se ha habilitado el uso de datos reales.
+**Estado D.3.** En el servidor se completaron migrate, check e initialize con `423e4d2`. Queda reanudar el alta con la corrección verificada en desarrollo. Las instrucciones de alta nueva se conservan para instalaciones vacías. No se ha habilitado el uso de datos reales.
 
 ## Separación de equipos y responsabilidades
 
@@ -91,6 +91,7 @@ function Invoke-GreenTimeMaintenance([string]$Operation) {
 Invoke-GreenTimeMaintenance migrate
 Invoke-GreenTimeMaintenance check
 Invoke-GreenTimeMaintenance initialize
+Invoke-GreenTimeMaintenance admin-check
 Invoke-GreenTimeMaintenance admin
 ```
 
@@ -99,6 +100,7 @@ Ejecutar **una línea cada vez** y detenerse ante errores.
 - `migrate` verifica el prefijo histórico, aplica migraciones pendientes con Drizzle, comprueba huellas, columnas y restricciones y concede permisos. La base inicial debe recibir las cinco migraciones sin editar. Si fallan las concesiones tras la migración, corregir la causa y repetir solo `migrate`. No usar push.
 - `check` utiliza la cuenta de ejecución. Verifica privilegios efectivos y prueba crear y retirar un archivo temporal único. Repetir con la identidad de servicio en D.5.
 - `initialize` exige las tablas funcionales vacías y registra en una transacción los 26 permisos, SYSTEM_ADMIN y sus asignaciones, diez unidades y COP, USD, EUR con COP base. Se comprueban totales. La inicialización de una base nueva se bloquea al repetirla. Las rutinas subyacentes conservan su idempotencia.
+- `admin-check` comprueba con el propietario la disponibilidad del alta en una transacción de solo lectura. Revisa también la configuración de aplicación. No solicita datos, escribe archivos ni reserva el alta. El comando `check` tiene otro propósito y sí prueba la escritura temporal en almacenamiento.
 - `admin` requiere terminal interactiva. Revisar el destino mostrado, ingresar los datos y la contraseña definitiva oculta dos veces y confirmar con INICIALIZAR. La protección transaccional impide repetir el alta. Si la consola se interrumpe, comprobar el estado sin revelar la clave. No se abre sesión automáticamente.
 
 Comprobar como propietario con psql local (`-X -h 127.0.0.1 -p 5432 -d green_time -U green_time_prod_owner -W`).
@@ -119,6 +121,35 @@ SELECT (SELECT count(*) FROM products), (SELECT count(*) FROM product_boms),
 ```
 
 Resultados esperados 23 tablas, 5 migraciones, 26/26/10/1/1/1, tres monedas, solo SYSTEM_ADMIN activo y protegido, evidencia de inicialización de catálogos y administrador y ceros en la última consulta. No importar DEV ni TEST. Confirmar carpeta de archivos vacía. Con la cuenta de ejecución comprobar en transacciones independientes que `DELETE FROM audit_logs WHERE false` y `UPDATE audit_logs SET id=id WHERE false` fallan por privilegios y que `has_table_privilege('audit_logs','TRUNCATE')` es falso. No ejecutar TRUNCATE.
+
+### Reanudar D.3 tras el rechazo previo al alta
+
+En `423e4d2` la rama admin devolvía la promesa de la terminal antes de esperar su resultado. El cierre del cliente desde finally interrumpía las consultas previas. La revisión corregida mantiene la conexión y el bloqueo de mantenimiento hasta que termina la terminal, incluida la confirmación o reversión de la transacción. Se mantienen las validaciones al iniciar y dentro de la transacción de alta.
+
+Si migrate, check e initialize terminaron correctamente, conservar configuración, base y dependencias. Desde app verificar el árbol limpio y seleccionar el commit correctivo aprobado. No repetir la migración, la inicialización ni la sincronización. Ejecutar una línea cada vez y seguir solo si el código de salida es cero.
+
+```powershell
+node --conditions=react-server --import tsx scripts/production.ts --prod admin-check
+node --conditions=react-server --import tsx scripts/production.ts --prod admin
+```
+
+Al finalizar, usar las consultas de verificación de D.3. Debe quedar un administrador activo, una credencial, una asignación a SYSTEM_ADMIN, ninguna sesión y una evidencia adicional de alta. La comprobación previa rechazará otra inicialización una vez creada la cuenta.
+
+**Evidencia en desarrollo.** En un clúster desechable PostgreSQL 19 con puerto local exclusivo, configuración ficticia y terminal simulada, el código original intentó consultar tras iniciar el cierre del cliente. En la misma base, sin volver a migrar ni sembrar, admin-check conservó los 13 eventos de catálogo y las tablas de identidad vacías. El alta generó una cuenta, una credencial, una asignación y el evento `system.admin-created`, sin sesión. El segundo intento se rechazó con ADMIN-ACCOUNTS, sin volver a pedir datos ni añadir eventos. Queda confirmar el alta física en PostgreSQL 18.7.
+
+**Diagnóstico seguro.** Informar únicamente el código entre corchetes y el nombre de la operación. La etapa señala dónde se detuvo el proceso. No compartir variables, errores internos ni información personal.
+
+| Código | Comprobación |
+| --- | --- |
+| SELECTOR, CONFIG-OWNER, CONFIG-APP, DATABASE-URL | Invocación, acceso a configuración o formato del destino |
+| CONNECT, IDENTITY-PRIVILEGES, STORAGE | Conexión, identidad efectiva, privilegios o acceso a archivos |
+| LOCK, MIGRATION-HISTORY, MIGRATE, SCHEMA, GRANTS | Exclusión de mantenimiento, historial, migración, estructura o concesiones |
+| INITIALIZE, SYNC, CLEAN | Semillas, sincronización o limpieza |
+| READ-ONLY, ADMIN-IDENTITY, ADMIN-SCHEMA | Inicio de diagnóstico, entorno efectivo o esquema del alta |
+| ADMIN-ACCOUNTS, ADMIN-AUDIT | Verificar estado de usuarios, cuentas, sesiones, asignaciones, verificaciones y evidencia de alta previa |
+| ADMIN-ROLE, ADMIN-CATALOG, ADMIN-GRANTS | Estado y protección del rol, coincidencia de código, nombre, módulo y descripción de cada permiso, o asignaciones del rol |
+| TERMINAL, ADMIN-INPUT | Terminal interactiva, lectura o validación de entradas |
+| ADMIN-TRANSACTION | Comprobar primero el estado persistido. No repetir el alta si el resultado es incierto |
 
 ## D.4 · Instalación y compilación
 

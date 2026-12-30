@@ -103,7 +103,7 @@ export async function runBootstrapTerminal(
     const data = await prompt(input, output, target);
     submitted = true;
     const result = await bootstrap(data);
-    output.write("Inicialización satisfactoria.\n" + result.userId + "\n" +
+    output.write(target === "PROD" ? "Inicialización satisfactoria.\n" : "Inicialización satisfactoria.\n" + result.userId + "\n" +
       result.firstName + " " + result.lastName + "\n" + result.email + "\nSYSTEM_ADMIN\n");
     return 0;
   } catch (error) {

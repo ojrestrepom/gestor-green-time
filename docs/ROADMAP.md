@@ -194,7 +194,7 @@ Hito intermedio posterior a la publicación de fase 03 (`fase-03-completada`, `5
 | --- | --- | --- |
 | D.1 | Preparación de infraestructura | Infraestructura básica preparada por Oscar. Confirmar red e identidad en servidor |
 | D.2 | Adecuación del aplicativo | Implementada y verificada selectivamente en desarrollo |
-| D.3 | Inicialización de la base de datos | Pendiente de autorización y ejecución en PostgreSQL 18.7 |
+| D.3 | Inicialización de la base de datos | En curso en PostgreSQL 18.7. Migraciones, check y datos iniciales confirmados. Pendiente [reanudar el alta del administrador](DESPLIEGUE.md#reanudar-d3-tras-el-rechazo-previo-al-alta) |
 | D.4 | Instalación del aplicativo | Pendiente |
 | D.5 | Servicios y acceso desde la red | Pendiente |
 | D.6 | Respaldos y recuperación | Pendiente de ensayo coordinado |

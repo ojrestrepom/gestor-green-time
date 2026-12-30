@@ -82,27 +82,41 @@ export async function verifySchema(db: SessionDb) {
   if ([row.pk, row.fk, row.uq, row.checks, row.indexes].join() !== "23,54,10,31,62") deny();
 }
 
-async function checkAvailability(db: SessionDb) {
+type PreflightStage = "ADMIN-IDENTITY" | "ADMIN-SCHEMA" | "ADMIN-ACCOUNTS" | "ADMIN-AUDIT" |
+  "ADMIN-ROLE" | "ADMIN-CATALOG" | "ADMIN-GRANTS";
+type Progress = (stage: PreflightStage) => void;
+
+async function checkAvailability(db: SessionDb, mark?: Progress) {
+  mark?.("ADMIN-SCHEMA");
   await verifySchema(db);
+  mark?.("ADMIN-ACCOUNTS");
   for (const table of [users, accounts, sessions, userRoles, verifications]) {
     if (await db.$count(table)) deny();
   }
+  mark?.("ADMIN-AUDIT");
   if (await db.$count(auditLogs, eq(auditLogs.action, AUDIT_ACTIONS.SYSTEM_ADMIN_CREATED))) deny();
+  mark?.("ADMIN-ROLE");
   const [role] = await db.select().from(roles).where(eq(roles.code, SYSTEM_ADMIN.code));
   if (!role?.isActive || !role.isSystem) deny();
+  mark?.("ADMIN-CATALOG");
   const catalog = await db.select().from(permissions);
-  const grants = await db.select().from(rolePermissions).where(eq(rolePermissions.roleId, role.id));
   for (const entry of permissionCatalog) {
     const stored = catalog.find(p => p.code === entry.code);
     if (!stored || stored.name !== entry.name || stored.module !== entry.module ||
-        stored.description !== entry.description || !grants.some(g => g.permissionCode === entry.code)) deny();
+        stored.description !== entry.description) deny();
   }
+  mark?.("ADMIN-GRANTS");
+  const grants = await db.select().from(rolePermissions).where(eq(rolePermissions.roleId, role.id));
+  if (!codes.every(code => grants.some(g => g.permissionCode === code))) deny();
   return role.id;
 }
 
-export async function checkBootstrapAvailability(db: SessionDb, env: NodeJS.Dict<string>, target: "DEV" | "PROD" = "DEV") {
+export async function checkBootstrapAvailability(
+  db: SessionDb, env: NodeJS.Dict<string>, target: "DEV" | "PROD" = "DEV", mark?: Progress,
+) {
+  mark?.("ADMIN-IDENTITY");
   await verifyEnvironment(db, env, target);
-  await checkAvailability(db);
+  await checkAvailability(db, mark);
 }
 
 export async function bootstrapAdmin(
