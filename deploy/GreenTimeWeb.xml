@@ -1,0 +1,22 @@
+<service>
+  <id>GreenTimeWeb</id>
+  <name>Green Time Web</name>
+  <description>Gestor Green Time · Aplicativo privado</description>
+  <executable>C:\Program Files\nodejs\node.exe</executable>
+  <arguments>--env-file=C:\GreenTime\config\app.env node_modules\next\dist\bin\next start --hostname 127.0.0.1 --port 3000</arguments>
+  <workingdirectory>C:\GreenTime\app</workingdirectory>
+  <env name="NODE_ENV" value="production"/>
+  <env name="GREEN_TIME_ENV" value="PROD"/>
+  <env name="NEXT_TELEMETRY_DISABLED" value="1"/>
+  <depend>postgresql-x64-18</depend>
+  <startmode>Automatic</startmode>
+  <onfailure action="restart" delay="15 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <onfailure action="none"/>
+  <stoptimeout>45 sec</stoptimeout>
+  <logpath>C:\GreenTime\logs\web</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>7</keepFiles>
+  </log>
+</service>

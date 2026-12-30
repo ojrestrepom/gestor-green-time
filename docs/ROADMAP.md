@@ -186,9 +186,21 @@ Como evolución futura, prever un asistente inteligente de consulta basado en es
 - Tras compilar se crearon dos referencias, especificación, precio, imagen y PDF. Se seleccionó la principal, se recuperó la miniatura desde el listado, se modificó el producto y se publicó su composición. Se comprobó el rechazo anónimo y la revocación y restitución de lectura en la misma sesión sintética. Se consultaron ficha, navegación, índice y artículo de ayuda. Sin recompilar y tras reiniciar con el mismo BUILD_ID persistieron los cambios, la versión vigente, la miniatura y ambos originales idénticos byte por byte. No se observó información obsoleta en estos recorridos.
 - DEV conservó su huella de datos persistentes. TEST volvió a quedar vacío y se retiraron los archivos sintéticos. Ambos entornos mantienen cinco migraciones y 23 tablas. No se modificaron migraciones ni dependencias.
 
-#### Preparación y despliegue operativo · Pendiente
+### Primer despliegue operativo
 
-Cumplir la [lista de preparación operativa](../README.md#validación-previa-al-despliegue). Siguen pendientes el ensayo de restauración conjunta y la habilitación de un destino operativo independiente. El cierre técnico no autoriza el despliegue. Solo tras autorizar el despliegue se podrán diligenciar datos reales de Green Time mientras avanza la fase 04. Mantener el cierre global previsto en fase 10.
+Hito intermedio posterior a la publicación de fase 03 (`fase-03-completada`, `50dfa94`). Seguir [DESPLIEGUE.md](DESPLIEGUE.md). Se conserva la numeración funcional y el cierre global en fase 10.
+
+| Actividad | Alcance | Estado |
+| --- | --- | --- |
+| D.1 | Preparación de infraestructura | Infraestructura básica preparada por Oscar. Confirmar red e identidad en servidor |
+| D.2 | Adecuación del aplicativo | Implementada y verificada selectivamente en desarrollo |
+| D.3 | Inicialización de la base de datos | Pendiente de autorización y ejecución en PostgreSQL 18.7 |
+| D.4 | Instalación del aplicativo | Pendiente |
+| D.5 | Servicios y acceso desde la red | Pendiente |
+| D.6 | Respaldos y recuperación | Pendiente de ensayo coordinado |
+| D.7 | Validación y puesta en funcionamiento | Pendiente de aprobación expresa de Oscar |
+
+La validación local de D.2 no habilita datos reales ni inicia la fase 04.
 
 ### 04 · Proveedores y clientes — Pendiente
 

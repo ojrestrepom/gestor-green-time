@@ -1,11 +1,14 @@
 import { loadEnvConfig } from "@next/env";
+import { connection, targetOf, verifyConnection } from "../src/server/deployment";
 import { Pool } from "pg";
 import { DatabaseConfigError, getDatabaseUrl } from "../src/server/env";
 
 async function checkDatabase() {
   loadEnvConfig(process.cwd(), process.env.NODE_ENV !== "production");
+  if (targetOf(process.env) !== "DEV") throw new Error();
   const pool = new Pool({
-    connectionString: getDatabaseUrl(),
+    ...connection(getDatabaseUrl(), "DEV"),
+    onConnect: client => verifyConnection(client, "DEV"),
     connectionTimeoutMillis: 5000,
     max: 1,
   });

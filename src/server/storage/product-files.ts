@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { link, lstat, mkdir, open, readFile, realpath, unlink } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { storageLocation, targetOf } from "../deployment";
 import sharp from "sharp";
 import { sql } from "drizzle-orm";
 import type { SessionDb } from "../auth/session";
@@ -22,18 +23,21 @@ function outsideProject(path: string, project: string) {
   return isAbsolute(diff) || diff === ".." || diff.startsWith(".." + sep);
 }
 
-export async function storageRoot(db: SessionDb) {
-  // El servidor HTTPS compilado se ejecuta fuera del proceso de node:test.
-  const test = !!process.env.NODE_TEST_CONTEXT || process.env.GREEN_TIME_HTTP_TEST === "1";
+export async function storageRoot(db: SessionDb, env: NodeJS.Dict<string> = process.env) {
+  const target = targetOf(env);
+  const test = target === "TEST";
   const [identity] = (await db.execute(sql`select current_database() as db, current_user as username`)).rows;
-  if (identity.db !== (test ? "green_time_test" : "green_time_dev") ||
+  if (target === "PROD") {
+    if (identity.db !== "green_time" || identity.username !== "green_time_prod_app") throw new Error("Destino operativo no autorizado.");
+  } else if (identity.db !== (test ? "green_time_test" : "green_time_dev") ||
       identity.username !== (test ? "green_time_test_app" : "green_time_app")) throw new Error("Destino de archivos no autorizado.");
-  const base = process.env.GREEN_TIME_STORAGE_ROOT ?? join(homedir(), ".gestor-green-time", "product-files");
+  const base = env.GREEN_TIME_STORAGE_ROOT ?? (target === "PROD" ? "" : join(homedir(), ".gestor-green-time", "product-files"));
   const project = await realpath(process.cwd());
-  const root = resolve(base, test ? "TEST" : "DEV");
+  const root = resolve(base, storageLocation(target, base));
   if (!isAbsolute(base) || !outsideProject(root, project)) throw new Error("Raíz de archivos no permitida.");
-  await mkdir(root, { recursive: true, mode: 0o700 });
-  if ((await lstat(root)).isSymbolicLink() || relative(root, await realpath(root)) !== "") {
+  if (target !== "PROD") await mkdir(root, { recursive: true, mode: 0o700 });
+  const info = await lstat(root);
+  if (!info.isDirectory() || info.isSymbolicLink() || relative(root, await realpath(root)) !== "") {
     throw new Error("La raíz privada no admite enlaces.");
   }
   return root;

@@ -67,7 +67,7 @@ export async function withPrivateInput<T>(
   }
 }
 
-function prompt(input: Terminal, output: Output) {
+function prompt(input: Terminal, output: Output, target: "DEV" | "PROD") {
   return withPrivateInput(input, output, async line => {
     const firstName = await line("Nombres: ");
     const lastName = await line("Apellidos: ");
@@ -81,7 +81,7 @@ function prompt(input: Terminal, output: Output) {
       firstName, lastName, email, phone: phone.trim() || undefined, jobTitle: jobTitle.trim() || undefined, password,
     });
     if (!parsed.success) throw new Error();
-    output.write("DEV · Una cuenta activa · SYSTEM_ADMIN · Sin inicio de sesión automático\n");
+    output.write(target + " · Una cuenta activa · SYSTEM_ADMIN · Sin inicio de sesión automático\n");
     if (await line("Escriba INICIALIZAR para confirmar: ") !== "INICIALIZAR") throw cancelled;
     return parsed.data;
   });
@@ -89,7 +89,7 @@ function prompt(input: Terminal, output: Output) {
 
 export async function runBootstrapTerminal(
   args: string[], input: Terminal, output: Output, preflight: () => Promise<void>,
-  bootstrap: (input: BootstrapAdminInput) => Promise<BootstrapAdminResult>,
+  bootstrap: (input: BootstrapAdminInput) => Promise<BootstrapAdminResult>, target: "DEV" | "PROD" = "DEV",
 ) {
   let submitted = false;
   try {
@@ -99,8 +99,8 @@ export async function runBootstrapTerminal(
     }
     output.write("Inicialización única del primer administrador de Gestor Green Time.\n");
     await preflight();
-    output.write("DEV verificado · localhost:5432 · green_time_dev · green_time_app · public\n");
-    const data = await prompt(input, output);
+    output.write(target === "PROD" ? "PROD verificado · 127.0.0.1:5432 · green_time · green_time_prod_owner · public\n" : "DEV verificado · localhost:5432 · green_time_dev · green_time_app · public\n");
+    const data = await prompt(input, output, target);
     submitted = true;
     const result = await bootstrap(data);
     output.write("Inicialización satisfactoria.\n" + result.userId + "\n" +

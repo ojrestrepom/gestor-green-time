@@ -126,7 +126,7 @@ La prueba selectiva `node --import tsx --test tests/http/products.test.ts` requi
 
 En General, dejar vacío el mínimo para retirarlo. En Especificaciones, el número de orden controla la presentación. Comercial permite guardar y retirar el precio de referencia. Archivos admite selección múltiple, vista de imágenes, descarga de PDF y elección de la imagen del listado. Se requiere `products.read` para consultar, más `products.update` para mínimos y especificaciones, `products.manage-prices` para precios o `products.manage-files` para archivos.
 
-La raíz local predeterminada es `%USERPROFILE%\.gestor-green-time\product-files` en Windows. Se crea al primer uso fuera del repositorio. Para cambiarla, definir `GREEN_TIME_STORAGE_ROOT` con una ruta absoluta privada antes de iniciar el servidor. El servidor añade el subdirectorio DEV o TEST según el proceso y comprueba la identidad de PostgreSQL. No compartir directorios con otras instalaciones, servidores estáticos ni carpetas públicas. Restringir el acceso a la cuenta que ejecuta el servidor. Usar un volumen con enlaces físicos, como NTFS. Si hay datos previos, trasladar también los ficheros con las escrituras detenidas.
+La raíz local predeterminada es `%USERPROFILE%\.gestor-green-time\product-files` en Windows. Se crea al primer uso fuera del repositorio. Para cambiarla, definir `GREEN_TIME_STORAGE_ROOT` con una ruta absoluta privada antes de iniciar el servidor. En los entornos locales, el servidor añade el subdirectorio DEV o TEST según el proceso y comprueba la identidad de PostgreSQL. No compartir directorios con otras instalaciones, servidores estáticos ni carpetas públicas. Restringir el acceso a la cuenta que ejecuta el servidor. Usar un volumen con enlaces físicos, como NTFS. Si hay datos previos, trasladar también los ficheros con las escrituras detenidas.
 
 Ejecutar `node --import tsx --test tests/http/product-information.test.ts` solo con TEST migrado, vacío y sin otros escritores. Usa una carpeta temporal exclusiva. Véanse [respaldo, restauración y conciliación](docs/ARQUITECTURA.md#archivos-privados).
 
@@ -189,20 +189,8 @@ node --import tsx --test --test-concurrency=1 tests/http/catalogs.test.ts tests/
 node --import tsx --test tests/http/persistence.test.ts
 ```
 
-### Indispensable antes de utilizar datos reales
+### Primer despliegue operativo
 
-- Preparar PostgreSQL independiente, migraciones verificadas y credenciales separadas para migración y ejecución. Limitar privilegios y proteger la auditoría contra alteración y borrado. Verificar permisos, administrador inicial y recuperación administrativa extraordinaria con responsables y registro de uso.
-- Definir y probar la identidad operativa de base, usuario y almacenamiento. El código actual de archivos solo admite DEV y TEST. Incorporar el destino autorizado y configurar explícitamente `GREEN_TIME_STORAGE_ROOT` en un volumen privado persistente, fuera del proyecto y de `public`, con permisos de servicio. No reutilizar indicadores de prueba.
-- Gestionar secretos fuera del repositorio. Configurar origen HTTPS exacto, certificado confiable, cookies seguras, acceso limitado a la red autorizada y arranque automático de PostgreSQL y del aplicativo. Si hay proxy, verificar encabezados, límites de carga y origen de IP confiable. Conservar el límite global si no se puede determinar la IP de forma fiable.
-- **Pendiente de ensayo** el [respaldo y restauración coordinados](docs/ARQUITECTURA.md#archivos-privados) de PostgreSQL y archivos privados. Definir frecuencia, retención y acceso, restaurar el mismo punto en aislamiento y conciliar claves, tamaños, faltantes, temporales y huérfanos.
-- Programar limpieza de contadores vencidos sin afectar ventanas activas. Definir el tratamiento de eventos de seguridad y accesos fallidos, revisión, retención y respuesta sin almacenar credenciales.
-- Evaluar la procedencia de adjuntos y decidir controles para PDF y archivos externos. La validación estructural y la descarga como adjunto no descartan contenido malicioso. Resolver el riesgo de dependencias documentado en [Decisiones](docs/DECISIONES.md) y repetir ambas auditorías sobre el artefacto previsto.
-- Ensayar actualización y recuperación. Conservar la versión anterior, respaldar antes de migrar, probar en aislamiento, verificar acceso y datos tras el cambio y prever restauración conjunta si el esquema deja de ser compatible. Obtener autorización de puesta en servicio.
+Consultar [DESPLIEGUE.md](docs/DESPLIEGUE.md) para separar las tareas de desarrollo y servidor, preparar las identidades, ejecutar D.3 y validar servicios, recuperación y puesta en funcionamiento. La configuración de PROD requiere selección explícita. No usar scripts locales para administrar el servidor. Se mantienen pendientes la instalación autorizada, el ensayo de recuperación y la decisión de apertura.
 
-### Mejoras recomendadas
-
-Automatizar la conciliación de respaldos y las alertas de espacio, fallos y caducidad de certificados. Revisar las advertencias de compatibilidad de ESLint y la política de scripts de instalación de npm antes de cambiar versiones.
-
-### Evoluciones aplazables
-
-La alta disponibilidad y la centralización avanzada de métricas pueden evaluarse según volumen y necesidades reales de continuidad. El asistente consultivo queda fuera del despliegue inicial.
+Como mejoras posteriores, automatizar alertas de espacio y caducidad de certificados. Evaluar alta disponibilidad y centralización de métricas cuando lo justifique el uso. El asistente consultivo queda fuera de este despliegue.

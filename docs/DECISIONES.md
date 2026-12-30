@@ -717,6 +717,13 @@ Decisiones aprobadas por Oscar para la ayuda de Gestor Green Time.
 - **AYU-15.** Resolver la entrega inicial sin nuevas tablas, dependencias ni servicios externos.
 - **AYU-16.** Validar la utilidad mediante el registro autónomo de referencias y composiciones ficticias.
 
+### D.2 · Primer despliegue operativo
+
+- Separar identidad de entorno y modo de Next. PROD requiere indicador explícito, origen HTTPS y raíz privada fija. Reservar la cuenta propietaria para operaciones seleccionadas desde consola. La cuenta web solo puede insertar y consultar auditoría.
+- Reutilizar migraciones, sincronización, semillas y terminal protegida. Separar el alta nueva de la actualización. Conservar las rutas locales de DEV y TEST.
+- Proponer Next en loopback y Caddy como único acceso LAN con autoridad privada. Usar una interrupción controlada para respaldar datos y archivos del mismo punto. Confirmar nombre, confianza, servicios, retención y destino externo en el servidor.
+- Mantener el bloqueo actual. El [procedimiento central](DESPLIEGUE.md) registra el riesgo de esbuild ya conocido, el nuevo aviso de minimatch limitado al árbol de desarrollo y las verificaciones previas a la apertura.
+
 ### Criterios de la solución manufacturera
 
 - DM-01 · Green Time será la primera implementación y entorno de validación empresarial de la solución manufacturera.

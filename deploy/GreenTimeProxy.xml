@@ -1,0 +1,20 @@
+<service>
+  <id>GreenTimeProxy</id>
+  <name>Green Time HTTPS</name>
+  <description>Gestor Green Time · Proxy de red local</description>
+  <executable>C:\GreenTime\services\caddy.exe</executable>
+  <arguments>run --config C:\GreenTime\config\Caddyfile --adapter caddyfile</arguments>
+  <workingdirectory>C:\GreenTime\services</workingdirectory>
+  <env name="APPDATA" value="C:\GreenTime\config\proxy-data"/>
+  <depend>GreenTimeWeb</depend>
+  <startmode>Automatic</startmode>
+  <onfailure action="restart" delay="15 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <onfailure action="none"/>
+  <stoptimeout>45 sec</stoptimeout>
+  <logpath>C:\GreenTime\logs\proxy</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>7</keepFiles>
+  </log>
+</service>

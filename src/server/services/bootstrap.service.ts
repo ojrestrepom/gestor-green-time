@@ -15,6 +15,7 @@ import type { SessionDb } from "../auth/session";
 import { acquireAdministrationLock } from "../db/administration-lock";
 import * as schema from "../db/schema";
 import { getBetterAuthSecret, getBetterAuthUrl } from "../env";
+import { checkProduction, identityQuery, verifyIdentity, type Target } from "../deployment";
 import { AppError } from "../errors/app-error";
 import { handleValidationError } from "../errors/validation-error";
 import { recordAudit } from "./audit.service";
@@ -34,7 +35,13 @@ function deny(): never {
   throw new AppError("No se cumplen las condiciones de inicialización.", ERROR_STATUS.CONFLICT, "CONFLICT");
 }
 
-async function verifyEnvironment(db: SessionDb, env: NodeJS.Dict<string>, target: "DEV" | "TEST") {
+async function verifyEnvironment(db: SessionDb, env: NodeJS.Dict<string>, target: Target) {
+  if (target === "PROD") {
+    if (process.env.NODE_TEST_CONTEXT || process.env.GREEN_TIME_HTTP_TEST || process.env.NODE_ENV !== "production") deny();
+    checkProduction(env);
+    verifyIdentity("PROD", (await db.execute(sql.raw(identityQuery))).rows[0], true);
+    return;
+  }
   if (process.env.NODE_ENV === "production" || process.env.BETTER_AUTH_SECRETS ||
       (target === "TEST") !== Boolean(process.env.NODE_TEST_CONTEXT)) deny();
   getBetterAuthUrl(env);
@@ -50,7 +57,7 @@ async function verifyEnvironment(db: SessionDb, env: NodeJS.Dict<string>, target
   if (!result.rows[0].local) deny();
 }
 
-async function verifySchema(db: SessionDb) {
+export async function verifySchema(db: SessionDb) {
   const expected = readMigrationFiles({ migrationsFolder: "./drizzle" });
   const history = await db.execute(sql`select hash, created_at from drizzle.__drizzle_migrations order by id`);
   if (!expected.length || expected.length !== history.rows.length || expected.some((m, i) =>
@@ -93,13 +100,13 @@ async function checkAvailability(db: SessionDb) {
   return role.id;
 }
 
-export async function checkBootstrapAvailability(db: SessionDb, env: NodeJS.Dict<string>) {
-  await verifyEnvironment(db, env, "DEV");
+export async function checkBootstrapAvailability(db: SessionDb, env: NodeJS.Dict<string>, target: "DEV" | "PROD" = "DEV") {
+  await verifyEnvironment(db, env, target);
   await checkAvailability(db);
 }
 
 export async function bootstrapAdmin(
-  db: SessionDb, env: NodeJS.Dict<string>, target: "DEV" | "TEST", input: BootstrapAdminInput,
+  db: SessionDb, env: NodeJS.Dict<string>, target: Target, input: BootstrapAdminInput,
 ): Promise<BootstrapAdminResult> {
   if (db instanceof NodePgTransaction) throw new TypeError("Se requiere una conexión raíz.");
   const parsed = bootstrapAdminSchema.safeParse(input);

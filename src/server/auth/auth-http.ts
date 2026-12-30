@@ -109,6 +109,9 @@ export function authSuccess<T>(data: T) {
 
 export function authError(error: unknown) {
   const response = noStore(handleApiError(error));
+  if (process.env.GREEN_TIME_ENV === "PROD" && [401, 403, 429].includes(response.status)) {
+    console.warn(JSON.stringify({ event: "access-rejected", status: response.status, at: new Date().toISOString() }));
+  }
   if (error instanceof RateLimitError) response.headers.set("Retry-After", String(error.retryAfter));
   return response;
 }
