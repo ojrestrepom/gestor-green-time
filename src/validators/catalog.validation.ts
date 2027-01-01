@@ -3,14 +3,16 @@ import { groups, magnitudes } from "../constants/catalogs";
 
 const text = z.string().trim().min(1).max(200).refine(value => !value.includes("\0"));
 const common = { code: text, name: text };
+const storage = { ...common, description: z.string().trim().max(2000).refine(v => !v.includes("\0"))
+  .transform(v => v || null).nullable().optional() };
 const category = z.strictObject({ ...common, parentId: z.uuid().toLowerCase().nullable() });
 const iso = new Set<string>(Intl.supportedValuesOf("currency"));
 export const fields = {
   "product-categories": category,
   "expense-categories": category,
   "supplier-categories": z.strictObject(common),
-  warehouses: z.strictObject({ ...common, kind: z.enum(["PHYSICAL", "VIRTUAL"]) }),
-  locations: z.strictObject(common),
+  warehouses: z.strictObject({ ...storage, kind: z.enum(["PHYSICAL", "VIRTUAL"]) }),
+  locations: z.strictObject(storage),
   "units-of-measure": z.strictObject({
     ...common, symbol: text, magnitude: z.enum(Object.keys(magnitudes)), allowsFractions: z.boolean(),
   }),

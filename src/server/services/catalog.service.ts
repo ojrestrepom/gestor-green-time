@@ -22,15 +22,15 @@ type Table = typeof tables[Catalog];
 type Row = Table["$inferSelect"];
 export type CatalogRow = Pick<Row, "id" | "name" | "code" | "isActive"> & {
   symbol?: string; magnitude?: string; allowsFractions?: boolean; decimalPlaces?: number;
-  isBase?: boolean; parentId?: string | null; kind?: string; warehouseId?: string; isGeneral?: boolean;
+  isBase?: boolean; parentId?: string | null; kind?: string; warehouseId?: string; isGeneral?: boolean; description?: string | null;
 };
 
 function visible(row: Row): CatalogRow {
   const { id, code, name, isActive } = row;
   const result = { id, code, name, isActive };
   if ("parentId" in row) return { ...result, parentId: row.parentId };
-  if ("kind" in row) return { ...result, kind: row.kind };
-  if ("warehouseId" in row) return { ...result, warehouseId: row.warehouseId, isGeneral: row.isGeneral };
+  if ("kind" in row) return { ...result, kind: row.kind, description: row.description };
+  if ("warehouseId" in row) return { ...result, warehouseId: row.warehouseId, isGeneral: row.isGeneral, description: row.description };
   if ("isBase" in row) return { ...result, symbol: row.symbol, decimalPlaces: row.decimalPlaces, isBase: row.isBase };
   if ("magnitude" in row) return { ...result, symbol: row.symbol, magnitude: row.magnitude, allowsFractions: row.allowsFractions };
   return result;

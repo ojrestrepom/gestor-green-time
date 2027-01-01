@@ -40,14 +40,14 @@ test("catálogo inicial, UUID estable y segunda ejecución sin escrituras", () =
       const first = await snapshot(tx);
       const id = result.role.id;
       assert.deepEqual(result, {
-        inserted: 26, updated: 0, unchanged: 0, obsolete: [],
-        role: { id, status: "created" }, assignments: { added: 26, retained: 0 },
+        inserted: 36, updated: 0, unchanged: 0, obsolete: [],
+        role: { id, status: "created" }, assignments: { added: 36, retained: 0 },
       });
       assert.match(id, /^[a-f0-9-]{36}$/);
       assert.equal(first.roles.length, 1);
       assert.deepEqual(first.roles[0], { ...first.roles[0], ...SYSTEM_ADMIN, id });
       assert.deepEqual(new Set(first.catalog), new Set(permissionCatalog));
-      assert.equal(first.grants.length, 26);
+      assert.equal(first.grants.length, 36);
       assert.ok(first.grants.every(g => g.roleId === id && isPermissionCode(g.permissionCode)));
       for (const table of [schema.userRoles, schema.users, schema.accounts, schema.sessions,
         schema.verifications, schema.rateLimits, schema.auditLogs]) {
@@ -61,8 +61,8 @@ test("catálogo inicial, UUID estable y segunda ejecución sin escrituras", () =
       `)).rows;
       const before = await versions();
       assert.deepEqual(await syncPermissions(tx), {
-        inserted: 0, updated: 0, unchanged: 26, obsolete: [],
-        role: { id, status: "unchanged" }, assignments: { added: 0, retained: 26 },
+        inserted: 0, updated: 0, unchanged: 36, obsolete: [],
+        role: { id, status: "unchanged" }, assignments: { added: 0, retained: 36 },
       });
       assert.deepEqual(await snapshot(tx), first);
       assert.deepEqual(await versions(), before);
@@ -92,8 +92,8 @@ test("evolución, reparación del rol, obsoletos y roles configurables intactos"
       const before = await snapshot(tx);
       const result = await syncPermissions(tx);
       assert.deepEqual(result, {
-        inserted: 1, updated: 1, unchanged: 24, obsolete: [obsolete],
-        role: { id: admin.id, status: "updated" }, assignments: { added: 25, retained: 2 },
+        inserted: 1, updated: 1, unchanged: 34, obsolete: [obsolete],
+        role: { id: admin.id, status: "updated" }, assignments: { added: 35, retained: 2 },
       });
       const after = await snapshot(tx);
       assert.deepEqual(after.roles.find(r => r.id === custom.id), custom);
@@ -134,9 +134,9 @@ test("dos conexiones TEST serializan la sincronización sin confirmar datos", ()
     let waiting: Promise<void> | undefined;
     try {
       await fixture(a, async tx => {
-        assert.equal((await syncPermissions(tx)).inserted, 26);
+        assert.equal((await syncPermissions(tx)).inserted, 36);
         waiting = fixture(b, async other => {
-          assert.equal((await syncPermissions(other)).inserted, 26);
+          assert.equal((await syncPermissions(other)).inserted, 36);
         });
         // Esperar a la liberación de A antes de recoger el resultado de B.
         void waiting.catch(() => {});

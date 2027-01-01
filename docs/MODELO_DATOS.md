@@ -257,7 +257,7 @@ erDiagram
 
 ## Fase 03
 
-Diseño lógico de 3.2 para [las reglas aprobadas](REGLAS_NEGOCIO.md#fase-03). Las siete tablas de 3.3 están desplegadas en DEV y TEST mediante [0001_catalogs](../drizzle/0001_catalogs.sql). Las dos de 3.4 se aplicaron en ambos entornos mediante [0002_products](../drizzle/0002_products.sql). En 3.5 se aplicó [0003_product_information](../drizzle/0003_product_information.sql). En 3.6 se aplicó [0004_product_boms](../drizzle/0004_product_boms.sql) en ambos entornos. El esquema suma 23 tablas, 23 PK, 54 FK, 10 restricciones únicas, 31 CHECK y 62 índices. Las FK usan UUID y conservación restrictiva, salvo donde se indica otra clave. Los campos son obligatorios salvo los marcados con `?`. Los textos son `text`, con rechazo de cadenas obligatorias vacías tras recortar. Los estados enumerados se limitan con CHECK.
+Diseño lógico de 3.2 para [las reglas aprobadas](REGLAS_NEGOCIO.md#fase-03). Las siete tablas de 3.3 están desplegadas en DEV y TEST mediante [0001_catalogs](../drizzle/0001_catalogs.sql). Las dos de 3.4 se aplicaron en ambos entornos mediante [0002_products](../drizzle/0002_products.sql). En 3.5 se aplicó [0003_product_information](../drizzle/0003_product_information.sql). En 3.6 se aplicó [0004_product_boms](../drizzle/0004_product_boms.sql) en ambos entornos. El esquema de fase 03 suma 23 tablas, 23 PK, 54 FK, 10 restricciones únicas, 31 CHECK y 62 índices. Las FK usan UUID y conservación restrictiva, salvo donde se indica otra clave. Los campos son obligatorios salvo los marcados con `?`. Los textos son `text`, con rechazo de cadenas obligatorias vacías tras recortar. Los estados enumerados se limitan con CHECK.
 
 Cada entidad tiene `id uuid` PK generado, salvo las excepciones expresas. Incorporar `created_at` y `updated_at` timestamptz, `created_by` y `updated_by` FK a users siguiendo el patrón de roles. Solo la inicialización técnica puede carecer de actor. En registros inmutables basta la creación. Los eventos se integran en audit_logs. Indexar FK de búsqueda inversa que no encabecen ya una clave o índice. Para listas usar orden estable por nombre e id.
 
@@ -274,7 +274,7 @@ Las siete tablas comparten `code`, `name`, `is_active boolean`. Guardar códigos
 | expense_categories | Misma estructura jerárquica en su propia tabla |
 | warehouses | kind (PHYSICAL, VIRTUAL) |
 | warehouse_locations | warehouse_id FK a warehouses, is_general boolean. Único por (warehouse_id, upper(code)) e índice único por warehouse_id donde is_general |
-| supplier_categories | Sin superior. La asociación muchos a muchos con proveedores corresponde a fase 04 |
+| supplier_categories | Sin superior. La asociación muchos a muchos con proveedores corresponde a fase 05 |
 | currencies | code de tres letras ASCII mayúsculas validado contra ISO 4217, symbol, decimal_places smallint ≥ 0, is_base boolean. CHECK de base activa e índice único parcial sobre is_base donde sea verdadero |
 
 Crear bodega y ubicación General en una transacción. El indicador interno identifica la ubicación aunque cambie su código. El alta de otras ubicaciones no admite ese indicador. En cada jerarquía serializar cambios de superior con el bloqueo asesor transaccional administrativo compartido antes de leer en READ COMMITTED. Recorrer los ancestros propuestos mediante CTE recursiva y rechazar si aparece el nodo editado. El CHECK directo cubre solo la autorreferencia.
@@ -323,3 +323,27 @@ Bajo bloqueo de la referencia resultante asignar la siguiente versión (máxima 
 4. Archivar la vigente anterior si existe y activar el borrador con instantáneas, responsable, fecha y auditoría. Cualquier fallo revierte todo. La transición ACTIVE a ARCHIVED solo cambia estado y metadatos de transición. Ningún servicio edita líneas o contenido ya publicado.
 
 Ante cambios posteriores, comprobar usos como resultado y componente. Impedir reinterpretar una cantidad vigente mediante cambio de unidad base o magnitud y rechazar fraccionamiento incompatible con mínimos o cantidades vigentes. Revisar también los importes por unidad y mínimos al cambiar de base, sin conversiones implícitas. Conservar las versiones históricas mediante sus instantáneas. Los cambios de estado o capacidades no reescriben composiciones ni crean dependencias nuevas. Señalar referencias inactivas y volver a validar en cada operación. Las restricciones derivadas de movimientos, órdenes, series y costos corresponden a sus módulos.
+
+## Inventarios
+
+Modelo conceptual aprobado en [4.1](../DISENO_FUNCIONAL_INVENTARIOS.md). Las estructuras físicas, escalas, índices y mecanismos de bloqueo se aprobaron en [4.2](PROPUESTA_TECNICA_INVENTARIOS.md).
+
+| Concepto | Relación y significado |
+| --- | --- |
+| Referencia | Producto activo con control de inventario, unidad base y regla de fracciones existentes. El mínimo se evalúa sobre el total interno. |
+| Custodia | Una bodega física o virtual contiene ubicaciones, incluida General. La ubicación identifica su bodega. Las existencias externas siguen siendo propias. Sin tercer nivel ni tercero provisional. |
+| Documento | Un responsable y varias líneas de producto. Un origen de conteo o ajuste y, para transferir, dos ubicaciones distintas. Conservar fecha de conteo, registro, confirmador, instante efectivo, motivo y documento corregido según proceda. |
+| Inicialización | Constancia única por referencia y ubicación, incluso si se contó cero. Una combinación con movimiento previo tampoco admite inicial. |
+| Movimiento y existencia | Cada línea confirmada positiva produce un movimiento firmado o dos opuestos en traslado. El saldo local es la suma del historial. La ausencia de movimiento e inicialización significa conteo pendiente. |
+| Unidad individual | Una referencia tiene muchas unidades posibles. Cada unidad conserva identidad, serie actual y anteriores, alta, observación, estado e historial de movimientos. Una ubicación en inventario y ninguna fuera. |
+| Valoración | La entrada conserva costo original opcional, calidad y observación de origen. El costo vigente pertenece a la referencia ordinaria global o a la unidad individual. Salidas conservan la valoración al confirmar. |
+| Evento de corrección | Compensación física vinculada o cambio auditado de serie o valoración. Los dos últimos preservan cantidades, ubicaciones y movimientos. Conservar antes, después, causa, actor, fecha e impacto económico cuando corresponda. |
+
+## Persistencia de Inventarios
+
+La [migración 0005](../drizzle/0005_inventory.sql) materializa las trece entidades del [diseño aprobado](PROPUESTA_TECNICA_INVENTARIOS.md) y añade description opcional a warehouses y warehouse_locations. El [modelo Drizzle](../src/server/models/inventory.model.ts) se exporta por schema.ts. La sexta migración lleva el total a 36 tablas, 36 PK, 88 FK, 23 restricciones únicas, 45 CHECK y 97 índices, incluidos los de restricciones. Añade tres secuencias y trece disparadores. Las secuencias y funciones se mantienen en SQL, igual que la numeración previa de productos fuera del conjunto de tablas exportadas.
+
+- Se reservan 18 enteros y seis decimales para cantidades de línea, movimientos y costos unitarios. Los saldos y cantidades consolidadas admiten 30 enteros y seis decimales. Los importes admiten 48 enteros y doce decimales para contener el producto de saldo y costo. Se usan numeric sin escala coercitiva y CHECK de magnitud y min_scale equivalentes a (24,6), (36,6) y (60,12) en capacidad. Así se rechaza precisión significativa excesiva antes de redondear. Los ceros finales no cambian el valor. Transportar cadenas y realizar la aritmética económica en PostgreSQL.
+- Las claves compuestas impiden cruzar productos entre líneas, unidades, movimientos y números. La serie vigente es única por unidad y la reserva normalizada incluye alias históricos. La versión de movimiento ordena el libro local. Los saldos agotados persisten.
+- La cantidad firmada determina el sentido del movimiento. Su importe es una magnitud positiva o cero, o nulo si está pendiente. Las restricciones de unicidad con NULLS NOT DISTINCT cubren el ámbito ordinario sin unidad. La moneda del evento procede de la valoración referenciada. El impacto se obtiene de los importes anterior y nuevo cuando ambos se conocen.
+- SQL genera INI, AJU y TRA al insertar. No utilizar el código de entrada como identificador. La confirmación se hará al final de la transacción, después de registrar las inicializaciones y movimientos en el documento bloqueado. Las reglas entre varias filas, el descarte auditado, la conciliación física y económica y la validación final del conjunto corresponden a B y C.

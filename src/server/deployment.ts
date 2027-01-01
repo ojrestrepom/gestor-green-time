@@ -82,6 +82,10 @@ export const identityQuery = `select current_database() as database, current_use
 
 // Las letras describen SELECT, INSERT, UPDATE y DELETE respectivamente.
 export const grants: Record<string, string> = {
+  inventory_movements: "si", inventory_initializations: "si", inventory_movement_units: "si",
+  inventory_movement_costs: "si", inventory_valuation_events: "si",
+  inventory_balances: "siu", inventory_units: "siu", inventory_serial_numbers: "siu", inventory_valuations: "siu",
+  inventory_documents: "siud", inventory_lines: "siud", inventory_line_units: "siud", inventory_entry_costs: "siud",
   permissions: "s", audit_logs: "si", product_codes: "si",
   users: "siu", accounts: "siu", roles: "siu", products: "siu", product_boms: "siu",
   units_of_measure: "siu", currencies: "siu", warehouses: "siu", warehouse_locations: "siu",
@@ -101,8 +105,9 @@ export async function verifyGrants(client: ClientBase) {
     not has_database_privilege(current_database(), 'CREATE,TEMP')
     and not exists (select from pg_namespace where has_schema_privilege(oid, 'CREATE'))
     and not has_schema_privilege('drizzle', 'USAGE')
-    and has_sequence_privilege('public.product_code_seq', 'USAGE')
-    and not has_sequence_privilege('public.product_code_seq','SELECT,UPDATE')
+    and (select count(*) = 4 and bool_and(relname in ('product_code_seq','inventory_ini_seq','inventory_aju_seq','inventory_tra_seq')
+      and has_sequence_privilege(oid,'USAGE') and not has_sequence_privilege(oid,'SELECT,UPDATE'))
+      from pg_class where relnamespace = 'public'::regnamespace and relkind = 'S')
     and not exists (select from pg_class where relnamespace = 'public'::regnamespace
       and pg_get_userbyid(relowner) <> 'green_time_prod_owner') as safe`);
   if (!result.rows[0]?.safe) deny();

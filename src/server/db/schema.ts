@@ -1,4 +1,5 @@
 export * from "../models/catalog.model";
+export * from "../models/inventory.model";
 export * from "../models/product.model";
 export * from "../models/product-bom.model";
 export { users } from "../models/user.model";

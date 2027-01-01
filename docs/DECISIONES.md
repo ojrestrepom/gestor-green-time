@@ -124,7 +124,7 @@ Se usa la API estándar Request/Response, sin endpoints. Se separa la lectura de
 
 ## Pendientes
 
-- **Diseño de dominio.** Quedan por definir el modelo de datos y el método de valoración de inventario, dentro de los [principios de arquitectura](ARQUITECTURA.md).
+- **Diseño de dominio.** El modelo físico de Inventarios quedó aprobado en 4.2. El método operativo se resolvió en 4.1, según el [diseño funcional](../DISENO_FUNCIONAL_INVENTARIOS.md), dentro de los [principios de arquitectura](ARQUITECTURA.md).
 - **Dependencias de desarrollo.** Dar seguimiento al aviso moderado [GHSA-67mh-4wv8-2f99](https://github.com/advisories/GHSA-67mh-4wv8-2f99) de `esbuild` 0.18.20, dependencia transitiva de Drizzle Kit a través de `@esbuild-kit/esm-loader` y `@esbuild-kit/core-utils`. La auditoría de producción registrada como antecedente reportó cero vulnerabilidades. Evaluar la compatibilidad de la actualización y repetir la auditoría antes de cerrar el seguimiento. No ejecutar `npm audit fix --force` sin evaluación previa.
 
 ### Infraestructura de integración · 2.5.1.B
@@ -533,7 +533,7 @@ Pasaron `npm run verify` (incluidos lint, TypeScript y compilación), `npm run v
 | DT-2.6.3.B-14 | Garantizar que el formulario no pueda transmitir credenciales mediante URL, incluso antes de la hidratación. |
 | DT-2.6.3.B-15 | Realizar todas las pruebas funcionales con usuarios sintéticos en TEST y conservar las 309 pruebas existentes. |
 
-**Estrategia.** Se revisó `method="dialog"` y se conservó fuera de un diálogo. En Edge permitió el evento de envío controlado con Intro sin navegación nativa. El HTML del servidor no contiene campos y sin JavaScript nunca se montan. El bloqueo provisional se sustituyó por exclusión síncrona y controles deshabilitados durante cada operación. Véanse la [guía visual](DISENO_VISUAL.md#6-diseño-del-inicio-de-sesión) y los [contratos y recuperación](ARQUITECTURA.md#acceso-público-en-login--263b).
+**Estrategia.** Se revisó `method="dialog"` y se conservó fuera de un diálogo. En Edge permitió el evento de envío controlado con Intro sin navegación nativa. El HTML del servidor no contiene campos y sin JavaScript nunca se montan. El bloqueo provisional se sustituyó por exclusión síncrona y controles deshabilitados durante cada operación. Véanse la [guía visual](DISENO_VISUAL.md#6-diseño-del-inicio-de-sesión) y los [contratos y recuperación](ARQUITECTURA.md#acceso-público-en-login--263b-y-264b).
 
 **Alcance permanente.** Se adaptaron las seis pruebas de A en `login.test.ts`. El título inicial ahora corresponde a la comprobación de sesión. Los campos, errores y procesamiento se verifican en el formulario una vez disponible. La expectativa obsoleta de botón siempre deshabilitado se sustituyó por ausencia de credenciales antes de hidratar y protección frente a GET nativo. Las 16 nuevas pruebas de `auth-client.test.ts` verifican transporte, respuestas, mensajes, espera, concurrencia, limpieza, cancelación y recuperación sin reenvío.
 
@@ -736,3 +736,20 @@ Decisiones aprobadas por Oscar para la ayuda de Gestor Green Time.
 - DM-08 · Evaluar la extracción de una plantilla manufacturera reutilizable después de validar la solución mediante su utilización real.
 
 La posible extracción de DM-08 es distinta de Gestor Base. Esta fase se limita a Green Time. El [modelo propuesto](MODELO_DATOS.md#fase-03) y la [arquitectura](ARQUITECTURA.md#fase-03) desarrollan las [reglas aprobadas](REGLAS_NEGOCIO.md#fase-03).
+
+## Cierre funcional de Inventarios
+
+Oscar aprobó los bloques A a F del [diseño de 4.1](../DISENO_FUNCIONAL_INVENTARIOS.md). Prevalece el contenido normativo aunque conserve expresiones de propuesta. Prototipos y cifras son ilustrativos. Oscar aprobó las [18 decisiones técnicas DT-INV-01 a DT-INV-18](PROPUESTA_TECNICA_INVENTARIOS.md#decisiones-técnicas-aprobadas). Se conserva allí su texto normativo. El [modelo físico](MODELO_DATOS.md#persistencia-de-inventarios) recoge las concreciones de 4.3.A. La aprobación no habilita cambios operativos.
+
+- Un solo núcleo documental para iniciales, ajustes de entrada y salida y transferencias inmediatas. Existencias propias por ubicación, historial inalterable, series individuales y custodia externa. Sin reservas, tránsito, lotes, vencimientos, automatización de códigos o etiquetas, garantías ni planificación de abastecimiento.
+- Promedio móvil global para referencias ordinarias y costo individual por unidad serializada, en moneda base. Separar costo, precio de venta y costo teórico de composición. La valoración es operativa. Los informes contables oficiales requieren validación del contador. Quedan diferidos métodos alternativos, cambio de divisas, revalorización histórica y efectos contables.
+- Las siete funciones comparten autorización efectiva y ayuda. Sin permisos individuales por bodega, tablero independiente, aplicación móvil separada, PDF a medida ni Excel especializado.
+
+## Terceros y operaciones posteriores
+
+Decisiones aprobadas para orientar las fases siguientes, sin anticipar entidades ni procesos en 04.
+
+- **05**. Centralizar la identidad de cada tercero y admitir perfiles independientes y simultáneos de cliente, proveedor y distribuidor. La asociación cliente–distribuidor es preferencial y no exclusiva. Conservar contacto y ubicación suficientes para despachos. Vincular posteriormente cada ubicación de distribuidor en la bodega virtual de consignación sin reemplazar su identidad ni perder historial.
+- **06 y 07**. Incorporar adquisiciones, transformaciones externas, consumos, resultados, identificación de fabricación y costos reales en los procesos que los originan. Mantener separados custodia y transformación.
+- **08**. Admitir ventas directas de Green Time, descuentos preferenciales configurables y ajustes comerciales autorizados y auditados. Distinguir comprador, distribuidor asociado y beneficiario de comisión. Modalidades de contado y crédito. Habilitar crédito cuando el comprador sea distribuidor y exigir vencimiento futuro al confirmar la venta a crédito. Distinguir esa venta de una entrega en consignación, que conserva la propiedad de Green Time y por sí sola no genera venta, cartera ni comisión.
+- **08 y 09**. Separar venta, despacho, recaudo, facturación y liquidación de comisiones. Priorizar la operación sobre un sistema contable completo. Resolver en gestión financiera el tratamiento de períodos anteriores.

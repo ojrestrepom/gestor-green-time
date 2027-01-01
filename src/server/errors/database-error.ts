@@ -25,6 +25,12 @@ export function handleDatabaseError(error: unknown): AppError | undefined {
     if (visited.has(current)) return undefined;
     visited.add(current);
     if (current instanceof DatabaseError) {
+      if (current.code === "23514" && (current.constraint === "inv_history_guard" || current.constraint === "inv_stock_guard")) {
+        const message = current.constraint === "inv_stock_guard"
+          ? "Traslada o retira las existencias antes de desactivar el registro."
+          : "El historial de inventario impide modificar esta configuración.";
+        return new AppError(message, 409, "CONFLICT", undefined, { cause: error });
+      }
       const code = classify(current.code);
       const message = code === "CONFLICT"
         ? "La operación entra en conflicto con los datos existentes."

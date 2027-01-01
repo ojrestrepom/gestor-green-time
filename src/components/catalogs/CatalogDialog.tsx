@@ -101,6 +101,10 @@ export function CatalogDialog({ catalog, warehouseId, nodes, selected, onClose }
                 })}
               </select>
             </div>}
+            {(catalog === "warehouses" || catalog === "locations") &&
+              <label className="grid gap-2">Descripción (opcional)
+                <textarea className={selectStyle} name="description" maxLength={2000} defaultValue={row?.description ?? ""} />
+              </label>}
             {catalog === "warehouses" && <div className="grid gap-2"><div><label htmlFor="warehouse-kind">Tipo de bodega</label><Help hint={["warehouses", "Tipo de bodega"]} /></div>
               <select id="warehouse-kind" className={selectStyle} name="kind" defaultValue={row?.kind}>
                 <option value="PHYSICAL">Física</option><option value="VIRTUAL">Virtual</option>

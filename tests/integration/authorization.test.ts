@@ -82,7 +82,7 @@ test("RBAC con sesiones y asignaciones reales en TEST", async t => {
           await assign(actor.id, empty.id);
           assert.deepEqual((await actor.requireAuthenticatedUser()).permissions, []);
           await assert.rejects(actor.requirePermission(read), forbidden);
-          assert.equal((await resolve(other.id)).length, 26);
+          assert.equal((await resolve(other.id)).length, 36);
         });
 
         await grant(left.id, [...essential.slice(0, 5), obsolete]);

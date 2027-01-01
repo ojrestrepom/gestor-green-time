@@ -79,7 +79,17 @@ export async function verifySchema(db: SessionDb) {
     from pg_constraint where connamespace = 'public'::regnamespace and convalidated
   `);
   const row = constraints.rows[0];
-  if ([row.pk, row.fk, row.uq, row.checks, row.indexes].join() !== "23,54,10,31,62") deny();
+  if ([row.pk, row.fk, row.uq, row.checks, row.indexes].join() !== "36,88,23,45,97") deny();
+  const guards = await db.execute(sql`
+    select (select count(*) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'S'
+      and relname in ('product_code_seq','inventory_ini_seq','inventory_aju_seq','inventory_tra_seq')) as sequences,
+      (select count(*) from pg_trigger t join pg_class c on t.tgrelid = c.oid
+       where c.relnamespace = 'public'::regnamespace and t.tgenabled = 'O' and not t.tgisinternal
+       and t.tgname in ('inv_document','inv_lines','inv_line_units','inv_entry_costs','inv_initializations',
+         'inv_movements','inv_master_products','inv_master_units_of_measure','inv_master_currencies',
+         'inv_master_warehouses','inv_master_warehouse_locations','inv_serial','inv_unit')) as guards
+  `);
+  if (Number(guards.rows[0].sequences) !== 4 || Number(guards.rows[0].guards) !== 13) deny();
 }
 
 type PreflightStage = "ADMIN-IDENTITY" | "ADMIN-SCHEMA" | "ADMIN-ACCOUNTS" | "ADMIN-AUDIT" |

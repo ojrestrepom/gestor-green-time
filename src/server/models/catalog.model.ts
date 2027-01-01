@@ -47,11 +47,11 @@ export const expenseCategories = hierarchy("expense_categories");
 export const supplierCategories = pgTable("supplier_categories", common(), t => constraints("supplier_categories", t));
 
 export const warehouses = pgTable("warehouses", {
-  ...common(), kind: text("kind").notNull(),
+  ...common(), description: text("description"), kind: text("kind").notNull(),
 }, t => [...constraints("warehouses", t), check("warehouse_kind", sql`${t.kind} in ('PHYSICAL','VIRTUAL')`)]);
 
 export const warehouseLocations = pgTable("warehouse_locations", {
-  ...common(), warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id, { onDelete: "restrict" }),
+  ...common(), description: text("description"), warehouseId: uuid("warehouse_id").notNull().references(() => warehouses.id, { onDelete: "restrict" }),
   isGeneral: boolean("is_general").notNull().default(false),
 }, t => [
   ...constraints("warehouse_locations", t, true),

@@ -128,7 +128,7 @@ test("Next compilado en HTTPS local con TEST", { timeout: 90000 }, async t => {
         });
         await check("Administrador definitivo y escenario restringido sintético de TEST", async () => {
           a = await login(admin, initial);
-          await state(a, "AUTHENTICATED", 26);
+          await state(a, "AUTHENTICATED", 36);
           await verifyHome(a, true);
           await verifyHome("", false);
           await db.update(users).set({ mustChangePassword: true, temporaryPasswordExpiresAt: new Date(Date.now() + 60000) })
@@ -137,7 +137,7 @@ test("Next compilado en HTTPS local con TEST", { timeout: 90000 }, async t => {
           await verifyHome(a, false);
           await change(a, initial, passwordForAdmin, adminId);
           a = await login(admin, passwordForAdmin);
-          await state(a, "AUTHENTICATED", 26);
+          await state(a, "AUTHENTICATED", 36);
         });
         await check("Alta privada, cambio obligatorio, perfil y cambio voluntario", async () => {
           const created = await create(a);
@@ -182,7 +182,7 @@ test("Next compilado en HTTPS local con TEST", { timeout: 90000 }, async t => {
           cleared(res.headers["set-cookie"]);
           assert.equal((await send("sign-out", "POST", b)).status, 429);
           assert.equal(await db.$count(sessions, eq(sessions.userId, id)), 0);
-          await state(a, "AUTHENTICATED", 26);
+          await state(a, "AUTHENTICATED", 36);
         });
         await check("HEAD comparte protección, cuota y vigencia de GET sin divulgar datos", async () => {
           const global = eq(rateLimits.key, counterKey(env, "session", "global"));

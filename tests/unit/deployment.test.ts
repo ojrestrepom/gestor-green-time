@@ -67,4 +67,9 @@ test("La matriz SQL cubre las tablas existentes y deja la auditoría sin edició
   assert.deepEqual(actual, grants);
   assert.equal(grants.audit_logs, "si");
   assert.equal(grants.permissions, "s");
+  for (const table of ["movements", "movement_units", "movement_costs", "initializations", "valuation_events"]) {
+    assert.equal(grants["inventory_" + table], "si");
+  }
+  assert.match(sql, /GRANT USAGE ON SEQUENCE product_code_seq, inventory_ini_seq, inventory_aju_seq, inventory_tra_seq TO green_time_prod_app;/);
+  assert.doesNotMatch(sql, /GRANT [^;]*(UPDATE|SELECT|ALL) ON SEQUENCE/i);
 });

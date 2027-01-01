@@ -36,7 +36,7 @@ const revocation = z.strictObject({ revokedCount: z.int().nonnegative() });
 const catalog = z.strictObject({
   catalog: z.string(), code: z.string(), name: z.string(), isActive: z.boolean(),
   parentId: uuidSchema.nullable().optional(), warehouseId: uuidSchema.optional(), isGeneral: z.boolean().optional(),
-  kind: z.string().optional(), magnitude: z.string().optional(), allowsFractions: z.boolean().optional(),
+  description: z.string().nullable().optional(), kind: z.string().optional(), magnitude: z.string().optional(), allowsFractions: z.boolean().optional(),
   symbol: z.string().optional(), decimalPlaces: z.int().optional(), isBase: z.boolean().optional(),
 });
 const catalogChange = catalog.partial().required({ catalog: true });

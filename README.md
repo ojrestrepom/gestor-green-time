@@ -1,6 +1,6 @@
 # Gestor Green Time
 
-La fase 02 está cerrada y Gestor Base v1.0.0 se publicó como proyecto independiente. La [fase 03](docs/ROADMAP.md#fase-03) de catálogos y productos está cerrada técnicamente. Oscar aprobó Catálogos, el maestro básico, los cinco bloques de 3.5 y los diez criterios conjuntos de Composición y ayuda integrada. El despliegue operativo sigue pendiente. Mantén los datos operativos fuera de DEV y TEST.
+La fase 02 está cerrada y Gestor Base v1.0.0 se publicó como proyecto independiente. La [fase 03](docs/ROADMAP.md#fase-03) de catálogos y productos está cerrada técnicamente. Oscar aprobó Catálogos, el maestro básico, los cinco bloques de 3.5 y los diez criterios conjuntos de Composición y ayuda integrada. El despliegue avanza en paralelo. [Inventarios](docs/ROADMAP.md#fase-04) tiene diseño funcional y técnico aprobado y persistencia de 4.3.A validada en TEST. Consultar [continuidad](docs/CONTINUIDAD.md). Mantén los datos operativos fuera de DEV y TEST.
 
 ## Ejecución
 
@@ -23,7 +23,7 @@ Las pruebas de `tests/unit/` usan datos sintéticos y clases reales de pg y Driz
 3. Si aún no existe `.env.local`, copia `.env.example` a `.env.local` en la raíz. Sustituye `REEMPLAZAR` por la contraseña local en `DATABASE_URL`. Codifica los caracteres reservados de la contraseña con codificación porcentual. Mantén las credenciales fuera de Git.
 4. Ejecuta `npm run db:check` para consultar la base, el usuario y la versión del servidor en modo de solo lectura.
 
-El esquema en `src/server/db/schema.ts` exporta diez tablas de administración y seguridad, siete de [catálogos](drizzle/0001_catalogs.sql), dos de [productos](drizzle/0002_products.sql), dos de [información complementaria](drizzle/0003_product_information.sql) y dos de [composiciones](drizzle/0004_product_boms.sql). La [primera migración](drizzle/0000_initial_administration.sql) se aplicó y verificó en `green_time_dev`. En DEV ya se creó el primer administrador. Tras 3.6, DEV y TEST tienen las cinco migraciones y 23 tablas y DEV cuenta con 26 permisos sincronizados.
+El esquema en `src/server/db/schema.ts` exporta diez tablas de administración y seguridad, siete de [catálogos](drizzle/0001_catalogs.sql), dos de [productos](drizzle/0002_products.sql), dos de [información complementaria](drizzle/0003_product_information.sql), dos de [composiciones](drizzle/0004_product_boms.sql) y trece de [Inventarios](drizzle/0005_inventory.sql). La [primera migración](drizzle/0000_initial_administration.sql) se aplicó y verificó en `green_time_dev`. En DEV ya se creó el primer administrador. En 3.6 se verificaron cinco migraciones y 23 tablas en DEV y TEST. En 4.3.A solo TEST recibió la sexta migración. DEV necesita actualización autorizada y sincronización antes de utilizar esta revisión con el nuevo esquema.
 
 ### Procedimiento de migraciones
 
@@ -107,7 +107,7 @@ El resumen distingue permisos nuevos, actualizados, intactos y obsoletos, el est
 
 La preparación de 3.3 ya se ejecutó. En una instalación local con las migraciones aplicadas, comprobar el destino con `npm run db:check`. Ejecutar por separado y con autorización:
 
-1. `npm run db:sync-permissions` completa los 26 permisos de SYSTEM_ADMIN y respeta los roles configurables.
+1. `npm run db:sync-permissions` completa los 36 permisos de SYSTEM_ADMIN y respeta los roles configurables.
 2. `npm run db:init-catalogs` inicializa diez unidades y COP, USD y EUR. COP es la base inicial. El comando usa exclusivamente DEV y conserva las ediciones, la base elegida y los códigos modificados. Si hay un código ocupado por un registro ajeno a la inicialización, revisar la coincidencia antes de reintentar.
 
 Entrar en Gestión operativa → Catálogos (`/catalogs`). Los roles requieren `catalogs.read` y, para escribir, el permiso de la acción. La prueba selectiva `node --import tsx --test tests/http/catalogs.test.ts` requiere TEST migrado y vacío, sin otros escritores. No ejecutar la inicialización de DEV para preparar TEST.

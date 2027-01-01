@@ -92,7 +92,13 @@ Con `cacheComponents` y `partialPrefetching`, separar la interfaz pública reuti
 - Mantén consistentes los consumos y resultados de producción. Conserva la trazabilidad de costos y documentos asociados.
 - Usa transacciones para operaciones que afecten varios registros. Considera la concurrencia para evitar actualizaciones incompatibles y la idempotencia para que un reintento no duplique movimientos.
 
-Quedan abiertos el diseño de tablas, atributos y estados, así como el método de valoración de inventario.
+El [modelo conceptual](MODELO_DATOS.md#inventarios) fija la valoración operativa y los estados. El [diseño físico](PROPUESTA_TECNICA_INVENTARIOS.md) fue aprobado en 4.2. La [persistencia de 4.3.A](MODELO_DATOS.md#persistencia-de-inventarios) precede a los servicios de B y la valoración de C.
+
+Las escrituras de Catálogos toman el bloqueo administrativo exclusivo. Productos toma el compartido y bloquea la fila de producto para modificarla. Los disparadores de maestros comprueban historial y saldo dentro de estas transacciones. El adaptador de errores traduce los dos conflictos identificados a 409 sin exponer SQL. En B tomar el bloqueo compartido antes de revalidar sesión y permisos, bloquear documento y productos en orden estable, luego ubicaciones, saldos y unidades. No depender del orden incidental de inserción de movimientos. Confirmar el documento al final. Usar [inventoryAccess](../src/constants/permissions.ts) con autorización acumulativa, incluyendo permisos económicos separados.
+
+En fase 04, Inventarios será el único responsable de confirmar documentos y modificar existencias. Productos y Catálogos mantienen sus datos maestros y consultan las restricciones de inventario dentro de la misma transacción que los modifica. La ficha solo consume consultas. El servidor construye proyecciones físicas y económicas autorizadas para páginas, API y CSV. La ayuda explica las operaciones sin acceder a datos operativos.
+
+Recepciones, fabricación y despachos invocarán el mismo núcleo al confirmar su propio hecho operativo, con referencia de origen y protección contra duplicados. Terceros identificará custodios. Finanzas e Indicadores consumirán historial y valoraciones con sus límites de completitud. Evitar escrituras paralelas de saldo, efectos comerciales implícitos y adaptadores para procesos aún sin implementar.
 
 ## Ambientes
 

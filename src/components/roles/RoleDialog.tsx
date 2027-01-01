@@ -11,7 +11,7 @@ import { PERMISSIONS as P, permissionCatalog, type PermissionCode } from "@/cons
 import type { RoleList } from "@/server/services/role-admin.service";
 import { requestRoles, type RoleMutation, type RoleRow } from "@/services/roles.service";
 
-const modules = { users: "Usuarios", roles: "Roles", permissions: "Permisos", catalogs: "Catálogos", products: "Productos" };
+const modules = { users: "Usuarios", roles: "Roles", permissions: "Permisos", catalogs: "Catálogos", products: "Productos", inventory: "Inventarios" };
 
 type Props = {
   data: RoleList;

@@ -2,16 +2,16 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Client } from "pg";
 import {
-  ESSENTIAL_ADMIN_PERMISSIONS, isPermissionCode, permissionCatalog, PERMISSIONS, SYSTEM_ADMIN,
+  ESSENTIAL_ADMIN_PERMISSIONS, inventoryAccess, isPermissionCode, permissionCatalog, PERMISSIONS, SYSTEM_ADMIN,
 } from "../../src/constants/permissions";
 import { parseLocalConfig, withLocalDatabase } from "../../scripts/lib/local-db";
 
 test("catálogo único, completo y coherente con las referencias", () => {
-  assert.equal(permissionCatalog.length, 26);
-  assert.equal(new Set(Object.values(PERMISSIONS)).size, 26);
+  assert.equal(permissionCatalog.length, 36);
+  assert.equal(new Set(Object.values(PERMISSIONS)).size, 36);
   assert.deepEqual(Object.values(PERMISSIONS), permissionCatalog.map(p => p.code));
   for (const p of permissionCatalog) {
-    assert.match(p.code, /^(users|roles|permissions|catalogs|products)\.[a-z]+(?:-[a-z]+)*$/);
+    assert.match(p.code, /^(users|roles|permissions|catalogs|products|inventory)\.[a-z]+(?:-[a-z]+)*$/);
     assert.equal(p.module, p.code.split(".")[0]);
     assert.ok(p.name.trim() && p.description.trim() && isPermissionCode(p.code));
     const key = p.code.toUpperCase().replace(/[.-]/g, "_");
@@ -20,6 +20,17 @@ test("catálogo único, completo y coherente con las referencias", () => {
   for (const value of [null, "", "USERS.CREATE", "users.delete", "users.read ", "constructor"]) {
     assert.equal(isPermissionCode(value), false);
   }
+});
+
+test("INV-94 separa lectura, preparación, confirmación y costos", () => {
+  const rows = Object.values(inventoryAccess);
+  assert.equal(rows.length, 10);
+  assert.deepEqual(rows.map(row => row.at(-1)), permissionCatalog.filter(p => p.module === "inventory").map(p => p.code));
+  for (const row of rows) {
+    assert.equal(row[0], "inventory.read");
+    if (row !== inventoryAccess.manageCosts) assert.equal(row.length, row === inventoryAccess.read ? 1 : 2);
+  }
+  assert.deepEqual(inventoryAccess.manageCosts, ["inventory.read", "inventory.read-costs", "inventory.manage-costs"]);
 });
 
 test("rol protegido y diez capacidades esenciales reconocidas", () => {
@@ -32,7 +43,7 @@ test("rol protegido y diez capacidades esenciales reconocidas", () => {
   assert.equal(new Set(ESSENTIAL_ADMIN_PERMISSIONS).size, 10);
   assert.ok(ESSENTIAL_ADMIN_PERMISSIONS.every(isPermissionCode));
   assert.deepEqual([...ESSENTIAL_ADMIN_PERMISSIONS], Object.values(PERMISSIONS).filter(code =>
-    !code.startsWith("products.") && !code.startsWith("catalogs.") && !["users.update", "users.revoke-sessions", "roles.update"].includes(code)));
+    !code.startsWith("inventory.") && !code.startsWith("products.") && !code.startsWith("catalogs.") && !["users.update", "users.revoke-sessions", "roles.update"].includes(code)));
 });
 
 const valid = "DATABASE_URL=postgresql://green_time_app:synthetic@localhost:5432/green_time_dev";

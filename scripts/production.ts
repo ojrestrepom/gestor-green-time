@@ -126,7 +126,7 @@ async function main() {
       await syncPermissions(tx);
       await initializeCatalogs(tx);
       const [base] = (await tx.execute(sql`select code from currencies where is_base`)).rows;
-      if (await tx.$count(schema.permissions) !== 26 || await tx.$count(schema.rolePermissions) !== 26 ||
+      if (await tx.$count(schema.permissions) !== 36 || await tx.$count(schema.rolePermissions) !== 36 ||
           await tx.$count(schema.roles) !== 1 || await tx.$count(schema.unitsOfMeasure) !== 10 ||
           await tx.$count(schema.currencies) !== 3 || base?.code !== "COP") throw new Error();
     });

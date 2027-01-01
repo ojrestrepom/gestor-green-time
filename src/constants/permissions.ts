@@ -99,6 +99,46 @@ const definitions = {
     code: "products.publish-boms", module: "products", name: "Publicar composiciones",
     description: "Publicar el borrador y archivar la composición vigente anterior.",
   },
+  INVENTORY_READ: {
+    code: "inventory.read", module: "inventory", name: "Consultar inventarios",
+    description: "Consultar existencias, documentos, Kardex y unidades serializadas.",
+  },
+  INVENTORY_MANAGE_INITIAL: {
+    code: "inventory.manage-initial", module: "inventory", name: "Preparar inventario inicial",
+    description: "Crear, editar y descartar borradores de inventario inicial.",
+  },
+  INVENTORY_CONFIRM_INITIAL: {
+    code: "inventory.confirm-initial", module: "inventory", name: "Confirmar inventario inicial",
+    description: "Confirmar documentos de inventario inicial.",
+  },
+  INVENTORY_MANAGE_ADJUSTMENTS: {
+    code: "inventory.manage-adjustments", module: "inventory", name: "Preparar ajustes",
+    description: "Crear, editar y descartar borradores de ajustes.",
+  },
+  INVENTORY_CONFIRM_ADJUSTMENTS: {
+    code: "inventory.confirm-adjustments", module: "inventory", name: "Confirmar ajustes",
+    description: "Confirmar ajustes de inventario.",
+  },
+  INVENTORY_MANAGE_TRANSFERS: {
+    code: "inventory.manage-transfers", module: "inventory", name: "Preparar transferencias",
+    description: "Crear, editar y descartar borradores de transferencias.",
+  },
+  INVENTORY_CONFIRM_TRANSFERS: {
+    code: "inventory.confirm-transfers", module: "inventory", name: "Confirmar transferencias",
+    description: "Confirmar transferencias.",
+  },
+  INVENTORY_CORRECT_SERIALS: {
+    code: "inventory.correct-serials", module: "inventory", name: "Corregir series",
+    description: "Corregir números de serie registrados.",
+  },
+  INVENTORY_READ_COSTS: {
+    code: "inventory.read-costs", module: "inventory", name: "Consultar costos",
+    description: "Consultar costos y valoración económica.",
+  },
+  INVENTORY_MANAGE_COSTS: {
+    code: "inventory.manage-costs", module: "inventory", name: "Gestionar costos",
+    description: "Registrar, completar y corregir valoraciones.",
+  },
 } as const;
 
 export const permissionCatalog = Object.values(definitions);
@@ -107,6 +147,20 @@ export type PermissionCode = (typeof permissionCatalog)[number]["code"];
 export const PERMISSIONS = Object.fromEntries(
   Object.entries(definitions).map(([key, permission]) => [key, permission.code]),
 ) as { readonly [K in keyof typeof definitions]: (typeof definitions)[K]["code"] };
+
+// INV-94. Cada operación exige todos los permisos de su fila.
+export const inventoryAccess = {
+  read: [PERMISSIONS.INVENTORY_READ],
+  manageInitial: [PERMISSIONS.INVENTORY_READ, PERMISSIONS.INVENTORY_MANAGE_INITIAL],
+  confirmInitial: [PERMISSIONS.INVENTORY_READ, PERMISSIONS.INVENTORY_CONFIRM_INITIAL],
+  manageAdjustments: [PERMISSIONS.INVENTORY_READ, PERMISSIONS.INVENTORY_MANAGE_ADJUSTMENTS],
+  confirmAdjustments: [PERMISSIONS.INVENTORY_READ, PERMISSIONS.INVENTORY_CONFIRM_ADJUSTMENTS],
+  manageTransfers: [PERMISSIONS.INVENTORY_READ, PERMISSIONS.INVENTORY_MANAGE_TRANSFERS],
+  confirmTransfers: [PERMISSIONS.INVENTORY_READ, PERMISSIONS.INVENTORY_CONFIRM_TRANSFERS],
+  correctSerials: [PERMISSIONS.INVENTORY_READ, PERMISSIONS.INVENTORY_CORRECT_SERIALS],
+  readCosts: [PERMISSIONS.INVENTORY_READ, PERMISSIONS.INVENTORY_READ_COSTS],
+  manageCosts: [PERMISSIONS.INVENTORY_READ, PERMISSIONS.INVENTORY_READ_COSTS, PERMISSIONS.INVENTORY_MANAGE_COSTS],
+} as const satisfies Record<string, readonly PermissionCode[]>;
 
 const recognized = new Set<string>(permissionCatalog.map(p => p.code));
 

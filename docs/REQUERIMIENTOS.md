@@ -119,16 +119,45 @@ En fase 03, RF-CAT-001 a 006 se concretan en CAT-01 a 18 y RF-PRD-001 a 010 en P
 | ID | Descripción | Estado |
 | --- | --- | --- |
 | RF-INV-001 | Consultar existencias por producto y ubicación sin editar saldos directamente. | Confirmado |
-| RF-INV-002 | Registrar el inventario inicial mediante movimientos trazables. | Confirmado |
+| RF-INV-002 | Registrar el inventario inicial mediante documentos progresivos por ubicación, con movimientos trazables para cantidades positivas y constancia independiente para cero. | Confirmado |
 | RF-INV-003 | Registrar entradas y salidas con su origen operativo. | Confirmado |
 | RF-INV-004 | Trasladar existencias entre ubicaciones de forma atómica. | Confirmado |
 | RF-INV-005 | Justificar ajustes y corregir movimientos mediante registros compensatorios. | Confirmado |
 | RF-INV-006 | Consultar el historial de movimientos de una referencia. | Confirmado |
-| RF-INV-007 | Consultar la disponibilidad de productos y materiales. | Confirmado |
+| RF-INV-007 | Consultar cantidades físicas internas, externas y totales. La disponibilidad para compromisos queda diferida. | Confirmado |
 | RF-INV-008 | Determinar cuándo reservar productos o materiales y cómo afecta la reserva a la disponibilidad. | Pendiente de validación |
 | RF-INV-009 | Seguir materiales en poder de terceros. | Confirmado |
-| RF-INV-010 | Alertar cuando se alcance una condición de existencias mínimas configurada. | Propuesto |
+| RF-INV-010 | Indicar saldo interno consolidado inferior al mínimo configurado, sin bloquear operaciones. | Confirmado |
 | RF-INV-011 | Valorar el inventario conservando la trazabilidad de los costos y distinguiendo los desconocidos. | Confirmado |
+| RF-INV-012 | Gestionar borradores mixtos y confirmar una sola vez, con resumen, consecutivo permanente, atomicidad y saldos no negativos. | Confirmado |
+| RF-INV-013 | Identificar unidades serializadas, conservar identidad, ubicación, alias e historia y auditar correcciones. | Confirmado |
+| RF-INV-014 | Aplicar promedio móvil global por referencia ordinaria y costo específico por unidad serializada. Completar y corregir valoraciones con auditoría. | Confirmado |
+| RF-INV-015 | Proteger configuraciones e historial y separar consulta física, gestión de borradores, confirmación, corrección de series y acceso económico. | Confirmado |
+| RF-INV-016 | Integrar consultas, ficha, Kardex, series, valoración, CSV filtrados y ayuda contextual. | Confirmado |
+
+La [norma funcional](../DISENO_FUNCIONAL_INVENTARIOS.md) y su [índice de reglas](REGLAS_NEGOCIO.md#inventarios) precisan RF-INV. RF-INV-008 queda fuera de 04. Las entradas y salidas originadas por otros módulos se incorporarán con sus procesos. Ver [decisiones comerciales](DECISIONES.md#terceros-y-operaciones-posteriores).
+
+#### Aceptación de Inventarios
+
+INV-104. Evidencia prevista para 4.3 a 4.8, pendiente de ejecución y validación funcional.
+
+| ID | Resultado exigido | Caso de verificación |
+| --- | --- | --- |
+| CA-INV-01 | Registrar existencias iniciales progresivamente en diferentes ubicaciones. | Dos jornadas y ubicaciones, documento mixto en unidad base. |
+| CA-INV-02 | Diferenciar productos pendientes de conteo de productos contabilizados con saldo cero. | Comparar ausencia, cero sin movimiento y saldo agotado. |
+| CA-INV-03 | Evitar inicializaciones duplicadas y confirmaciones repetidas. | Competir por la misma clave y reintentar tras perder la respuesta. |
+| CA-INV-04 | Consultar existencias consolidadas y por ubicación. | Contrastar detalle, custodia externa y mínimo interno. |
+| CA-INV-05 | Registrar ajustes de entrada y salida justificados. | Probar cantidad directa, conteo desactualizado y compensación vinculada. |
+| CA-INV-06 | Transferir productos sin alterar el inventario total propio. | Conciliar las dos patas, series y valor propio antes y después. |
+| CA-INV-07 | Impedir existencias negativas y operaciones parciales. | Competir por 10 con retiros de 7 y 6 y fallar la última línea de un documento mixto. |
+| CA-INV-08 | Registrar, trasladar y retirar unidades serializadas. | Comprobar cardinalidad, ubicación única, reingreso y reserva de alias históricos. |
+| CA-INV-09 | Consultar el historial de productos y unidades individuales. | Reconstruir saldos y seguir una unidad por su identificación anterior. |
+| CA-INV-10 | Registrar cantidades con costos pendientes. | Mezclar costos conocidos y pendientes, contrastar cero justificado. |
+| CA-INV-11 | Completar y corregir valoraciones sin modificar cantidades. | Verificar diferencia económica, conciliación tras salida y conservación del historial. |
+| CA-INV-12 | Aplicar correctamente los permisos de roles. | Separar captura, confirmación y costos. Revocar en sesión y revisar respuestas directas. |
+| CA-INV-13 | Proteger la configuración de productos, bodegas y ubicaciones con historial. | Intentar cambios con saldo, tras agotarlo y durante confirmación. |
+| CA-INV-14 | Consultar las ayudas correspondientes a las operaciones disponibles. | Abrir ayuda contextual conservando el borrador y localizar los temas de A a F. |
+| CA-INV-15 | Exportar información respetando filtros y permisos. | Comparar cinco CSV con consultas de varias páginas, fórmulas y roles sin costos. |
 
 ### RF-FAB — Producción
 
@@ -237,12 +266,10 @@ Resolver cada cuestión con el propietario mediante casos concretos y propuestas
 | Fase de consulta | Pregunta abierta |
 | --- | --- |
 | 02 | ¿Qué roles y permisos operativos necesita cada responsable? |
-| 05, 06 y 07 | ¿En qué operaciones se exige capturar la serie de las referencias marcadas para serialización? |
-| 05 | ¿Qué método se usará para valorar inventario? |
-| 05 | ¿Cómo tratar el costo desconocido del inventario inicial y su incorporación posterior? |
-| 05 y 07 | ¿Cuándo se crean y liberan reservas y cómo se calcula la disponibilidad? |
-| 06 | ¿Cómo distribuir el costo de una transformación entre varios resultados? |
-| 06 | ¿Cómo registrar y tratar los desperdicios? |
-| 06 | ¿Qué estados y transiciones permiten interrumpir y reanudar órdenes? |
-| 07 | ¿Qué condiciones relacionan anticipos, pagos y autorización del despacho? |
-| 08 | ¿Cómo asignar costos indirectos cuando proceda? |
+| 06, 07 y 08 | ¿En qué paso se capturan las series en recepción, fabricación y despacho? |
+| 07 y 08 | ¿Cuándo se crean y liberan reservas y cómo se calcula la disponibilidad? |
+| 07 | ¿Cómo distribuir el costo de una transformación entre varios resultados? |
+| 07 | ¿Cómo registrar y tratar los desperdicios? |
+| 07 | ¿Qué estados y transiciones permiten interrumpir y reanudar órdenes? |
+| 08 | ¿Qué condiciones relacionan anticipos, pagos y autorización del despacho? |
+| 09 | ¿Cómo asignar costos indirectos cuando proceda? |

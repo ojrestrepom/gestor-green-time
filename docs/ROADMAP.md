@@ -4,7 +4,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 
 ## Fases
 
-### 00 · Infraestructura tecnológica — Completada
+### 00 · Infraestructura — Completada
 
 - **Objetivo** — Disponer de una base técnica para el desarrollo.
 - **Alcance** — Next.js con App Router, TypeScript, Tailwind CSS, PostgreSQL y Drizzle.
@@ -13,7 +13,7 @@ Las fases organizan los [requerimientos](REQUERIMIENTOS.md) y pueden dividirse e
 - **Aceptación** — La base compila, supera las verificaciones de código y permite comprobar la conexión local.
 - **Decisiones pendientes** — Ninguna para cerrar la infraestructura inicial. El seguimiento de dependencias figura en [Decisiones](DECISIONES.md).
 
-### 01 · Diseño funcional inicial — En curso
+### 01 · Diseño funcional — En curso
 
 - **Objetivo** — Acordar el alcance y ordenar los incrementos.
 - **Alcance** — Contexto operativo, requerimientos, decisiones abiertas y fases.
@@ -188,7 +188,7 @@ Como evolución futura, prever un asistente inteligente de consulta basado en es
 
 ### Primer despliegue operativo
 
-Hito intermedio posterior a la publicación de fase 03 (`fase-03-completada`, `50dfa94`). Seguir [DESPLIEGUE.md](DESPLIEGUE.md). Se conserva la numeración funcional y el cierre global en fase 10.
+Hito intermedio posterior a la publicación de fase 03 (`fase-03-completada`, `50dfa94`). Seguir [DESPLIEGUE.md](DESPLIEGUE.md). El despliegue y la operación son transversales. Sus pendientes no bloquean el desarrollo local. El cierre integral corresponde a 11.
 
 | Actividad | Alcance | Estado |
 | --- | --- | --- |
@@ -200,70 +200,90 @@ Hito intermedio posterior a la publicación de fase 03 (`fase-03-completada`, `5
 | D.6 | Respaldos y recuperación | Pendiente de ensayo coordinado |
 | D.7 | Validación y puesta en funcionamiento | Pendiente de aprobación expresa de Oscar |
 
-La validación local de D.2 no habilita datos reales ni inicia la fase 04.
+El uso de datos reales requiere autorización expresa. Ver [continuidad](CONTINUIDAD.md).
 
-### 04 · Proveedores y clientes — Pendiente
+<a id="fase-04"></a>
 
-- **Objetivo** — Identificar a las partes de compras y ventas.
+### 04 · Inventarios — En curso
+
+Depende de 02 y 03. Controlar existencias propias, custodia, trazabilidad y valoración operativa conforme al [diseño aprobado](../DISENO_FUNCIONAL_INVENTARIOS.md) y a [RF-INV](REQUERIMIENTOS.md#rf-inv--inventario). Cada entrega incluye autorización, ayuda aplicable y pruebas de riesgo.
+
+| Actividad | Entrega y estado |
+| --- | --- |
+| 4.1. Diseño funcional y reglas de negocio | Cerrada documentalmente. Seis bloques aprobados, 104 decisiones, cinco criterios transversales y 15 criterios de aceptación. |
+| 4.2. Diseño técnico y modelo de datos | Cerrada. Oscar aprobó el [diseño y DT-INV-01 a DT-INV-18](PROPUESTA_TECNICA_INVENTARIOS.md#decisiones-técnicas-aprobadas). |
+| 4.3. Núcleo de movimientos y existencias | En curso. A implementado en TEST y pendiente de revisión. B y C sin iniciar. |
+| 4.4. Inventario inicial | Pendiente. Borradores mixtos, conteo progresivo incluido cero, series manuales, costos opcionales y confirmación independiente. |
+| 4.5. Consultas de existencias y Kardex | Pendiente. Ficha, ubicaciones, mínimos, historial individual, corrección de series, valoración posterior y correcciones, consultas y CSV protegidos. |
+| 4.6. Ajustes y transferencias | Pendiente. Diferencias y conteos, compensaciones, pares de movimientos, retiro y reingreso de series, efecto económico y conciliación. |
+| 4.7. Centro de ayuda | Pendiente. Integrar y revisar los [cinco grupos y ayudas contextuales](DISENO_VISUAL.md#inventarios) a partir de A a F. |
+| 4.8. Validación y cierre | Pendiente. Contrastar la [matriz de aceptación](REQUERIMIENTOS.md#aceptación-de-inventarios) con evidencia acumulada, cubrir riesgos pendientes y obtener validación funcional de Oscar. |
+
+#### Entregas internas de 4.3
+
+- **4.3.A**. [Modelo físico](MODELO_DATOS.md#persistencia-de-inventarios), migración incremental, catálogo de 36 permisos y protección de maestros. Aplicado solo en TEST. Ver [evidencia y continuidad](CONTINUIDAD.md).
+- **4.3.B**. Servicios transaccionales de documentos, movimientos, existencias y serialización. Pendiente de revisión de A y autorización de Oscar.
+- **4.3.C**. Fundamentos de valoración, integración y validación del núcleo. Pendiente de B.
+
+### 05 · Gestión de terceros — Pendiente
+
+- **Objetivo** — Identificar a las partes de compras, custodia y ventas.
 - **Alcance** — RF-ABA-001 a RF-ABA-004 y RF-COM-001.
 - **Dependencias** — 03 y controles de acceso de 02.
-- **Entregables** — Directorio de proveedores y clientes, contactos y oferta por proveedor.
+- **Entregables** — [Terceros y perfiles](DECISIONES.md#terceros-y-operaciones-posteriores), contactos, custodios y oferta por proveedor.
 - **Aceptación** — Se consultan contactos, productos ofrecidos, precios históricos y tiempos de entrega.
 - **Decisiones pendientes** — Validar datos requeridos de los contactos y fuentes de precios de referencia.
 
-### 05 · Compras e inventario — Pendiente
+### 06 · Compras y abastecimiento — Pendiente
 
-- **Objetivo** — Conocer existencias y rastrear su costo desde el ingreso.
-- **Alcance** — RF-ABA-005 a RF-ABA-010 y RF-INV. Diseñar aquí el mecanismo de valoración y trazabilidad de costos antes de los informes de 08.
-- **Dependencias** — 03 y 04.
-- **Entregables** — Compras, recepciones, inventario inicial, movimientos, consultas y diseño de valoración revisado.
-- **Aceptación** — Una recepción parcial confirmada incorpora lo recibido. Un traslado conserva el total. Se rastrea el origen del costo y se distingue un importe desconocido de cero.
-- **Decisiones pendientes** — Método de valoración, costos iniciales desconocidos, reservas y disponibilidad.
+- **Objetivo y alcance** — RF-ABA-005 a RF-ABA-010 sobre terceros de 05 e inventarios de 04.
+- **Entregables y aceptación** — Compras y recepciones. Cada recepción parcial confirmada incorpora solo lo recibido sujeto a control, con sus series y costos de adquisición trazables.
+- **Pendiente** — Detallar condiciones de recepción, conversión monetaria cuando proceda y necesidades de abastecimiento.
 
-### 06 · Producción — Pendiente
+### 07 · Producción y fabricación — Pendiente
 
 - **Objetivo** — Seguir transformaciones internas y externas.
 - **Alcance** — RF-FAB con fabricación para inventario y bajo pedido.
-- **Dependencias** — 03 a 05. La vinculación comercial se completa en 07.
+- **Dependencias** — 03 a 06. La vinculación comercial se completa en 08.
 - **Entregables** — Órdenes, prioridades, avance, consumos, resultados y costos directos.
 - **Aceptación** — Un corte externo permite rastrear materiales, varias piezas resultantes y costo del servicio. Los registros parciales mantienen coherencia con el inventario.
 - **Decisiones pendientes** — Estados y transiciones, desperdicios, distribución de costos y series.
 
-### 07 · Ventas y logística — Pendiente
+### 08 · Ventas y logística — Pendiente
 
 - **Objetivo** — Seguir el compromiso comercial hasta la entrega.
 - **Alcance** — RF-COM-002 a RF-COM-009 y RF-LOG.
-- **Dependencias** — 04 a 06.
+- **Dependencias** — 04 a 07.
 - **Entregables** — Pedidos, ventas, anticipos, pagos, remisiones, despachos y seguimiento de entregas.
 - **Aceptación** — Se distingue el pago de la salida física. Un despacho parcial confirmado descuenta solo lo enviado y permite identificar lo pendiente.
 - **Decisiones pendientes** — Condiciones de anticipos, pagos y despachos, reservas, series y etiquetas.
 
-### 08 · Gestión financiera — Pendiente
+### 09 · Gestión financiera — Pendiente
 
 - **Objetivo** — Entender costos y rentabilidad operativa.
-- **Alcance** — RF-FIN con los costos trazados desde 05 y 06.
-- **Dependencias** — 05 a 07 y categorías de 03.
+- **Alcance** — RF-FIN con los costos trazados desde 04, 06, 07 y 08.
+- **Dependencias** — 04 a 08 y categorías de 03.
 - **Entregables** — Gastos con soportes y consultas de costos, ingresos y rentabilidad.
 - **Aceptación** — Se diferencian compras, gastos, pagos, ingresos y costos de productos vendidos. Las consultas identifican datos insuficientes.
 - **Decisiones pendientes** — Asignación de costos indirectos y suficiencia de datos para cada análisis.
 
-### 09 · Indicadores de gestión — Pendiente
+### 10 · Indicadores — Pendiente
 
 - **Objetivo** — Facilitar decisiones de seguimiento.
 - **Alcance** — RF-IND según necesidades validadas.
-- **Dependencias** — 05 a 08 según la fuente de cada indicador.
+- **Dependencias** — 04 a 09 según la fuente de cada indicador.
 - **Entregables** — Resúmenes de existencias, pendientes, compromisos, avance y resultados.
 - **Aceptación** — El propietario puede contrastar cada indicador con sus registros de origen y explicar qué decisión apoya.
 - **Decisiones pendientes** — Priorizar indicadores y validar sus criterios de cálculo.
 
-### 10 · Validación y despliegue — Pendiente
+### 11 · Validación integral — Pendiente
 
-- **Objetivo** — Verificar el conjunto y preparar su puesta en operación.
+- **Objetivo** — Verificar el conjunto y validar la continuidad operativa.
 - **Alcance** — Flujos integrados, requisitos no funcionales, recuperación y separación de ambientes.
-- **Dependencias** — Incrementos aprobados de 02 a 09.
-- **Entregables** — Evidencias de pruebas, procedimiento de despliegue y recuperación, y versión desplegada previa autorización.
+- **Dependencias** — Incrementos aprobados de 02 a 10.
+- **Entregables** — Evidencias de pruebas, procedimiento de despliegue y recuperación, y revisión del entorno operativo autorizado.
 - **Aceptación** — Green Time valida los recorridos acordados, se comprueba la recuperación y se verifica el entorno de producción autorizado.
-- **Decisiones pendientes** — Ambiente de destino, permisos, respaldos y autorización de salida.
+- **Decisiones pendientes** — Validar permisos, respaldos y autorizaciones en cada entorno de destino.
 
 ## Metodología de implementación
 

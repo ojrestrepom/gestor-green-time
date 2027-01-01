@@ -339,3 +339,29 @@ En Catálogos, mostrar seis accesos para unidades de medida, categorías de prod
 En Productos, mostrar miniatura cuando exista, código actual, nombre, categoría, unidad base, capacidades con etiquetas accesibles, estado y acciones autorizadas. Filtrar por categoría, estado y capacidades. Identificar la coincidencia histórica sin sustituir el código actual. Reutilizar la pausa de 350 ms de Usuarios y volver a la primera página al cambiar criterios.
 
 El alta solo pide modalidad automática o código manual, nombre, categoría, unidad base, descripción opcional y capacidades. Tras guardar, abrir la ficha. Cada pestaña conserva sus cambios locales y muestra sus propios errores y confirmación. Guardar una sección no sobrescribe las demás. En General, separar el cambio de código y el de estado. En General, guardar el mínimo por separado. En Comercial, gestionar exclusivamente el precio por unidad base, moneda e impuestos. En Especificaciones, editar el orden numérico de cada característica. En Archivos, mostrar el avance por archivo, permitir abrir la imagen y descargar los originales. En Composición, distinguir guardar borrador de publicar versión. Aplicar la [matriz de permisos](ARQUITECTURA.md#fase-03).
+
+## Inventarios
+
+Aplicar los prototipos de [A a F](../DISENO_FUNCIONAL_INVENTARIOS.md) como referencia de interacción. Reutilizar navegación privada, selectores, tablas, alertas y diálogos adaptables, con teclado en escritorio y detalle legible en móvil.
+
+- **Navegación**. Un módulo con Existencias como entrada, Inventario inicial, Ajustes, Transferencias, Kardex, Números de serie y Valoración. Aplicar la [matriz de acceso](REGLAS_NEGOCIO.md#permisos-efectivos) también a enlaces, acciones y campos. Sexta pestaña Inventario de solo consulta en fichas autorizadas con control activo, con desglose y enlaces a Kardex y series.
+- **Existencias**. Mostrar imagen principal disponible, código, nombre, categoría, unidad, internas, externas, total y mínimo. Desplegar ubicación o consultar por bodega completa o ubicación. Evitar sumas de referencias distintas. Distinguir pendiente de conteo, cero y positivo por combinación. Añadir Bajo mínimo solo si el total interno es inferior al mínimo configurado. No implica reserva ni bloquea operaciones.
+- **Consultas**. Buscar automáticamente con breve espera por código vigente, histórico o nombre y por serie actual o histórica en unidades, incluidas las retiradas. Filtros inmediatos y limpiables, orden estable y páginas de 20 desde el servidor. CSV de ambas vistas de existencias, Kardex, series y valoración con todas las coincidencias, filtros, permisos y protección contra fórmulas.
+- **Kardex**. Filtrar producto, intervalo, bodega, ubicación y tipo. Mostrar confirmación, documento, tipo, ubicación, entrada, salida, saldo local resultante, responsable y motivo. Relacionar ambos movimientos de traslado en el consolidado y mostrar solo el local al filtrar. Permitir seguir la historia individual.
+- **Valoración**. Mostrar únicamente con autorización los costos unitarios e individuales, importes conocidos, estimados y documentados y pendientes. Rotular la cobertura incompleta sin inferir valor por porcentaje de referencias. Aplicar bodega y ubicación también a importes e indicadores económicos según INV-89, aun cuando el ejemplo E.4 ilustra indicadores globales.
+- **Captura**. Listados por grupo con código, estado, fechas, responsables, ubicaciones, detalle y continuación autorizada. Formulario común por ubicación, destino distinto para traslado, selección automática si solo hay una ubicación activa, búsqueda rápida y líneas mixtas editables por teclado. Mostrar unidad base y fecha de conteo cuando corresponda. Derivar cantidad de series, seleccionar unidades para salidas y traslados y permitir costo común con excepciones individuales en borrador autorizado.
+- **Confirmación**. Separar guardar, descartar y confirmar. Solo confirmar requiere resumen previo de ubicaciones, referencias y cantidades. Deshabilitar reenvío durante la operación. Ofrecer ajuste por cantidad o diferencia física con motivo, exigir nueva revisión si cambió el saldo. Explicar cómo resolver saldo insuficiente, inicial duplicada, serie ocupada o desactivación bloqueada sin revelar costos.
+
+### Plan de ayuda de 4.7
+
+INV-99 a INV-103. Los 26 temas orientativos pueden agruparse. Esta tabla organiza contenidos pendientes de redacción.
+
+| Grupo | Cobertura de los bloques |
+| --- | --- |
+| Fundamentos de inventarios | A, B y D. Propiedad, custodia, General, material en terceros, consignación, referencia y unidad física. |
+| Inventario inicial | A, D y E. Jornadas, fechas, fracciones, cero frente a pendiente, identificación y etiquetado manual, costo opcional y costo cero justificado. |
+| Operaciones de inventario | B, C y D. Borrador, efecto permanente, ajustes frente a compras o ventas, diferencias, insuficiencia, traslado, compensación, retiro y reincorporación. |
+| Consultas y valoración | B a F. Mínimos, historial y CSV, costo frente a precio, promedio con ejemplo numérico, costo individual, estimaciones, ajustes, conservación del valor en traslados y conciliación. |
+| Administración de inventarios | C a F. Roles, separación económica, restricciones de configuración y correcciones auditadas de serie y costo. |
+
+Reutilizar la ayuda contextual sin perder el formulario. Priorizar bodega virtual, cero, costo inicial, número de serie, confirmación, mínimo y ajuste.

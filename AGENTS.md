@@ -74,3 +74,13 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 ### Ayuda al usuario
 
 A partir de la implementación del sistema de ayuda en 3.7, toda funcionalidad nueva o modificada deberá incorporar o actualizar, cuando corresponda, la ayuda necesaria para su uso autónomo. Incluye conceptos, criterios de negocio, instrucciones y ejemplos. Mantén el contenido coherente con las funciones disponibles y las decisiones aprobadas.
+
+### Criterios permanentes por módulo
+
+- SEG-T01 · Cada nuevo módulo deberá definir sus permisos funcionales.
+- SEG-T02 · Los permisos se incorporarán al catálogo central existente.
+- SEG-T03 · El rol protegido SYSTEM_ADMIN recibirá los nuevos permisos mediante la sincronización establecida.
+- SEG-T04 · Los demás roles conservarán sus permisos y podrán recibir los nuevos mediante la administración de roles.
+- SEG-T05 · Las interfaces, rutas, servicios y operaciones deberán respetar los permisos efectivos del usuario.
+
+Antes de cerrar cada fase, comprueba que cada funcionalidad relevante tenga documentación funcional y ayuda correspondiente. Distingue tres niveles. La documentación funcional explica propósito, reglas, límites y ejemplos. La técnica explica la implementación y sus garantías. El Centro de ayuda y la ayuda contextual enseñan a operar y resolver problemas. Mantén una fuente funcional común para desarrollo, ayuda y una futura asistencia inteligente limitada a consultas. Conserva la trazabilidad a las decisiones aprobadas.

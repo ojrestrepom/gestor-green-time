@@ -97,9 +97,9 @@ Invoke-GreenTimeMaintenance admin
 
 Ejecutar **una línea cada vez** y detenerse ante errores.
 
-- `migrate` verifica el prefijo histórico, aplica migraciones pendientes con Drizzle, comprueba huellas, columnas y restricciones y concede permisos. La base inicial debe recibir las cinco migraciones sin editar. Si fallan las concesiones tras la migración, corregir la causa y repetir solo `migrate`. No usar push.
+- `migrate` verifica el prefijo histórico, aplica migraciones pendientes con Drizzle, comprueba huellas, columnas y restricciones y concede permisos. La base inicial con la revisión de 4.3.A debe recibir las seis migraciones sin editar. Si fallan las concesiones tras la migración, corregir la causa y repetir solo `migrate`. No usar push.
 - `check` utiliza la cuenta de ejecución. Verifica privilegios efectivos y prueba crear y retirar un archivo temporal único. Repetir con la identidad de servicio en D.5.
-- `initialize` exige las tablas funcionales vacías y registra en una transacción los 26 permisos, SYSTEM_ADMIN y sus asignaciones, diez unidades y COP, USD, EUR con COP base. Se comprueban totales. La inicialización de una base nueva se bloquea al repetirla. Las rutinas subyacentes conservan su idempotencia.
+- `initialize` exige las tablas funcionales vacías y registra en una transacción los 36 permisos, SYSTEM_ADMIN y sus asignaciones, diez unidades y COP, USD, EUR con COP base. Se comprueban totales. La inicialización de una base nueva se bloquea al repetirla. Las rutinas subyacentes conservan su idempotencia.
 - `admin-check` comprueba con el propietario la disponibilidad del alta en una transacción de solo lectura. Revisa también la configuración de aplicación. No solicita datos, escribe archivos ni reserva el alta. El comando `check` tiene otro propósito y sí prueba la escritura temporal en almacenamiento.
 - `admin` requiere terminal interactiva. Revisar el destino mostrado, ingresar los datos y la contraseña definitiva oculta dos veces y confirmar con INICIALIZAR. La protección transaccional impide repetir el alta. Si la consola se interrumpe, comprobar el estado sin revelar la clave. No se abre sesión automáticamente.
 
@@ -120,7 +120,13 @@ SELECT (SELECT count(*) FROM products), (SELECT count(*) FROM product_boms),
        (SELECT count(*) FROM expense_categories);
 ```
 
-Resultados esperados 23 tablas, 5 migraciones, 26/26/10/1/1/1, tres monedas, solo SYSTEM_ADMIN activo y protegido, evidencia de inicialización de catálogos y administrador y ceros en la última consulta. No importar DEV ni TEST. Confirmar carpeta de archivos vacía. Con la cuenta de ejecución comprobar en transacciones independientes que `DELETE FROM audit_logs WHERE false` y `UPDATE audit_logs SET id=id WHERE false` fallan por privilegios y que `has_table_privilege('audit_logs','TRUNCATE')` es falso. No ejecutar TRUNCATE.
+Resultados esperados para instalación nueva de 4.3.A con 36 tablas, 6 migraciones, 36/36/10/1/1/1, tres monedas, solo SYSTEM_ADMIN activo y protegido, evidencia de inicialización de catálogos y administrador y ceros en la última consulta. No importar DEV ni TEST. Confirmar carpeta de archivos vacía. Con la cuenta de ejecución comprobar en transacciones independientes que `DELETE FROM audit_logs WHERE false` y `UPDATE audit_logs SET id=id WHERE false` fallan por privilegios y que `has_table_privilege('audit_logs','TRUNCATE')` es falso. No ejecutar TRUNCATE.
+
+### Compatibilidad con 4.3.A
+
+La instalación comunicada de fase 03 tiene cinco migraciones, 23 tablas y 26 permisos. Para reanudar D.3 sin cambiar el esquema, utilizar la revisión compatible `9f1c418`. Los controles de 4.3.A requieren la sexta migración y las concesiones correspondientes. No mezclar revisiones.
+
+Una actualización posterior de una instalación ya inicializada requiere autorización, respaldo restaurable, ensayo de recuperación y ventana sin escritores. Con la revisión aprobada y comprobando cada resultado, seguir el procedimiento de mantenimiento con `migrate`, `check` y `sync`. No repetir `initialize`. Verificar los 36 códigos en SYSTEM_ADMIN sin sustituir las asignaciones personalizadas. Comprobar las cuatro secuencias con solo USAGE y el historial con SELECT e INSERT según [concesiones](../deploy/grants.sql). Validar la identidad y los privilegios de ejecución antes de reabrir. No repetir el alta si ya existe el administrador.
 
 ### Reanudar D.3 tras el rechazo previo al alta
 

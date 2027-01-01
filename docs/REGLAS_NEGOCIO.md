@@ -192,3 +192,148 @@ Decisiones funcionales aprobadas. La [hoja de ruta](ROADMAP.md#fase-03) distingu
 - BOM-16 · Impedir componentes duplicados, autorreferencias y dependencias circulares entre composiciones vigentes.
 - BOM-17 · Exigir al menos un componente y referencias activas para publicar una composición.
 - BOM-18 · Administrar las composiciones desde la ficha del producto y diferir la planeación, ejecución y valoración de fabricación.
+
+## Inventarios
+
+4.1 cerrada. Este índice enlaza cada regla aprobada con su definición íntegra en el [original normativo](../DISENO_FUNCIONAL_INVENTARIOS.md). Los ejemplos no son datos iniciales. El bloque D concreta CAP-09 para inventarios. La fabricación conserva sus decisiones propias. Véanse los [requerimientos y criterios de aceptación](REQUERIMIENTOS.md#aceptación-de-inventarios).
+
+### A · Conteo progresivo · RF-INV-002
+
+- [INV-01](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-01--inventario-inicial-progresivo) · Inventario inicial progresivo
+- [INV-02](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-02--productos-habilitados-para-inventario) · Productos habilitados para inventario
+- [INV-03](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-03--registro-por-producto-y-ubicación) · Registro por producto y ubicación
+- [INV-04](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-04--cantidades-expresadas-en-la-unidad-base) · Cantidades expresadas en la unidad base
+- [INV-05](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-05--documentos-de-inventario-inicial) · Documentos de inventario inicial
+- [INV-06](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-06--estados-del-documento) · Estados del documento
+- [INV-07](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-07--evitar-la-duplicación-del-inventario-inicial) · Evitar la duplicación del inventario inicial
+- [INV-08](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-08--diferenciar-cero-de-no-contabilizado) · Diferenciar cero de no contabilizado
+- [INV-09](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-09--confirmación-atómica) · Confirmación atómica
+- [INV-10](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-10--registro-independiente-de-cantidades-y-costos) · Registro independiente de cantidades y costos
+- [INV-11](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-11--fecha-de-conteo-y-fecha-de-registro) · Fecha de conteo y fecha de registro
+- [INV-12](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-12--corrección-de-errores-mediante-ajustes) · Corrección de errores mediante ajustes
+
+### B · Almacenamiento y custodia · RF-INV-001, 007 y 009
+
+- [INV-13](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-13--reutilización-de-los-catálogos-existentes) · Reutilización de los catálogos existentes
+- [INV-14](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-14--estructura-de-almacenamiento-de-dos-niveles) · Estructura de almacenamiento de dos niveles
+- [INV-15](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-15--ubicación-general) · Ubicación General
+- [INV-16](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-16--bodegas-físicas-y-virtuales) · Bodegas físicas y virtuales
+- [INV-17](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-17--inventario-propio-en-custodia-externa) · Inventario propio en custodia externa
+- [INV-18](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-18--material-en-terceros) · Material en terceros
+- [INV-19](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-19--inventario-en-consignación) · Inventario en consignación
+- [INV-20](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-20--asociación-futura-con-terceros) · Asociación futura con terceros
+- [INV-21](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-21--restricciones-de-desactivación) · Restricciones de desactivación
+- [INV-22](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-22--conservación-de-la-identidad-y-significado-de-las-ubicaciones) · Conservación de la identidad y significado de las ubicaciones
+- [INV-23](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-23--transferencias-internas-y-externas) · Transferencias internas y externas
+- [INV-24](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-24--organización-flexible-del-almacenamiento) · Organización flexible del almacenamiento
+
+### C · Operaciones · RF-INV-003 a 006, 012 y 015
+
+- [INV-25](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-25--tipos-de-operaciones-de-inventario) · Tipos de operaciones de inventario
+- [INV-26](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-26--documentos-y-movimientos) · Documentos y movimientos
+- [INV-27](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-27--estados-de-los-documentos) · Estados de los documentos
+- [INV-28](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-28--existencias-negativas-no-permitidas) · Existencias negativas no permitidas
+- [INV-29](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-29--ajustes-de-entrada) · Ajustes de entrada
+- [INV-30](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-30--ajustes-de-salida) · Ajustes de salida
+- [INV-31](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-31--ajustes-mediante-conteo-físico) · Ajustes mediante conteo físico
+- [INV-32](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-32--transferencias-de-inventario) · Transferencias de inventario
+- [INV-33](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-33--transferencias-inmediatas) · Transferencias inmediatas
+- [INV-34](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-34--atomicidad-de-las-operaciones) · Atomicidad de las operaciones
+- [INV-35](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-35--control-de-operaciones-simultáneas) · Control de operaciones simultáneas
+- [INV-36](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-36--prevención-de-operaciones-duplicadas) · Prevención de operaciones duplicadas
+- [INV-37](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-37--historial-inalterable-de-movimientos) · Historial inalterable de movimientos
+- [INV-38](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-38--corrección-de-operaciones-confirmadas) · Corrección de operaciones confirmadas
+- [INV-39](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-39--protección-de-la-configuración-de-productos) · Protección de la configuración de productos
+- [INV-40](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-40--separación-entre-inventario-y-procesos-comerciales) · Separación entre inventario y procesos comerciales
+
+### D · Unidades físicas · RF-INV-013
+
+- [INV-41](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-41--control-de-serialización-por-producto) · Control de serialización por producto
+- [INV-42](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-42--identidad-individual-de-las-unidades) · Identidad individual de las unidades
+- [INV-43](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-43--unicidad-de-los-números-de-serie) · Unicidad de los números de serie
+- [INV-44](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-44--registro-manual-de-números-de-serie) · Registro manual de números de serie
+- [INV-45](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-45--productos-existentes-sin-número-de-serie) · Productos existentes sin número de serie
+- [INV-46](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-46--correspondencia-entre-cantidades-y-números-de-serie) · Correspondencia entre cantidades y números de serie
+- [INV-47](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-47--registro-de-números-de-serie-en-el-inventario-inicial) · Registro de números de serie en el inventario inicial
+- [INV-48](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-48--ubicación-única-de-cada-unidad-serializada) · Ubicación única de cada unidad serializada
+- [INV-49](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-49--transferencias-de-productos-serializados) · Transferencias de productos serializados
+- [INV-50](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-50--ajustes-de-entrada-de-unidades-serializadas) · Ajustes de entrada de unidades serializadas
+- [INV-51](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-51--ajustes-de-salida-de-unidades-serializadas) · Ajustes de salida de unidades serializadas
+- [INV-52](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-52--estados-de-las-unidades-serializadas) · Estados de las unidades serializadas
+- [INV-53](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-53--historial-individual-de-cada-unidad) · Historial individual de cada unidad
+- [INV-54](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-54--corrección-de-números-de-serie) · Corrección de números de serie
+- [INV-55](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-55--protección-de-la-configuración-de-serialización) · Protección de la configuración de serialización
+- [INV-56](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-56--documentos-con-productos-mixtos) · Documentos con productos mixtos
+
+### E · Valoración operativa · RF-INV-011 y 014
+
+- [INV-57](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-57--valoración-del-inventario-al-costo) · Valoración del inventario al costo
+- [INV-58](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-58--moneda-base-de-valoración) · Moneda base de valoración
+- [INV-59](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-59--costo-inicial-opcional) · Costo inicial opcional
+- [INV-60](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-60--diferenciar-costo-cero-de-costo-desconocido) · Diferenciar costo cero de costo desconocido
+- [INV-61](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-61--costos-estimados-y-costos-documentados) · Costos estimados y costos documentados
+- [INV-62](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-62--información-de-respaldo-de-la-valoración) · Información de respaldo de la valoración
+- [INV-63](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-63--costo-promedio-ponderado-para-productos-no-serializados) · Costo promedio ponderado para productos no serializados
+- [INV-64](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-64--costo-promedio-por-referencia-de-producto) · Costo promedio por referencia de producto
+- [INV-65](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-65--costo-individual-para-productos-serializados) · Costo individual para productos serializados
+- [INV-66](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-66--registro-simplificado-de-costos-serializados) · Registro simplificado de costos serializados
+- [INV-67](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-67--valoración-posterior-de-existencias-iniciales) · Valoración posterior de existencias iniciales
+- [INV-68](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-68--tratamiento-de-inventarios-parcialmente-valorados) · Tratamiento de inventarios parcialmente valorados
+- [INV-69](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-69--valoración-de-ajustes-de-entrada) · Valoración de ajustes de entrada
+- [INV-70](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-70--valoración-de-ajustes-de-salida) · Valoración de ajustes de salida
+- [INV-71](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-71--transferencias-sin-modificación-del-costo) · Transferencias sin modificación del costo
+- [INV-72](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-72--correcciones-de-valoración-auditadas) · Correcciones de valoración auditadas
+- [INV-73](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-73--precisión-de-cantidades-y-costos) · Precisión de cantidades y costos
+- [INV-74](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-74--protección-de-la-información-de-costos) · Protección de la información de costos
+- [INV-75](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-75--indicadores-de-valoración-incompleta) · Indicadores de valoración incompleta
+- [INV-76](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-76--separación-respecto-a-la-contabilidad) · Separación respecto a la contabilidad
+
+### F · Consultas, autorización y ayuda · RF-INV-010, 015 y 016
+
+- [INV-77](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-77--organización-del-módulo-de-inventarios) · Organización del módulo de inventarios
+- [INV-78](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-78--consulta-consolidada-por-producto) · Consulta consolidada por producto
+- [INV-79](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-79--consulta-por-bodega-y-ubicación) · Consulta por bodega y ubicación
+- [INV-80](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-80--identificación-del-estado-de-las-existencias) · Identificación del estado de las existencias
+- [INV-81](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-81--indicador-de-existencias-mínimas) · Indicador de existencias mínimas
+- [INV-82](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-82--búsquedas-filtros-y-paginación) · Búsquedas, filtros y paginación
+- [INV-83](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-83--integración-con-la-ficha-del-producto) · Integración con la ficha del producto
+- [INV-84](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-84--consulta-del-kardex) · Consulta del Kardex
+- [INV-85](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-85--interpretación-de-las-transferencias-en-el-kardex) · Interpretación de las transferencias en el Kardex
+- [INV-86](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-86--consulta-de-documentos-de-inventario) · Consulta de documentos de inventario
+- [INV-87](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-87--numeración-de-documentos) · Numeración de documentos
+- [INV-88](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-88--consulta-de-números-de-serie) · Consulta de números de serie
+- [INV-89](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-89--consulta-económica-del-inventario) · Consulta económica del inventario
+- [INV-90](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-90--exportación-de-información) · Exportación de información
+- [INV-91](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-91--prioridad-de-la-captura-consolidada) · Prioridad de la captura consolidada
+- [INV-92](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-92--confirmación-explícita-de-operaciones) · Confirmación explícita de operaciones
+- [INV-93](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-93--catálogo-de-permisos-de-inventarios) · Catálogo de permisos de inventarios
+- [INV-94](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-94--combinación-de-permisos) · Combinación de permisos
+- [INV-95](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-95--sincronización-de-los-nuevos-permisos) · Sincronización de los nuevos permisos
+- [INV-96](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-96--protección-de-la-información-económica) · Protección de la información económica
+- [INV-97](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-97--permisos-sin-restricciones-individuales-por-bodega) · Permisos sin restricciones individuales por bodega
+- [INV-98](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-98--actualización-inmediata-de-permisos-efectivos) · Actualización inmediata de permisos efectivos
+- [INV-99](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-99--documentación-funcional-como-fuente-de-conocimiento) · Documentación funcional como fuente de conocimiento
+- [INV-100](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-100--organización-de-la-ayuda-de-inventarios) · Organización de la ayuda de Inventarios
+- [INV-101](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-101--ayuda-contextual) · Ayuda contextual
+- [INV-102](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-102--mensajes-orientados-a-la-solución) · Mensajes orientados a la solución
+- [INV-103](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-103--coherencia-visual-y-adaptación-a-dispositivos) · Coherencia visual y adaptación a dispositivos
+- [INV-104](../DISENO_FUNCIONAL_INVENTARIOS.md#inv-104--validación-orientada-a-la-operación-real) · Validación orientada a la operación real
+
+### Permisos efectivos
+
+INV-93 a INV-98 y SEG-T01 a SEG-T05 de [AGENTS.md](../AGENTS.md). El catálogo de 4.3.A suma estos diez permisos a los 26 de fase 03. La sincronización en entornos operativos requiere autorización independiente. Cada fila exige la combinación completa, con alcance general sobre bodegas.
+
+| Acción | Permisos simultáneos |
+| --- | --- |
+| Consultar existencias | `inventory.read` |
+| Preparar inventario inicial | `inventory.read` + `inventory.manage-initial` |
+| Confirmar inventario inicial | `inventory.read` + `inventory.confirm-initial` |
+| Preparar ajustes | `inventory.read` + `inventory.manage-adjustments` |
+| Confirmar ajustes | `inventory.read` + `inventory.confirm-adjustments` |
+| Preparar transferencias | `inventory.read` + `inventory.manage-transfers` |
+| Confirmar transferencias | `inventory.read` + `inventory.confirm-transfers` |
+| Corregir seriales | `inventory.read` + `inventory.correct-serials` |
+| Consultar costos | `inventory.read` + `inventory.read-costs` |
+| Gestionar costos | `inventory.read` + `inventory.read-costs` + `inventory.manage-costs` |
+
+Preparar incluye crear, editar y descartar borradores. Confirmar es independiente. Para introducir costos durante la edición se acumulan ambas combinaciones. La confirmación física puede ejecutar cálculos internos sin revelarlos. Revalidar en el servidor en cada operación, incluida la exportación, sin exigir nueva sesión. Sincronizar los diez con SYSTEM_ADMIN protegido y conservar los demás roles sin asignaciones automáticas.
