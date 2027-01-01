@@ -212,7 +212,7 @@ Depende de 02 y 03. Controlar existencias propias, custodia, trazabilidad y valo
 | --- | --- |
 | 4.1. Diseño funcional y reglas de negocio | Cerrada documentalmente. Seis bloques aprobados, 104 decisiones, cinco criterios transversales y 15 criterios de aceptación. |
 | 4.2. Diseño técnico y modelo de datos | Cerrada. Oscar aprobó el [diseño y DT-INV-01 a DT-INV-18](PROPUESTA_TECNICA_INVENTARIOS.md#decisiones-técnicas-aprobadas). |
-| 4.3. Núcleo de movimientos y existencias | En curso. A implementado en TEST y pendiente de revisión. B y C sin iniciar. |
+| 4.3. Núcleo de movimientos y existencias | En curso. A cerrado. B implementado y verificado en TEST, pendiente de revisión. C sin iniciar. |
 | 4.4. Inventario inicial | Pendiente. Borradores mixtos, conteo progresivo incluido cero, series manuales, costos opcionales y confirmación independiente. |
 | 4.5. Consultas de existencias y Kardex | Pendiente. Ficha, ubicaciones, mínimos, historial individual, corrección de series, valoración posterior y correcciones, consultas y CSV protegidos. |
 | 4.6. Ajustes y transferencias | Pendiente. Diferencias y conteos, compensaciones, pares de movimientos, retiro y reingreso de series, efecto económico y conciliación. |
@@ -221,9 +221,9 @@ Depende de 02 y 03. Controlar existencias propias, custodia, trazabilidad y valo
 
 #### Entregas internas de 4.3
 
-- **4.3.A**. [Modelo físico](MODELO_DATOS.md#persistencia-de-inventarios), migración incremental, catálogo de 36 permisos y protección de maestros. Aplicado solo en TEST. Ver [evidencia y continuidad](CONTINUIDAD.md).
-- **4.3.B**. Servicios transaccionales de documentos, movimientos, existencias y serialización. Pendiente de revisión de A y autorización de Oscar.
-- **4.3.C**. Fundamentos de valoración, integración y validación del núcleo. Pendiente de B.
+- **4.3.A**. [Modelo físico](MODELO_DATOS.md#persistencia-de-inventarios), migración incremental, catálogo de 36 permisos y protección de maestros. Cerrado por aprobación de Oscar. Aplicado solo en TEST. Ver [evidencia y continuidad](CONTINUIDAD.md).
+- **4.3.B**. Servicios transaccionales de documentos, movimientos, existencias y serialización. Implementado y probado en esquemas aislados de TEST. Confirmación operativa bloqueada hasta integrar la valoración.
+- **4.3.C**. Fundamentos de valoración, integración y validación del núcleo. Pendiente de revisión de B y autorización de Oscar.
 
 ### 05 · Gestión de terceros — Pendiente
 

@@ -1,5 +1,10 @@
-export const AUDIT_ENTITY_TYPES = { BOM: "product_bom", PRODUCT: "product", CATALOG: "catalog", USER: "user", ROLE: "role" } as const;
+export const AUDIT_ENTITY_TYPES = { DOCUMENT: "inventory_document", UNIT: "inventory_unit", BOM: "product_bom", PRODUCT: "product", CATALOG: "catalog", USER: "user", ROLE: "role" } as const;
 export const AUDIT_ACTIONS = {
+  INVENTORY_CREATED: "inventory.created",
+  INVENTORY_UPDATED: "inventory.updated",
+  INVENTORY_DISCARDED: "inventory.discarded",
+  INVENTORY_CONFIRMED: "inventory.confirmed",
+  SERIAL_CORRECTED: "inventory.serial-corrected",
   BOMS_CREATED: "boms.created",
   BOMS_UPDATED: "boms.updated",
   BOMS_ITEM: "boms.item-changed",
@@ -51,6 +56,8 @@ export function isAuditEntityType(value: unknown): value is AuditEntityType {
 
 export function auditEntityFor(action: AuditAction): AuditEntityType {
   if (!isAuditAction(action)) throw new TypeError("Acción de auditoría inválida.");
+  if (action === AUDIT_ACTIONS.SERIAL_CORRECTED) return AUDIT_ENTITY_TYPES.UNIT;
+  if (action.startsWith("inventory.")) return AUDIT_ENTITY_TYPES.DOCUMENT;
   if (action.startsWith("boms.")) return AUDIT_ENTITY_TYPES.BOM;
   if (action.startsWith("products.")) return AUDIT_ENTITY_TYPES.PRODUCT;
   if (action.startsWith("catalogs.")) return AUDIT_ENTITY_TYPES.CATALOG;

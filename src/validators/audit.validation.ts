@@ -49,7 +49,13 @@ const code = z.strictObject({ currentCode: z.string().regex(/^[A-Z0-9._-]{1,50}$
 const amount = z.string().regex(/^\d+(?:\.\d+)?$/).nullable();
 const bomHeader = z.strictObject({ outputQuantity: z.string(), description: z.string().nullable() });
 const bomStatus = z.strictObject({ status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]) });
+const inventory = z.strictObject({ code: z.string(), version: z.int().positive() });
 const shapes = {
+  [A.INVENTORY_CREATED]: inventory,
+  [A.INVENTORY_UPDATED]: inventory,
+  [A.INVENTORY_DISCARDED]: inventory,
+  [A.INVENTORY_CONFIRMED]: inventory,
+  [A.SERIAL_CORRECTED]: z.strictObject({ previous: z.string(), current: z.string(), reason: z.string() }),
   [A.BOMS_CREATED]: bomHeader.extend({ productId: uuidSchema, version: z.int().positive(), sourceId: uuidSchema.nullable() }),
   [A.BOMS_UPDATED]: bomHeader.partial(),
   [A.BOMS_ITEM]: z.strictObject({ item: z.strictObject({
@@ -154,6 +160,11 @@ function prepare(action: AuditAction, before: unknown, after: unknown, select: b
   const schema = shapes[action];
   const newValues = validateValues(schema, after, select);
   switch (action) {
+    case A.INVENTORY_CREATED:
+    case A.INVENTORY_UPDATED:
+    case A.INVENTORY_DISCARDED:
+    case A.INVENTORY_CONFIRMED:
+    case A.SERIAL_CORRECTED:
     case A.BOMS_CREATED:
     case A.PRODUCTS_CREATED:
     case A.CATALOGS_INITIALIZED:
