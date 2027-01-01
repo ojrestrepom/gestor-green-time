@@ -7,11 +7,11 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { getTestAuthEnvironment, withTestDatabase } from "../../scripts/lib/test-db";
 import { createAuthInstances, provisionUser } from "../../src/server/auth/auth.config";
 import { syncPermissions } from "../../src/server/services/permission.service";
-import { manageInventory } from "../../src/server/services/inventory.service";
+import { manageInventory, manageInventoryCosts } from "../../src/server/services/inventory.service";
 import { AppError } from "../../src/server/errors/app-error";
 import * as schema from "../../src/server/db/schema";
 
-test("4.3.B · núcleo físico aislado", { timeout: 90000 }, async t => {
+test("4.3.B y C · núcleo físico y económico aislado", { timeout: 90000 }, async t => {
   const env = getTestAuthEnvironment();
   Object.assign(process.env,env);
   await withTestDatabase(a => withTestDatabase(async b => {
@@ -74,7 +74,8 @@ test("4.3.B · núcleo físico aislado", { timeout: 90000 }, async t => {
       };
       const state = async () => {
         const tables = ["inventory_documents","inventory_movements","inventory_balances","inventory_units",
-          "inventory_serial_numbers","inventory_movement_units","inventory_initializations","audit_logs"];
+          "inventory_serial_numbers","inventory_movement_units","inventory_initializations","inventory_entry_costs","inventory_movement_costs",
+          "inventory_valuations","inventory_valuation_events","audit_logs"];
         const snapshots = [];
         for (const table of tables) snapshots.push((await query("select to_jsonb(r) as value from "+table+" r order by 1")).rows);
         return snapshots;
@@ -183,7 +184,7 @@ test("4.3.B · núcleo físico aislado", { timeout: 90000 }, async t => {
       await assert.rejects(run({...command(protectedDoc,"update"),draft:adjust([line(z.id,"1")])}),conflict);
       const revised = await run({...command(protectedDoc,"update"),draft:adjust([line(p.id,"2")])});
       assert.ok("code" in revised);
-      assert.equal((await db.select().from(schema.inventoryEntryCosts))[0].unitCost,"912345.12");
+      assert.equal((await db.select().from(schema.inventoryEntryCosts).where(eq(schema.inventoryEntryCosts.lineId,protectedLine.id)))[0].unitCost,"912345.12");
       const response = await run({action:"read",id:revised.id});
       assert.doesNotMatch(JSON.stringify(response),/912345|ESTIMATED|cost|quality/i);
       await grant("inventory.read","inventory.confirm-adjustments");
@@ -200,6 +201,179 @@ test("4.3.B · núcleo físico aislado", { timeout: 90000 }, async t => {
         where p.requires_serial_number and b.quantity<>(select count(*) from inventory_units u
           where u.product_id=b.product_id and u.location_id=b.location_id)`)).rows.length,0);
       assert.equal(await db.$count(schema.inventoryMovementUnits),5);
+      stage = "autorización económica";
+      const moneyOp = (input:unknown, second=false) => manageInventoryCosts(second?other:db,headers,input);
+      const readValue = async (productId:string,scope:object={})=>{
+        const result = await moneyOp({action:"valuation",productId,...scope});
+        assert.ok(result.action==="valuation");
+        return result;
+      };
+      const costs = async (doc:Doc)=>{
+        const result = await moneyOp({action:"costs",id:doc.id});
+        assert.ok(result.action==="costs");
+        return result;
+      };
+      const history = async (productId:string)=>{
+        const result = await moneyOp({action:"history",productId});
+        assert.ok(result.action==="history");
+        return result;
+      };
+      const price = (unitCost:string,quality="DOCUMENTED")=>({unitCost,quality,reason:"Soporte TEST"});
+      const pending = {quality:"PENDING"};
+      const capture = async (doc:Doc,common:unknown,exceptions:unknown[]=[])=>{
+        const [row] = await db.select().from(schema.inventoryLines).where(eq(schema.inventoryLines.documentId,doc.id));
+        const next = await moneyOp({...command(doc,"capture"),lineId:row.id,common,exceptions});
+        assert.ok(next.action==="capture");
+        return next.document;
+      };
+      await assert.rejects(costs(revised),denied);
+      await grant("inventory.read","inventory.read-costs","inventory.manage-adjustments");
+      const probe = await save(physical);
+      await assert.rejects(capture(probe,price("2")),denied);
+      await costs(probe);
+      await grant("inventory.read","inventory.manage-costs","inventory.manage-adjustments");
+      await assert.rejects(capture(probe,price("2")),denied);
+      await db.update(schema.userRoles).set({roleId:admin}).where(eq(schema.userRoles.userId,actor));
+      stage = "promedio entre bodegas";
+      const [external] = await db.insert(schema.warehouses).values({code:"V",name:"V",kind:"VIRTUAL"}).returning();
+      const [outside] = await db.insert(schema.warehouseLocations).values({code:"V",name:"V",warehouseId:external.id}).returning();
+      const [x,y] = await db.transaction(async tx=>{
+        const refs = await tx.insert(schema.products).values(["X","Y"].map(code=>({
+          currentCode:code,name:code,categoryId:cat.id,baseUnitId:unit.id,createdBy:actor,updatedBy:actor,requiresSerialNumber:code==="Y",
+        }))).returning();
+        await tx.insert(schema.productCodes).values(refs.map(r=>({ code:r.currentCode,productId:r.id,createdBy:actor })));
+        return refs;
+      });
+      const firstCost = await capture(await save(initial([line(x.id,"100")])),price("500"));
+      const secondCost = await capture(await save({...initial([line(x.id,"50")]),locationId:outside.id}),price("600"));
+      await Promise.all([confirm(firstCost),confirm(secondCost,true)]);
+      const current = async ()=>(await readValue(x.id)).rows[0];
+      const reviewed = async (type:string, unitCost:string)=>{
+        const {id,quantity,version} = await current();
+        return {action:"value",type,quantity,id,version,...price(unitCost)};
+      };
+      const adjustX = (q:string,out=false,place=from.id)=>save({...adjust([line(x.id,q)],out),locationId:place});
+      const combined = await current();
+      assert.equal(combined.quantity,"150");
+      assert.equal(combined.amount,"80000");
+      assert.equal(combined.average,"533.333333333333");
+      assert.equal((await readValue(x.id,{warehouseId:external.id})).total.amount,"26666.666666666667");
+      await confirm(await adjustX("1",true));
+      assert.equal((await current()).amount,"79466.666666666667");
+      await confirm(await adjustX("99",true));
+      await confirm(await adjustX("50",true,outside.id));
+      assert.equal((await current()).knownAmount,"0");
+      assert.equal((await current()).average,null);
+      stage = "calidad y consolidación";
+      const reset = await capture(await adjustX("10"),price("3","ESTIMATED"));
+      await Promise.all([confirm(reset),confirm(reset,true)]);
+      assert.equal((await current()).amount,"30");
+      assert.equal((await history(x.id)).movements.length,6);
+      await confirm(await capture(await adjustX("5"),pending));
+      assert.equal((await current()).amount,null);
+      assert.equal((await current()).knownAmount,"30");
+      assert.equal((await current()).pendingQuantity,"5");
+      const partial = await current();
+      await confirm(await save({...transfer([line(x.id,"2")]),destinationId:outside.id}));
+      assert.deepEqual(await current(),partial);
+      assert.equal((await readValue(x.id,{locationId:outside.id})).total.knownAmount,null);
+      const completion = await reviewed("COMPLETE","4");
+      await moneyOp(completion);
+      await assert.rejects(moneyOp(completion),conflict);
+      assert.equal((await current()).amount,"50");
+      assert.equal((await current()).quality,"ESTIMATED");
+      await confirm(await capture(await adjustX("1"),price("0")));
+      assert.equal((await current()).quality,"ESTIMATED");
+      await confirm(await capture(await adjustX("1"),pending));
+      await confirm(await adjustX("2",true));
+      const indeterminate = await current();
+      assert.ok(indeterminate.needsReconciliation);
+      assert.equal(indeterminate.knownAmount,null);
+      await assert.rejects(moneyOp(await reviewed("COMPLETE","7")),conflict);
+      stage = "conciliación y correcciones concurrentes";
+      const stale = await reviewed("RECONCILE","5");
+      const increment = await capture(await adjustX("1"),price("5"));
+      await confirm(increment);
+      await assert.rejects(moneyOp(stale),conflict);
+      const concurrent = await reviewed("RECONCILE","5");
+      const next = await capture(await adjustX("1"),price("5"));
+      const pairValue = await Promise.allSettled([moneyOp(concurrent),confirm(next,true)]);
+      assert.equal(pairValue[1].status,"fulfilled");
+      if (pairValue[0].status==="rejected") {
+        assert.equal(pairValue[0].reason.code,"CONFLICT");
+        await moneyOp(await reviewed("RECONCILE","5"));
+      }
+      assert.equal((await current()).amount,"85");
+      const correction = await reviewed("CORRECT","6");
+      const snapshots = (await history(x.id)).movements;
+      const competing = await Promise.allSettled([moneyOp(correction),moneyOp(correction,true)]);
+      assert.equal(competing.filter(r=>r.status==="fulfilled").length,1);
+      assert.equal((await current()).amount,"102");
+      const economicHistory = await history(x.id);
+      assert.deepEqual(economicHistory.movements,snapshots);
+      assert.equal(economicHistory.changes.at(-1)?.impact,"17");
+      assert.equal(economicHistory.changes[0].unknownBasis,true);
+      stage = "promedio implícito y redondeo de mitades";
+      await confirm(await adjustX("1"));
+      assert.equal((await current()).amount,"108");
+      await confirm(await adjustX("16",true));
+      await confirm(await adjustX("2",true,outside.id));
+      await confirm(await capture(await adjustX("2"),price("0")));
+      const tiny = await reviewed("CORRECT","1");
+      await moneyOp({...tiny,unitCost:undefined,amount:"0.000000000001"});
+      await confirm(await adjustX("1",true));
+      assert.equal((await current()).amount,"0");
+      assert.equal((await history(x.id)).movements.at(-1)?.amount,"0.000000000001");
+      await confirm(await adjustX("1",true));
+      stage = "varias entradas pendientes";
+      await confirm(await capture(await adjustX("1"),pending));
+      await confirm(await capture(await adjustX("3"),pending));
+      const missing = (await readValue(x.id)).pendingEntries;
+      assert.equal(missing.length,2);
+      await moneyOp({...await reviewed("COMPLETE","2"),entryCostId:missing[0].entryCostId,quality:"ESTIMATED"});
+      await moneyOp(await reviewed("COMPLETE","2"));
+      assert.equal((await current()).quality,"ESTIMATED");
+      assert.equal((await current()).amount,"8");
+      stage = "costo individual y reversión económica";
+      const machines = await save(initial([line(y.id,"2",[{serialNumber:"Y1"},{serialNumber:"Y2"}])]));
+      const exception = (await costs(machines)).selections.find(u=>u.serialNumber==="Y2")!;
+      const priced = await capture(machines,price("20"),[{lineUnitId:exception.id,cost:price("30","ESTIMATED")}]);
+      await query("create function fail_value() returns trigger language plpgsql as $$ begin raise exception 'TEST'; end $$");
+      await query("create trigger fail_value after insert on inventory_valuations for each row execute function fail_value()");
+      const physicalBefore = await state();
+      await assert.rejects(confirm(priced),e=>(e as {cause?:{code:string}}).cause?.code==="P0001");
+      assert.deepEqual(await state(),physicalBefore);
+      await query("drop trigger fail_value on inventory_valuations");
+      await confirm(priced);
+      assert.equal((await readValue(y.id)).total.amount,"50");
+      const [specific] = await db.select().from(schema.inventorySerialNumbers).where(eq(schema.inventorySerialNumbers.serialNumber,"Y2"));
+      const machineLine = line(y.id,"1",[{unitId:specific.unitId}]);
+      await confirm(await save({...transfer([machineLine]),destinationId:outside.id}));
+      assert.equal((await readValue(y.id,{warehouseId:external.id})).total.amount,"30");
+      await confirm(await save({...adjust([machineLine],true),locationId:outside.id}));
+      assert.equal((await readValue(y.id)).total.amount,"20");
+      await confirm(await capture(await save(adjust([machineLine])),{reuse:true,reason:"Reincorporación"}));
+      assert.equal((await readValue(y.id)).total.amount,"50");
+      await confirm(await save(adjust([machineLine],true)));
+      await confirm(await capture(await save(adjust([machineLine])),price("35")));
+      assert.equal((await readValue(y.id)).total.amount,"55");
+      await confirm(await save(adjust([machineLine],true)));
+      await db.update(schema.userRoles).set({roleId:role.id}).where(eq(schema.userRoles.userId,actor));
+      await grant("inventory.read","inventory.manage-adjustments","inventory.confirm-adjustments");
+      const result = await confirm(await save(adjust([machineLine])));
+      assert.doesNotMatch(JSON.stringify(result),/amount|quality|cost/i);
+      await assert.rejects(readValue(y.id),denied);
+      await db.update(schema.userRoles).set({roleId:admin}).where(eq(schema.userRoles.userId,actor));
+      const incomplete = await readValue(y.id);
+      assert.equal(incomplete.total.amount,null);
+      assert.equal(incomplete.total.knownAmount,"20");
+      const individual = incomplete.rows.find(r=>r.unitId===specific.unitId)!;
+      await moneyOp({action:"value",type:"COMPLETE",id:individual.id,version:individual.version,quantity:"1",...price("40")});
+      assert.equal((await readValue(y.id)).total.amount,"60");
+      const corrected = (await readValue(y.id)).rows.find(r=>r.unitId===specific.unitId)!;
+      await moneyOp({action:"value",type:"CORRECT",id:corrected.id,version:corrected.version,quantity:"1",...price("39")});
+      assert.equal((await readValue(y.id)).total.amount,"59");
+      assert.equal((await history(y.id)).changes.at(-1)?.impact,"-1");
     } catch (error) {
       const e = error as Error & { code?:string; cause?:{code:string} };
       t.diagnostic([stage,e.name,e.code,e.cause?.code,error instanceof AppError ? error.message : "",

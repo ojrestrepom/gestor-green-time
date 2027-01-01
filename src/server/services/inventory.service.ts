@@ -2,7 +2,8 @@ import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { AUDIT_ACTIONS as A } from "../../constants/audit.constants";
 import { inventoryAccess as access } from "../../constants/permissions";
-import { inventoryCommand, type Draft, type InventoryCommand } from "../../validators/inventory.validation";
+import { applyValuation, economicOperation, prepareValuation } from "./inventory-cost.service";
+import { economicCommand, inventoryCommand, type Draft, type InventoryCommand } from "../../validators/inventory.validation";
 import { authorization } from "../auth/request-authorization";
 import { isSessionCurrent, type SessionDb } from "../auth/session";
 import { acquireAdministrationLock, type AdministrationTransaction as Tx } from "../db/administration-lock";
@@ -36,19 +37,15 @@ async function correct(tx: Tx, actorId: string, c: Extract<InventoryCommand,{ ac
 }
 
 async function confirm(tx: Tx, doc: Document, actorId: string, lines: Awaited<ReturnType<typeof readLines>>) {
-  // Hasta 4.3.C la confirmación física solo se admite en pruebas locales aisladas.
-  const gate = await tx.execute(sql`select current_database()='green_time_test' and current_user='green_time_test_app'
-    and session_user=current_user and inet_server_addr() in ('127.0.0.1','::1') and inet_server_port()=5432
-    and current_schema() ~ '^inv_test_[a-f0-9]{32}$' as allowed`);
-  if (!gate.rows[0].allowed) throw new AppError("Confirmación aún no habilitada.",403,"FORBIDDEN");
   const draft: Draft = { ...doc, lines: lines.map(l => ({
     ...l, count: l.counted === null ? undefined : { counted:l.counted,
       reviewedBalance:l.reviewedBalance!, reviewedVersion:l.reviewedVersion! },
   })) };
   const checked = await validatePhysical(tx,draft);
   if (!checked.length || checked.some((l,i) => l.quantity !== lines[i].quantity)) conflict("Revisa las cantidades del documento.");
+  const base = await prepareValuation(tx,lines);
   await postPhysical(tx,doc,lines,actorId);
-  // 4.3.C: valorar aquí las líneas y movimientos en tx antes de sellar el documento.
+  await applyValuation(tx,doc,lines,base);
   const [result] = await tx.update(docs).set({ status:"CONFIRMED", confirmedAt:sql`clock_timestamp()`,
     confirmedBy:actorId, version:doc.version+1 }).where(eq(docs.id,doc.id)).returning();
   return result;
@@ -100,6 +97,24 @@ async function execute(tx: Tx, headers: Headers, c: InventoryCommand, actorId: s
 
 export function manageInventory(db: SessionDb, headers: Headers, input: unknown) {
   const command = inventoryCommand.parse(input);
+  return inventoryTransaction(db,headers,(tx,userId) => execute(tx,headers,command,userId));
+}
+
+export function manageInventoryCosts(db: SessionDb, headers: Headers, input: unknown) {
+  const c = economicCommand.parse(input);
+  return inventoryTransaction(db,headers,async (tx,userId) => {
+    const auth = authorization(tx,headers);
+    await auth.requireAllPermissions(c.action === "capture" || c.action === "value" ? access.manageCosts : access.readCosts);
+    if (c.action === "capture") {
+      const [doc] = await tx.select().from(docs).where(eq(docs.id,c.id)).for("update");
+      if (!doc) conflict("Documento no disponible.");
+      await auth.requireAllPermissions(required(doc.type,false));
+    }
+    return economicOperation(tx,c,userId);
+  });
+}
+
+function inventoryTransaction<T>(db: SessionDb, headers: Headers, operation: (tx: Tx, userId: string) => Promise<T>) {
   return db.transaction(async tx => {
     const auth = authorization(tx,headers);
     const { userId, sessionId } = await auth.requireAllPermissions(access.read);
@@ -110,7 +125,7 @@ export function manageInventory(db: SessionDb, headers: Headers, input: unknown)
     if (!session || actor.userId !== userId || actor.sessionId !== sessionId) {
       throw new AppError("La sesión ya no es válida.",401,"UNAUTHORIZED");
     }
-    const result = await execute(tx,headers,command,userId);
+    const result = await operation(tx,userId);
     if (!isSessionCurrent(session.createdAt,session.expiresAt)) throw new AppError("La sesión venció.",401,"UNAUTHORIZED");
     return result;
   },{ isolationLevel:"read committed" });

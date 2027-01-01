@@ -1,6 +1,6 @@
 # Gestor Green Time
 
-La fase 02 está cerrada y Gestor Base v1.0.0 se publicó como proyecto independiente. La [fase 03](docs/ROADMAP.md#fase-03) de catálogos y productos está cerrada técnicamente. Oscar aprobó Catálogos, el maestro básico, los cinco bloques de 3.5 y los diez criterios conjuntos de Composición y ayuda integrada. El despliegue avanza en paralelo. [Inventarios](docs/ROADMAP.md#fase-04) tiene diseño funcional y técnico aprobado y persistencia de 4.3.A validada en TEST. Consultar [continuidad](docs/CONTINUIDAD.md). Mantén los datos operativos fuera de DEV y TEST.
+La fase 02 está cerrada y Gestor Base v1.0.0 se publicó como proyecto independiente. La [fase 03](docs/ROADMAP.md#fase-03) de catálogos y productos está cerrada técnicamente. Oscar aprobó Catálogos, el maestro básico, los cinco bloques de 3.5 y los diez criterios conjuntos de Composición y ayuda integrada. El despliegue avanza en paralelo. [Inventarios](docs/ROADMAP.md#fase-04) tiene el núcleo físico y económico de 4.3 verificado en TEST, pendiente de revisión de cierre. Consultar [continuidad](docs/CONTINUIDAD.md). Mantén los datos operativos fuera de DEV y TEST.
 
 ## Ejecución
 

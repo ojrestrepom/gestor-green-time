@@ -1,6 +1,6 @@
 # 4.2 · Diseño técnico aprobado de Inventarios
 
-**4.2 cerrada por aprobación de Oscar.** El [diseño funcional](../DISENO_FUNCIONAL_INVENTARIOS.md) y las [18 decisiones aprobadas](#decisiones-técnicas-aprobadas) rigen la [implementación incremental](ROADMAP.md#fase-04). Los nombres físicos, límites de magnitud y controles concretos de 4.3.A se documentan en el [modelo](MODELO_DATOS.md#persistencia-de-inventarios). Los servicios y cálculos siguientes se implementarán en 4.3.B y 4.3.C.
+**4.2 cerrada por aprobación de Oscar.** El [diseño funcional](../DISENO_FUNCIONAL_INVENTARIOS.md) y las [18 decisiones aprobadas](#decisiones-técnicas-aprobadas) rigen la [implementación incremental](ROADMAP.md#fase-04). Los nombres físicos, límites de magnitud y controles concretos de 4.3.A se documentan en el [modelo](MODELO_DATOS.md#persistencia-de-inventarios). Los servicios físicos y económicos de 4.3.B y 4.3.C se integraron según la [arquitectura transaccional](ARQUITECTURA.md#valoración-transaccional).
 
 ## Base comprobada y decisiones ordinarias
 
