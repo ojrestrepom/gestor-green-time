@@ -14,11 +14,11 @@ import { inventoryTransaction, manageInventory } from "./inventory.service";
 import { economicOperation } from "./inventory-cost.service";
 import { initialPosition, serialNotes } from "../db/initial-notes";
 
-const product = { productId:products.id, name:products.name, code:products.currentCode,
+export const inventoryProduct = { productId:products.id, name:products.name, code:products.currentCode,
   unitId:products.baseUnitId, symbol:measures.symbol, fractions:measures.allowsFractions,
   serialized:products.requiresSerialNumber };
 const size = 20;
-async function locations(tx:Tx, active:boolean) {
+export async function inventoryLocations(tx:Tx, active:boolean) {
   return tx.select({ id:places.id,name:places.name,warehouseId:warehouses.id,warehouse:warehouses.name,
     kind:warehouses.kind,code:places.code,warehouseCode:warehouses.code })
     .from(places).innerJoin(warehouses,eq(places.warehouseId,warehouses.id))
@@ -42,7 +42,7 @@ async function directory(tx:Tx,c:Extract<InitialCommand,{action:"list"}>,canCrea
     .innerJoin(places,eq(docs.locationId,places.id)).innerJoin(warehouses,eq(places.warehouseId,warehouses.id))
     .innerJoin(users,eq(docs.createdBy,users.id)).where(where)
     .orderBy(desc(docs.createdAt),desc(docs.id)).limit(size).offset((page-1)*size);
-  return {action:c.action,items,page,pages,total:count.n,canCreate,places:await locations(tx,false)};
+  return {action:c.action,items,page,pages,total:count.n,canCreate,places:await inventoryLocations(tx,false)};
 }
 
 function toCost(row:typeof costs.$inferSelect):InitialCost {
@@ -66,7 +66,7 @@ async function detail(tx:Tx,id:string|undefined,userId:string,has:(p:readonly Pe
   const economic = has(access.readCosts);
   const rows = doc ? (await readLines(tx,doc.id)).sort((a,b)=>initialPosition(a.notes)-initialPosition(b.notes)) : [];
   const ids = rows.map(r=>r.id);
-  const refs = await tx.select(product).from(products).innerJoin(measures,eq(products.baseUnitId,measures.id))
+  const refs = await tx.select(inventoryProduct).from(products).innerJoin(measures,eq(products.baseUnitId,measures.id))
     .where(inArray(products.id,rows.map(r=>r.productId)));
   const selected = await tx.select().from(selections).where(inArray(selections.lineId,ids)).orderBy(selections.serialNumber);
   const prices = economic ? await tx.select().from(costs).where(inArray(costs.lineId,ids)) : [];
@@ -82,7 +82,7 @@ async function detail(tx:Tx,id:string|undefined,userId:string,has:(p:readonly Pe
     });
     return {...ref,unitId:row.unitId,quantity:row.quantity,serials,...(cost ? {cost:toCost(cost)} : {})};
   });
-  return {action:"detail" as const,doc:doc ?? null,lines,actor:actor.name,places:edit ? await locations(tx,true) : [],
+  return {action:"detail" as const,doc:doc ?? null,lines,actor:actor.name,places:edit ? await inventoryLocations(tx,true) : [],
     edit,confirm:open && !!doc && has(access.confirmInitial),
     ...(economic ? {currency:base?.code,decimalPlaces:base?.decimalPlaces,editCosts:edit && has(access.manageCosts)} : {})};
 }
@@ -119,7 +119,7 @@ export function initialInventory(db:SessionDb,headers:Headers,c:InitialCommand) 
     if (c.action==="products") {
       await auth.requireAllPermissions(access.manageInitial);
       const term = sql`upper(${c.search})`;
-      const refs = await tx.select(product).from(products).innerJoin(measures,eq(products.baseUnitId,measures.id))
+      const refs = await tx.select(inventoryProduct).from(products).innerJoin(measures,eq(products.baseUnitId,measures.id))
         .where(and(eq(products.isActive,true),eq(products.tracksInventory,true),
           sql`(strpos(upper(${products.name}),${term})>0 or exists
             (select from product_codes pc where pc.product_id=${products.id} and strpos(upper(pc.code),${term})>0))`))

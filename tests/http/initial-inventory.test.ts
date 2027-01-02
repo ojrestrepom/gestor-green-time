@@ -1,4 +1,7 @@
 import "./setup";
+import { adjustmentRequest } from "../../src/server/api/adjustment";
+import { listAdjustments } from "../../src/server/services/adjustment.service";
+import { adjustmentFilters } from "../../src/validators/adjustment.validation";
 import { readValuation, valuationQuery } from "../../src/server/services/inventory-valuation-query.service";
 import { inventoryExport } from "../../src/server/api/inventory-export";
 import { readSeries,seriesQuery } from "../../src/server/services/inventory-series.service";
@@ -17,7 +20,7 @@ import { initialRequest } from "../../src/server/api/initial-inventory";
 
 import * as schema from "../../src/server/db/schema";
 
-test("4.4 · inventario inicial HTTP en TEST", { timeout: 90000 }, async t => {
+test("Inventario inicial, consultas y ajustes HTTP en TEST", { timeout: 90000 }, async t => {
   const env = {...getTestAuthEnvironment(), BETTER_AUTH_URL:"https://127.0.0.1:44884"};
   Object.assign(process.env,env);
   await withTestDatabase(async a => {
@@ -200,6 +203,86 @@ test("4.4 · inventario inicial HTTP en TEST", { timeout: 90000 }, async t => {
       assert.equal((await readValuation(db,headers,uncertain)).rows[0].pending,null);
       assert.match(await (await download("valuation",certain)).text(),/;"4";"COP"$/);
       assert.match(await (await download("valuation",uncertain)).text(),/;"";"COP"$/);
+      stage="ajustes 4.6.A";
+      const adjust = async (command:object,status=200) => {
+        const response = await adjustmentRequest(db,new Request(origin+"/api/inventory/adjustments",{
+          method:"POST",headers:{origin,cookie:headers.get("cookie")!,"Content-Type":"application/json"},
+          body:JSON.stringify(command),
+        }));
+        const body = await response.json();
+        if (response.status!==status) t.diagnostic("Ajustes: "+JSON.stringify(body));
+        assert.equal(response.status,status);
+        assert.equal(response.headers.get("cache-control"),"no-store");
+        return body.data;
+      };
+      const draft = {type:"ADJUSTMENT_IN",locationId:from.id,reason:"Diferencia verificada",
+        lines:[{productId:p.id,unitId:unit.id,quantity:"2"}]};
+      await adjust({action:"detail",id},404);
+      await adjust({action:"save",draft},403);
+      await grant("manage-adjustments");
+      await adjust({action:"save",draft,costs:[{productId:p.id,common:{quality:"PENDING"}}]},403);
+      const incoming = await adjust({action:"save",draft});
+      const review = (id:string)=>adjust({action:"detail",id});
+      const confirmAdjustment = async (id:string,status=200) => adjust({
+        action:"confirm",id,version:(await review(id)).doc.version,
+      },status);
+      await confirmAdjustment(incoming.id,403);
+      await grant("confirm-adjustments","manage-costs");
+      const unused = await adjust({action:"save",draft});
+      const unusedVersion = (await review(unused.id)).doc.version;
+      await adjust({action:"save",previous:{id:unused.id,version:unusedVersion},draft:{...draft,notes:"Revisado"}});
+      await adjust({action:"save",previous:{id:unused.id,version:unusedVersion},draft},409);
+      await adjust({action:"discard",id:unused.id,version:(await review(unused.id)).doc.version});
+      await adjust({action:"detail",id:unused.id},404);
+      const version=(await review(incoming.id)).doc.version;
+      await confirmAdjustment(incoming.id);
+      await adjust({action:"confirm",id:incoming.id,version});
+      const updatedStock = async ()=>(await readStock(db,headers,stockQuery.parse({...scope,product:p.id}))).rows[0].scoped;
+      assert.equal(await updatedStock(),"4.25");
+      const correction = await adjust({action:"save",correctsCode:(await review(incoming.id)).doc.code,
+        draft:{...draft,type:"ADJUSTMENT_OUT",lines:[{productId:p.id,unitId:unit.id,quantity:"1"}]}});
+      await confirmAdjustment(correction.id);
+      assert.equal(await updatedStock(),"3.25");
+      const count = (counted:string,reviewedBalance:string,reviewedVersion:number)=>({
+        productId:p.id,unitId:unit.id,count:{counted,reviewedBalance,reviewedVersion},
+      });
+      const current = (await adjust({action:"products",search:"",productId:p.id,locationId:from.id})).items[0];
+      await adjust({action:"save",draft:{...draft,lines:[count("3.25","3.25",current.balanceVersion)]}},409);
+      const countUp = await adjust({action:"save",draft:{...draft,lines:[count("4","3.25",current.balanceVersion),
+        {productId:z.id,unitId:unit.id,count:{counted:"0",reviewedBalance:"0",reviewedVersion:0}}]}});
+      assert.equal((await review(countUp.id)).rows.length,1);
+      const obsolete = await adjust({action:"save",draft:{...draft,type:"ADJUSTMENT_OUT",
+        lines:[count("2","3.25",current.balanceVersion)]}});
+      await confirmAdjustment(countUp.id);
+      await confirmAdjustment(obsolete.id,409);
+      const next = (await adjust({action:"products",search:"",productId:p.id,locationId:from.id})).items[0];
+      const down = await adjust({action:"save",draft:{...draft,type:"ADJUSTMENT_OUT",lines:[count("3","4",next.balanceVersion)]}});
+      await confirmAdjustment(down.id);
+      const tooMuch = await adjust({action:"save",draft:{...draft,type:"ADJUSTMENT_OUT",lines:[
+        {productId:p.id,unitId:unit.id,quantity:"99"},
+        {productId:s.id,unitId:unit.id,quantity:"1",units:[{unitId:unitIdentity.unitId}]},
+      ]}});
+      await confirmAdjustment(tooMuch.id,409);
+      assert.equal(await updatedStock(),"3");
+      const newSerial = await adjust({action:"save",draft:{...draft,lines:[
+        {productId:s.id,unitId:unit.id,quantity:"1",units:[{serialNumber:"AJU-TEST"}]},
+      ]},costs:[{productId:s.id,common:{quality:"DOCUMENTED",unitCost:"500"}}]});
+      await confirmAdjustment(newSerial.id);
+      const serialUnit = (await readSeries(db,headers,seriesQuery.parse({product:s.id,search:"AJU-TEST"}))).rows[0];
+      const withdraw = await adjust({action:"save",draft:{...draft,type:"ADJUSTMENT_OUT",lines:[
+        {productId:s.id,unitId:unit.id,quantity:"1",units:[{unitId:serialUnit.id}]},
+      ]}});
+      await confirmAdjustment(withdraw.id);
+      assert.equal((await readSeries(db,headers,seriesQuery.parse({product:s.id,search:"AJU-TEST"}))).rows[0].status,"OUT_OF_STOCK");
+      const reentry = await adjust({action:"save",draft:{...draft,lines:[
+        {productId:s.id,unitId:unit.id,quantity:"1",units:[{unitId:serialUnit.id}]},
+      ]},costs:[{productId:s.id,units:[{position:0,cost:{reuse:true,reason:"Retorno verificado"}}]}]});
+      await confirmAdjustment(reentry.id);
+      const allMoves = await readHistory(db,headers,historyQuery.parse({product:s.id,unit:serialUnit.id}));
+      assert.equal(allMoves?.rows.length,3);
+      assert.equal((await readSeries(db,headers,seriesQuery.parse({product:s.id,search:"AJU-TEST"}))).rows[0].status,"IN_STOCK");
+      assert.equal((await readValuation(db,headers,valuationQuery.parse({product:s.id,...scope}))).rows.find(r=>r.serial==="AJU-TEST")?.known,"500");
+      assert.ok((await listAdjustments(db,headers,adjustmentFilters.parse({status:"CONFIRMED"}))).rows.length>=6);
     } catch(e) {
       const error=e as Error & {code?:string;cause?:{code:string}};
       t.diagnostic([stage,error.name,error.code,error.cause?.code,error.stack?.split("\n").find(l=>l.includes("initial-inventory.test.ts"))].join(" "));

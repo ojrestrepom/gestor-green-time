@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Help } from "@/components/help/Help";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -28,7 +29,7 @@ async function SeriesList({searchParams}:Props) {
   return <PrivateLayout name={access.user.firstName+" "+access.user.lastName} navigation={access.navigation}>
     <section className="inventory-list grid min-w-0 gap-5">
       <InventoryNav current="/inventory/series" permissions={access.permissions}/>
-      <ListHeading title="Números de serie"><ExportInventory report="series" filters={query}/></ListHeading>
+      <ListHeading title="Números de serie"><Help topic="inventory-series"/><ExportInventory report="series" filters={query}/></ListHeading>
       <InventoryFilters key={JSON.stringify([query.product,query.warehouse,query.location,query.status])}>
         <label>Producto <select name="product" defaultValue={query.product}><option value="">Todos</option>{products.map(p=><option key={p.id} value={p.id}>{p.code} · {p.name}</option>)}</select></label>
         <label>Bodega <select name="warehouse" defaultValue={query.warehouse}><option value="">Todas</option>{warehouses.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>

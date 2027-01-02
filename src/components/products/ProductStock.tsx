@@ -1,5 +1,6 @@
 "use client";
 
+import { Help } from "@/components/help/Help";
 import Link from "next/link";
 import { useEffect,useState } from "react";
 import { formatMoney, formatQuantity } from "@/components/inventory/presentation";
@@ -29,7 +30,8 @@ export function ProductStock({product,serialized,economic}:{product:string;seria
   if (!data) return <p role="status">Consultando existencias…</p>;
   if (!row) return <p>La referencia no está disponible para consulta de inventario.</p>;
   return <section className="grid gap-3 rounded-xl border border-border bg-surface p-5">
-    <h2 className="text-lg font-semibold">Existencias</h2>
+    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold">Existencias</h2>
+      <Help hint={["inventory-stock","Pestaña Inventario"]}/></div>
     <dl className="grid gap-3 sm:grid-cols-3">{[["Internas",row.internal],["Externas",row.external],["Total",row.total]].map(([label,value])=>
       <div className="rounded-lg bg-background p-3" key={label}><dt className="text-secondary">{label}</dt><dd className="text-lg font-semibold tabular-nums">{formatQuantity(value)} {row.unit}</dd></div>)}</dl>
     {row.below && <p className="font-medium text-warning">Bajo mínimo</p>}

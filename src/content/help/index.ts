@@ -3,8 +3,9 @@ import { administration } from "./administration";
 import { catalogs } from "./catalogs";
 import { products } from "./products";
 import { compositions } from "./compositions";
+import { inventory } from "./inventory";
 
-export const articles = { ...gettingStarted, ...administration, ...catalogs, ...products, ...compositions };
+export const articles = { ...gettingStarted, ...administration, ...catalogs, ...products, ...compositions, ...inventory };
 export type Topic = keyof typeof articles;
 export type Hint = { [K in Topic]: readonly [K, keyof typeof articles[K]["sections"]] }[Topic];
 

@@ -1,11 +1,12 @@
 import "server-only";
-import { sql } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { inventoryAccess } from "@/constants/permissions";
 import { authorization } from "../auth/request-authorization";
 import type { SessionDb } from "../auth/session";
 import { inventoryTransaction } from "./inventory.service";
-import { proportion } from "./inventory-cost.service";
+import { inventoryValuations as values } from "../db/schema";
+import { proportion, valuationOptions } from "./inventory-cost.service";
 
 export const valuationQuery = z.object({
   search:z.string().trim().max(254).catch(""),
@@ -24,9 +25,9 @@ type Row = {
   currency:string; decimals:number; totalKnown:string|null; pendingReferences:number; totalRows:number;
 };
 
-export function readValuation(db:SessionDb, headers:Headers, query:Query, exportAll=false) {
+export function readValuation(db:SessionDb, headers:Headers, query:Query, exportAll=false, includeManagement=false) {
   return inventoryTransaction(db,headers,async tx=>{
-    await authorization(tx,headers).requireAllPermissions(inventoryAccess.readCosts);
+    const actor = await authorization(tx,headers).requireAllPermissions(inventoryAccess.readCosts);
     const local = !!(query.warehouse || query.location);
     const location = sql`(${query.location ?? null}::uuid is null or l.id=${query.location ?? null}::uuid)
       and (${query.warehouse ?? null}::uuid is null or l.warehouse_id=${query.warehouse ?? null}::uuid)`;
@@ -73,6 +74,15 @@ export function readValuation(db:SessionDb, headers:Headers, query:Query, export
       select l.id,w.id as "warehouseId",l.name,w.name as warehouse
       from warehouse_locations l join warehouses w on w.id=l.warehouse_id order by w.name,l.name,l.id`);
     const categories = await tx.execute<{id:string;name:string}>(sql`select id,name from product_categories order by name,id`);
-    return {rows:exportAll?rows:rows.slice(0,20),more:rows.length>20,places:places.rows,categories:categories.rows};
+    const visible = exportAll?rows:rows.slice(0,20);
+    const manageable:string[] = [];
+    if (includeManagement && !exportAll && inventoryAccess.manageCosts.every(p=>actor.permissions.includes(p))) {
+      const records = await tx.select().from(values).where(inArray(values.id,visible.map(row=>row.valuationId)));
+      for (const record of records) {
+        const options = await valuationOptions(tx,record);
+        if (options.correct || options.reconcile || options.entries.length) manageable.push(record.id);
+      }
+    }
+    return {rows:visible,more:rows.length>20,places:places.rows,categories:categories.rows,manageable};
   });
 }

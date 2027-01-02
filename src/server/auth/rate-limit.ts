@@ -132,11 +132,11 @@ export function productRequestLimit(env: NodeJS.Dict<string>, action: string) {
   return administrationLimit(env, "products", action);
 }
 
-export function inventoryRequestLimit(env: NodeJS.Dict<string>, action: string) {
-  return administrationLimit(env, "inventory", action);
+export function inventoryRequestLimit(env: NodeJS.Dict<string>, action: string, scope:"inventory"|"adjustments"|"transfers"="inventory") {
+  return administrationLimit(env, scope, action);
 }
 
-function administrationLimit(env: NodeJS.Dict<string>, scope: "users" | "roles" | "catalogs" | "products" | "inventory", action: string) {
+function administrationLimit(env: NodeJS.Dict<string>, scope: "users" | "roles" | "catalogs" | "products" | "inventory" | "adjustments" | "transfers", action: string) {
   const operation = ["list", "detail", "export", "bom-list", "products"].includes(action) ? "session" : "change-password";
   const { seconds, global } = authLimits[operation];
   const key = counterKey(env, operation, "global", scope + ":" + action);

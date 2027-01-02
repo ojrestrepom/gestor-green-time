@@ -26,6 +26,11 @@ function entry(action: AuditAction, previousValues: AuditInput["previousValues"]
 }
 const currency = { catalog: "currencies" };
 const cases = [
+  entry(A.INVENTORY_CREATED, null, { code: "INI-00001", version: 1 }),
+  entry(A.INVENTORY_UPDATED, null, { code: "AJU-00001", version: 2 }),
+  entry(A.INVENTORY_DISCARDED, null, { code: "AJU-00002", version: 1 }),
+  entry(A.INVENTORY_CONFIRMED, null, { code: "TRA-00001", version: 2 }),
+  entry(A.SERIAL_CORRECTED, null, { previous: "SER-01", current: "SER-02", reason: "Registro corregido" }),
   entry(A.SYSTEM_ADMIN_CREATED, null, user),
   entry(A.USERS_CREATED, null, user),
   entry(A.USERS_UPDATED, { phone: "" }, { phone: null }),
@@ -72,9 +77,9 @@ function invalid(input: unknown) {
 }
 
 test("catálogo de acciones distinto del catálogo de permisos", () => {
-  assert.equal(Object.keys(A).length, 33);
-  assert.equal(new Set(cases.map(c => c.action)).size, 33);
-  assert.deepEqual(Object.values(E), ["product_bom", "product", "catalog", "user", "role"]);
+  assert.equal(cases.length, Object.keys(A).length);
+  assert.deepEqual(new Set(cases.map(c => c.action)), new Set(Object.values(A)));
+  assert.deepEqual(Object.values(E), ["inventory_document", "inventory_unit", "product_bom", "product", "catalog", "user", "role"]);
   assert.ok(!isAuditAction(read) && !isAuditAction("users.deleted") && !isAuditEntityType("account"));
   invalid({ ...cases[1], action: read });
   invalid({ ...cases[1], entityType: "account" });
@@ -82,7 +87,8 @@ test("catálogo de acciones distinto del catálogo de permisos", () => {
 
 for (const event of cases) {
   test(event.action + " exige entidad, actor, valores y atributos coherentes", () => {
-    const entityType = event.action.startsWith("boms.") ? E.BOM : event.action.startsWith("products.") ? E.PRODUCT :
+    const entityType = event.action === A.SERIAL_CORRECTED ? E.UNIT :
+      event.action.startsWith("inventory.") ? E.DOCUMENT : event.action.startsWith("boms.") ? E.BOM : event.action.startsWith("products.") ? E.PRODUCT :
       event.action.startsWith("catalogs.") ? E.CATALOG : event.action.startsWith("roles.") ? E.ROLE : E.USER;
     assert.ok(isAuditAction(event.action) && isAuditEntityType(entityType));
     assert.equal(event.entityType, entityType);

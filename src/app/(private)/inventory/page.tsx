@@ -3,6 +3,7 @@ import { LocationStock } from "@/components/inventory/LocationStock";
 import { InventoryNav } from "@/components/inventory/InventoryNav";
 import { ExportInventory } from "@/components/inventory/ExportInventory";
 import { StockFilters } from "@/components/inventory/StockFilters";
+import { Help } from "@/components/help/Help";
 import Link from "next/link";
 import { ListHeading, ListPagination, ProductIdentity } from "@/components/inventory/InventoryList";
 import { formatQuantity } from "@/components/inventory/presentation";
@@ -34,7 +35,7 @@ async function StockPage({ searchParams }: Props) {
   return <PrivateLayout navigation={access.navigation} name={access.user.firstName+" "+access.user.lastName}>
     <section className="inventory-list grid min-w-0 gap-5">
       <InventoryNav current="/inventory" permissions={access.permissions}/>
-      <ListHeading title="Existencias"><ExportInventory report="stock" filters={query}/></ListHeading>
+      <ListHeading title="Existencias"><Help topic="inventory-stock"/><ExportInventory report="stock" filters={query}/></ListHeading>
       <StockFilters key={JSON.stringify([query.warehouse,query.location,query.state,query.product,query.category])} query={query} places={places} categories={categories}/>
       <p className="text-sm">El mínimo se compara con el saldo interno consolidado. Selecciona una ubicación para comprobar si esa combinación está pendiente de conteo.</p>
       <div className="overflow-x-auto rounded-xl border border-border bg-surface">

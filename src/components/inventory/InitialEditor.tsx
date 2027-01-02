@@ -1,5 +1,6 @@
 "use client";
 
+import { Help } from "@/components/help/Help";
 import Link from "next/link";
 import { countDate, countLabel, formatMoney } from "./presentation";
 import { useEffect, useRef, useState } from "react";
@@ -168,6 +169,7 @@ export function InitialEditor({data}:{data:InitialDetail}) {
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><Link href={root} onNavigate={e=>{if(dirty && !window.confirm("¿Salir sin guardar los cambios?")) e.preventDefault();}} className="text-sm font-medium text-primary underline">Inventario inicial</Link>
         <h1 className="text-2xl font-semibold">{review ? "Revisar " : ""}{doc?.code??"Nuevo documento"}</h1></div>
+      <Help topic="inventory-opening"/>
       <span className="rounded-full bg-primary-soft px-3 py-1 text-sm font-semibold">{doc?.status==="CONFIRMED"?"Confirmado":dirty?"Cambios sin guardar":"Borrador"}</span>
     </header>
     {showValidation && validation.length>0 && <Alert variant="error" role="alert"><ul>{validation.map(issue=><li key={issue}>{issue}</li>)}</ul></Alert>}
@@ -198,7 +200,7 @@ export function InitialEditor({data}:{data:InitialDetail}) {
         <div className="flex flex-wrap justify-between gap-2"><h2 className="font-semibold">{countLabel(rows.length,"producto","productos")}</h2>
           <span className="text-sm">{countLabel(rows.filter(r=>!r.serials.length && zero(r.quantity)).length,"referencia","referencias")} en cero · {countLabel(rows.reduce((n,r)=>n+r.serials.length,0),"serie","series")}</span></div>
         {editing && <><Picker add={add}/><p className="text-sm text-muted-foreground">Usa Intro para agregar el primer resultado. Registra 0 solo si verificaste que no hay existencias. Un campo vacío no equivale a cero.</p></>}
-        {editCosts && data.currency && <p className="text-sm">Costos iniciales en {data.currency}. Deja el costo vacío si lo desconoces. Un costo de cero requiere justificación.</p>}
+        {editCosts && data.currency && <p className="text-sm">Costos iniciales en {data.currency}. Deja el costo vacío si lo desconoces. Un costo de cero requiere justificación. <Help hint={["inventory-opening","Costo inicial"]}/></p>}
         {rows.map((row,i)=>{
           const serials = row.serials;
           const changeSerial=(j:number,patch:Partial<Serial>)=>update(i,{serials:serials.map((s,k)=>k===j?{...s,...patch}:s)});
@@ -220,6 +222,7 @@ export function InitialEditor({data}:{data:InitialDetail}) {
             {row.serialized && editing && <div className="flex flex-wrap items-center gap-3">
               <Button id={row.productId} icon={Plus} variant="secondary" size="sm" onClick={append}>Agregar serie</Button>
               {!serials.length && <label><input type="checkbox" checked={row.quantity==="0"} onChange={e=>update(i,{quantity:e.target.checked?"0":""})}/> Conteo verificado en cero</label>}
+              {!serials.length && <Help hint={["inventory-opening","Cantidad cero"]}/> }
               <span>Una serie por unidad. Usa Intro para continuar.</span></div>}
             {editCosts && data.currency && serials.length>1 && <details className="rounded-lg bg-background p-3">
               <summary className="cursor-pointer font-medium">Aplicar costo común a las series</summary>

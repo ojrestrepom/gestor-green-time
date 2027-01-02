@@ -45,3 +45,17 @@ test("La búsqueda pondera el título, admite acentos, alias y palabras dentro d
   assert.deepEqual(searchHelp("  "), topics);
   assert.deepEqual(searchHelp("zzzzzzz"), []);
 });
+
+test("La ayuda de Inventarios orienta las consultas y decisiones operativas", () => {
+  const queries = [
+    ["bodega virtual","inventory-basics"], ["conteo progresivo","inventory-opening"],
+    ["conteo físico","inventory-adjustments"], ["custodia externa","inventory-transfers"],
+    ["pendiente de conteo","inventory-stock"], ["saldo en ubicación","inventory-history"],
+    ["serie histórica","inventory-series"], ["promedio ponderado","inventory-valuation"],
+    ["CSV Excel","inventory-exports"], ["permisos confirmación","inventory-controls"],
+  ] as const;
+  for (const [term,topic] of queries) assert.ok(searchHelp(term).includes(topic),term);
+  assert.equal(explanation(["inventory-opening","Cantidad cero"]),articles["inventory-opening"].sections["Cantidad cero"]);
+  assert.ok(articles["inventory-controls"].related.includes("roles"));
+  assert.equal(new Set(topics.filter(topic=>topic.startsWith("inventory-")).map(topic=>articles[topic].group)).size,5);
+});

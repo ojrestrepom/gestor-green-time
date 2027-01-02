@@ -43,7 +43,8 @@ export const products = {
       "specifications",
       "commercial",
       "files",
-      "composition"
+      "composition",
+      "inventory-stock"
     ],
     "sections": {
       "¿Cuándo separarlas?": "Si necesitas distinguir dos variantes al comprarlas, fabricarlas o venderlas, crea referencias independientes. Una corrección de nombre o código conserva la misma ficha. Dos ejemplares físicos del mismo modelo pueden compartir referencia.",
@@ -52,8 +53,8 @@ export const products = {
       "Categoría": "Selecciona una categoría activa que describa el producto. La clasificación no determina si se compra, fabrica o vende.",
       "Unidad base": "Elige la unidad activa en que contarás o medirás esta referencia. El mínimo, el precio por unidad y las composiciones dependen de ella. No hay conversión implícita.",
       "Cómo registrar": "En Nuevo producto completa el nombre, código según la modalidad, categoría y unidad. Revisa las capacidades y pulsa Crear producto. La descripción es opcional. Usa Editar información para corregir la ficha.",
-      "Inventario mínimo": "Es un indicador general en la unidad base. Vacío significa que aún no se definió. Cero fija explícitamente el mínimo en cero. Pulsa Guardar mínimo por separado. El indicador no bloquea consumos.",
-      "Estado y cambios": "Inactiva referencias que dejaste de utilizar para conservar el historial. La unidad base queda protegida si la referencia participa en una composición vigente. Para cambiarla también debes retirar el mínimo y el precio si existen. Revisa también los borradores antes de publicarlos."
+      "Inventario mínimo": "Se compara con las existencias internas consolidadas en la unidad base. Vacío significa que aún no se definió. Cero fija explícitamente el mínimo en cero. Pulsa Guardar mínimo por separado. El aviso Bajo mínimo no bloquea operaciones.",
+      "Estado y cambios": "Inactiva referencias que dejaste de utilizar para conservar el historial. La unidad base queda protegida si la referencia participa en una composición vigente o tiene historial de Inventarios. Para cambiarla también debes retirar el mínimo y el precio si existen. Revisa también los borradores antes de publicarlos."
     }
   },
   "capabilities": {
@@ -72,14 +73,15 @@ export const products = {
     "related": [
       "references",
       "extraction",
-      "composition"
+      "composition",
+      "inventory-stock"
     ],
     "sections": {
       "Compra": "Marca si puedes adquirir esta referencia de un proveedor, incluso si también puedes fabricarla.",
       "Fabricación": "Marca si puedes obtenerla por transformación propia o externa. Puedes completar su composición más adelante.",
       "Venta": "Marca si puedes ofrecerla por separado, por ejemplo un repuesto que también forma parte de un equipo.",
-      "Inventario": "Indica si llevarás control de existencias. Está marcado inicialmente. La ficha no contiene el saldo disponible.",
-      "Serie": "Exige Inventario. Indica que cada unidad física deberá distinguirse individualmente. El registro de números de serie aún no está disponible.",
+      "Inventario": "Indica si llevarás control de existencias. Está marcado inicialmente. La pestaña Inventario de la ficha muestra existencias y ubicaciones si tienes permiso de consulta.",
+      "Serie": "Exige Inventario. Indica que cada unidad física deberá distinguirse individualmente. Registra el número al ingresar una nueva unidad mediante Inventario inicial o un ajuste de entrada.",
       "Ejemplo": "Una válvula comprada y revendida como repuesto puede tener Compra, Venta e Inventario. La categoría no activa ninguna de estas opciones."
     }
   },

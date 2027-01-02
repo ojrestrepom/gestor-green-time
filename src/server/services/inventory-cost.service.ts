@@ -201,7 +201,21 @@ async function currentEntries(tx:Tx, value:Value) {
       where valuation_id=${value.id} and created_at>=boundary.start`)).rows;
 }
 
-async function changeValue(tx:Tx, c:Extract<EconomicCommand,{action:"value"}>, actorId:string) {
+type ValueCommand = Extract<EconomicCommand,{action:"value"}>;
+function acceptsOperation(old:Value,type:ValueCommand["type"]) {
+  if (zero(old.quantity)) return false;
+  if (type==="COMPLETE") return old.quality==="PENDING" && !old.needsReconciliation;
+  if (type==="CORRECT") return old.quality!=="PENDING";
+  return !old.unitId && (old.needsReconciliation || old.quality==="ESTIMATED");
+}
+
+export async function valuationOptions(tx:Tx,value:Value) {
+  const entries = acceptsOperation(value,"COMPLETE") ? (await currentEntries(tx,value)).filter(row=>row.id)
+    .map(row=>({id:row.id!,quantity:value.unitId?"1":row.quantity})) : [];
+  return {entries,correct:acceptsOperation(value,"CORRECT"),reconcile:acceptsOperation(value,"RECONCILE")};
+}
+
+export async function reviewValue(tx:Tx, c:ValueCommand) {
   const [target] = await tx.select({productId:values.productId}).from(values).where(eq(values.id,c.id));
   if (!target) conflict("Valoración no disponible.");
   await lockProduct(tx,target.productId);
@@ -211,8 +225,7 @@ async function changeValue(tx:Tx, c:Extract<EconomicCommand,{action:"value"}>, a
   await verifyTotals(tx,old.productId,(await baseCurrency(tx)).id);
   const complete = c.type==="COMPLETE";
   const correct = c.type==="CORRECT";
-  if (complete ? old.quality!=="PENDING" || old.needsReconciliation :
-      correct ? old.quality==="PENDING" : !!old.unitId || (!old.needsReconciliation && old.quality!=="ESTIMATED")) {
+  if (!acceptsOperation(old,c.type)) {
     conflict("La operación no corresponde al estado de valoración.");
   }
   const components = complete ? await currentEntries(tx,old) : [];
@@ -224,8 +237,14 @@ async function changeValue(tx:Tx, c:Extract<EconomicCommand,{action:"value"}>, a
   if (old.unitId && !/^\d{1,18}(\.\d{1,6})?$/.test(amount)) conflict("Revisa la precisión del costo individual.");
   const knownAmount = complete ? await decimal(tx,sql`${num(old.knownAmount)} + ${num(amount)}`) : amount;
   const pendingQuantity = complete ? await decimal(tx,sql`${num(old.pendingQuantity)} - ${num(quantity)}`) : "0";
-  const quality = !zero(pendingQuantity) ? "PENDING" :
+  const quality:Quality = !zero(pendingQuantity) ? "PENDING" :
     (correct && !old.unitId && old.quality==="ESTIMATED") || components.some(r=>r.estimated) ? "ESTIMATED" : c.quality;
+  return {old,entry,quantity,amount,knownAmount,pendingQuantity,quality};
+}
+
+async function changeValue(tx:Tx,c:ValueCommand,actorId:string) {
+  const {old,entry,quantity,amount,knownAmount,pendingQuantity,quality} = await reviewValue(tx,c);
+  const complete = c.type==="COMPLETE";
   const version = old.version+1;
   const [updated] = await tx.update(values).set({quality,version,knownAmount,pendingQuantity,needsReconciliation:false})
     .where(eq(values.id,old.id)).returning();

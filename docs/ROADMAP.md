@@ -215,9 +215,9 @@ Depende de 02 y 03. Controlar existencias propias, custodia, trazabilidad y valo
 | 4.3. Núcleo de movimientos y existencias | Cerrado. Oscar aprobó A, B y C. |
 | 4.4. Inventario inicial | Cerrada. Oscar aprobó doce escenarios y se atendieron las nueve observaciones de interfaz. Borradores mixtos, conteo progresivo incluido cero, series manuales, costos opcionales y confirmación independiente. |
 | 4.5. Consultas de existencias y Kardex | Cerrada por aprobación definitiva de Oscar. Dos rondas de validación y cinco comprobaciones finales satisfactorias. Ver [evidencia de cierre](CONTINUIDAD.md#45--consultas-de-existencias-y-kardex). |
-| 4.6. Ajustes y transferencias | Siguiente actividad. Pendiente de inicio. Diferencias y conteos, compensaciones, pares de movimientos, retiro y reingreso de series, efecto económico y conciliación. |
-| 4.7. Centro de ayuda | Pendiente. Integrar y revisar los [cinco grupos y ayudas contextuales](DISENO_VISUAL.md#inventarios) a partir de A a F. |
-| 4.8. Validación y cierre | Pendiente. Contrastar la [matriz de aceptación](REQUERIMIENTOS.md#aceptación-de-inventarios) con evidencia acumulada, cubrir riesgos pendientes y obtener validación funcional de Oscar. |
+| 4.6. Ajustes y transferencias | 4.6.A Ajustes cerrada por Oscar tras aprobar la presentación y aceptar las seis pruebas selectivas y controles técnicos como evidencia. Oscar decidió no repetir manualmente transacciones ni filtros. 4.6.B Transferencias cerrada tras la aprobación gráfica de Oscar y las pruebas HTTP en TEST, sin repetición manual de transacciones ni filtros por decisión de Oscar. 4.6.C consolidó la evidencia integrada. Actividad cerrada. |
+| 4.7. Centro de ayuda | Cerrada por aprobación de Oscar. Diez artículos en los [cinco grupos y ayudas contextuales](DISENO_VISUAL.md#inventarios). |
+| 4.8. Validación y cierre | Validación técnica ejecutada. CA-INV-11 dispone de gestión operativa con verificación selectiva. Cierre pendiente de aprobación final de Oscar. Ver [resultado consolidado](REQUERIMIENTOS.md#resultado-del-cierre-técnico-de-inventarios). |
 
 **Evolución futura.** Aplicativo móvil complementario para consultas rápidas, indicadores, alertas, notificaciones y recordatorios por rol, especialmente para gerencia. La gestión operativa web se orienta a escritorio y laptop.
 

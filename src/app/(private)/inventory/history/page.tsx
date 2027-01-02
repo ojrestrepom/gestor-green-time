@@ -3,6 +3,7 @@ import { ClearInventoryFilters, InventorySearch, ListHeading, ListPagination, Pr
 import { InventoryFilters } from "@/components/inventory/InventoryFilters";
 import { InventoryNav } from "@/components/inventory/InventoryNav";
 import { ExportInventory } from "@/components/inventory/ExportInventory";
+import { Help } from "@/components/help/Help";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -41,13 +42,14 @@ async function History({searchParams}: Props) {
       <InventoryNav current="/inventory/history" permissions={access.permissions}/>
       {data.product?.serialized && <Link className="underline" href={{pathname:"/inventory/series",query:{product:query.product}}}>Números de serie del producto</Link>}
       <ListHeading title={query.unit ? "Historial · "+data.series.find(item=>item.current)?.number : data.product ? "Kardex · "+data.product.code : "Kardex"}>
+        <Help topic={query.unit?"inventory-series":"inventory-history"}/>
         <ExportInventory report="history" filters={query}/>
       </ListHeading>
       {data.unit && <section className="grid gap-2 rounded-xl border border-border bg-surface p-4">
         {data.product && <ProductIdentity code={data.product.code} name={data.product.name}/>}
         <p className="font-semibold">{data.unit.status==="IN_STOCK"?`En existencias · ${data.unit.warehouse} · ${data.unit.location}`:"Fuera de existencias"}</p>
         <p>Registrada el {colombianDateTime(data.unit.createdAt).date}</p>
-        {data.unit.origin && <p>Documento de origen · {data.unit.originType==="INITIAL"?<Link className="underline" href={"/inventory/initial/"+data.unit.originId}>{data.unit.origin}</Link>:data.unit.origin}</p>}
+        {data.unit.origin && <p>Documento de origen · {data.unit.originType!=="TRANSFER"?<Link className="underline" href={(data.unit.originType==="INITIAL"?"/inventory/initial/":"/inventory/adjustments/")+data.unit.originId}>{data.unit.origin}</Link>:data.unit.origin}</p>}
         <ul>{data.series.map(s=><li key={s.number}>{s.number} · {s.current?"Vigente":"Anterior"} · {colombianDateTime(s.registeredAt).date}{s.reason && " · "+s.reason}</li>)}</ul>
       </section>}
       {query.product && data.canReadCosts && <Link className="underline" href={{pathname:"/inventory/history",query:{...query,valuation:query.valuation ? undefined : "yes"}}}>{query.valuation ? "Ocultar valoración" : "Consultar valoración"}</Link>}
@@ -75,7 +77,7 @@ async function History({searchParams}: Props) {
             <th scope="col" key={title} className={"p-3 "+(["Entrada","Salida","Saldo en ubicación"].includes(title)?"text-right":"")}>{title}</th>)}
         </tr></thead><tbody>{data.rows.map(row=><tr key={row.id} className="border-t border-border">
           <td className="whitespace-nowrap p-3">{colombianDateTime(row.confirmedAt).date}<br/>{colombianDateTime(row.confirmedAt).time}</td>
-          <td className="whitespace-nowrap p-3">{row.type==="INITIAL" ? <Link href={"/inventory/initial/"+row.documentId} className="inventory-action hover:underline">{row.document}</Link> : row.document}</td>
+          <td className="whitespace-nowrap p-3"><Link href={(row.type==="TRANSFER"?"/inventory/transfers/":row.type==="INITIAL"?"/inventory/initial/":"/inventory/adjustments/")+row.documentId} className="inventory-action hover:underline">{row.document}</Link></td>
           <td className="p-3"><ProductIdentity code={row.productCode} name={row.productName}/></td>
           <td className="p-3">{types[row.type]}</td><td className="min-w-36 p-3"><p>{row.warehouse}</p><p className="text-secondary">{row.location}</p></td>
           {[row.quantity.startsWith("-")?null:row.quantity,row.quantity.startsWith("-")?row.quantity.slice(1):null,

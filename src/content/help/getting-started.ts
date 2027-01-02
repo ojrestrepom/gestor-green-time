@@ -12,13 +12,14 @@ export const gettingStarted = {
     ],
     "related": [
       "initial-load",
+      "inventory-basics",
       "extraction",
       "roles",
       "sessions"
     ],
     "sections": {
       "Qué puedes hacer": "Administración determina quién puede actuar. Catálogos reúne valores compartidos como unidades y categorías. Productos identifica lo que se compra, transforma o vende y conserva sus fichas y composiciones.",
-      "Registro y operación": "Crear una referencia deja disponible su descripción. Marcar Compra no genera un pedido. Publicar una composición tampoco fabrica unidades ni cambia existencias. Las operaciones de compra, fabricación, inventario y venta todavía no están disponibles.",
+      "Registro y operación": "Crear una referencia deja disponible su descripción. Marcar Compra no genera un pedido. Publicar una composición tampoco fabrica unidades ni cambia existencias. Inventarios permite registrar conteos iniciales, ajustes y transferencias. Las operaciones de compra, fabricación y venta todavía no están disponibles.",
       "Cómo consultar ayuda": "Abre la navegación con el menú en pantallas pequeñas. Usa Centro de ayuda para buscar una palabra o explorar temas. Mientras diligencias datos, pulsa Ayuda o el icono de información. Cierra el panel con Cerrar o Escape para seguir en el formulario.",
       "¿Falta una opción?": "La navegación y las acciones dependen de tus permisos. Consulta al responsable si falta una tarea de tu cargo. Antes de crear algo que no encuentras, revisa filtros, registros inactivos y códigos anteriores."
     }
@@ -82,7 +83,7 @@ export const gettingStarted = {
       "Capacidades del ejemplo": "Marca Inventario en todas las referencias. Añade solo las capacidades indicadas a continuación. Son elecciones ilustrativas que puedes adaptar.",
       "Materiales y compras": "Lámina de acero es materia prima en kg con Compra. Tornillo M6 y Válvula A son componentes comprados en unidades con Compra.",
       "Piezas y subconjuntos": "Placa de soporte es una pieza fabricada en unidades con Fabricación. Soporte armado es un subconjunto en unidades con Fabricación. Distinguir ambos permite identificar qué se necesita en cada nivel.",
-      "Producto terminado": "Extractor E10 se mide en unidades. Activa Fabricación, Venta y Serie además de Inventario si quieres distinguir cada equipo físico en el futuro.",
+      "Producto terminado": "Extractor E10 se mide en unidades. Activa Fabricación, Venta y Serie además de Inventario si quieres distinguir cada equipo físico por su serie.",
       "Nivel 1 · Placa de soporte": "En su ficha crea un borrador con salida de 4 unidades y un componente directo, Lámina de acero, por 1,6 kg en total. Revisa y publica. La cantidad de lámina corresponde a las cuatro placas juntas.",
       "Nivel 2 · Soporte armado": "Para una salida de 1 unidad agrega 2 unidades de Placa de soporte y 4 de Tornillo M6. Publica tras revisar. La lámina ya está descrita en la placa.",
       "Nivel 3 · Extractor E10": "Para una salida de 1 equipo agrega 1 Soporte armado y 1 Válvula A. Si repitieras los tornillos del soporte en este nivel estarías contando componentes dos veces.",

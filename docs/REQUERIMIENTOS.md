@@ -139,7 +139,7 @@ La [norma funcional](../DISENO_FUNCIONAL_INVENTARIOS.md) y su [índice de reglas
 
 #### Aceptación de Inventarios
 
-INV-104. Evidencia prevista para 4.3 a 4.8, pendiente de ejecución y validación funcional.
+INV-104. Los criterios se conservan para la validación integral de 4.8. La [continuidad](CONTINUIDAD.md#punto-de-reanudación) registra la evidencia técnica y funcional acumulada.
 
 | ID | Resultado exigido | Caso de verificación |
 | --- | --- | --- |
@@ -158,6 +158,30 @@ INV-104. Evidencia prevista para 4.3 a 4.8, pendiente de ejecución y validació
 | CA-INV-13 | Proteger la configuración de productos, bodegas y ubicaciones con historial. | Intentar cambios con saldo, tras agotarlo y durante confirmación. |
 | CA-INV-14 | Consultar las ayudas correspondientes a las operaciones disponibles. | Abrir ayuda contextual conservando el borrador y localizar los temas de A a F. |
 | CA-INV-15 | Exportar información respetando filtros y permisos. | Comparar cinco CSV con consultas de varias páginas, fórmulas y roles sin costos. |
+
+#### Resultado del cierre técnico de Inventarios
+
+La evidencia completa por entrega se conserva en [Continuidad](CONTINUIDAD.md#punto-de-reanudación). La tabla diferencia pruebas automatizadas y validaciones manuales comunicadas por Oscar. En Ajustes y Transferencias Oscar revisó la presentación y aceptó las pruebas automatizadas de transacciones y filtros sin repetirlas manualmente.
+
+| CA-INV | Estado | Función y evidencia acumulada |
+| --- | --- | --- |
+| 01 | Cumple | Inventario inicial consolidado por ubicación y captura progresiva. Doce escenarios de 4.4 aprobados por Oscar, pruebas HTTP de borrador mixto y tres documentos confirmados cotejados en DEV. |
+| 02 | Cumple | La inicialización en cero conserva historial sin movimiento y se distingue de la ausencia de conteo en Existencias. Pruebas HTTP de cero y pendiente y comprobación final manual de vista y CSV en 4.5. |
+| 03 | Cumple | Exclusión por producto y ubicación y confirmación idempotente. Cobertura automatizada de carreras y repetición en 4.3, 4.4 y 4.6. |
+| 04 | Cumple | Existencias globales, internas, externas y por ubicación y pestaña de ficha. Cotejo de solo lectura de seis referencias, pruebas de consulta y dos rondas funcionales de 4.5. |
+| 05 | Cumple | Ajustes directos o por conteo, motivo, compensación y rechazo de conteo obsoleto. Pruebas HTTP de 4.6.A aceptadas por Oscar y revisión gráfica manual. |
+| 06 | Cumple | Traslado inmediato con documentos TRA y movimientos vinculados. En TEST, el total de 12,5 y el importe de 100 COP se conservaron al transferir entre ubicaciones físicas y virtuales. Evidencia automatizada aceptada y revisión gráfica manual de 4.6.B. |
+| 07 | Cumple | Bloqueos, saldo insuficiente y reversión física y económica de documentos. Pruebas automatizadas de concurrencia y reversión de 4.3 y de documentos mixtos de 4.6. |
+| 08 | Cumple | Alta, traslado, retiro y reincorporación de unidades concretas. Evidencia automatizada de 4.3 a 4.6 y consultas manuales de series en 4.5. La corrección administrativa del número de serie queda diferida en interfaz. |
+| 09 | Cumple | Kardex general, por producto y por unidad, con acceso al documento e historial de series. Pruebas de 4.5 y 4.6.B, y comprobación manual final del filtro individual de GT-INI-0001. |
+| 10 | Cumple | Cantidades con costos pendientes en inicial y entradas por ajuste. Pruebas HTTP de 4.4 y 4.6 y validación manual de cantidades pendientes en Valoración y CSV durante 4.5. |
+| 11 | Cumple técnicamente, pendiente de revisión final | Gestionar valoración permite completar entradas elegibles, corregir valores conocidos y conciliar según el historial. La prueba HTTP selectiva acreditó vista previa sin escritura, confirmación con versión, permisos, evento económico, costo específico, actualización de consultas y CSV y conservación de saldos, movimientos, series y costos históricos. |
+| 12 | Cumple para funciones expuestas | Se verificó la separación de permisos de lectura, gestión, confirmación y acceso económico en pruebas HTTP de 4.4 a 4.6 y en la revisión manual con Usuario Prueba de 4.5. Las operaciones diferidas no tienen acceso expuesto. |
+| 13 | Cumple | Restricciones de esquema, protecciones de maestros con saldo o historial y concurrencia con cambios de configuración. Pruebas de esquema y del núcleo de 4.3. |
+| 14 | Cumple | Diez guías y ayuda contextual en ocho interfaces. Nueve pruebas unitarias de 4.7 y revisión de ayudas aprobada por Oscar. No se acreditan pasos individuales de interacción en navegador que Oscar no haya confirmado. |
+| 15 | Cumple | CSV físicos y económicos filtrados con autorización, sin truncamiento silencioso. Pruebas HTTP de 4.5 y revisión funcional de exportaciones, incluido cero frente a pendiente. El límite operativo es de 10.000 filas por descarga. |
+
+**Balance.** Los quince criterios cuentan con cobertura para las capacidades expuestas. CA-INV-11 se amplió durante el cierre con evidencia automatizada y queda pendiente de revisión de Oscar. La etiqueta requiere la aprobación definitiva de la fase.
 
 ### RF-FAB — Producción
 

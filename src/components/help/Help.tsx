@@ -112,7 +112,7 @@ export function HelpCenter({ topic }: { topic?: Topic }) {
         <span className="relative">
           <Search aria-hidden className="absolute top-3 left-3 size-4 text-secondary" />
           <Input type="search" className="pl-10 font-normal" value={query} onChange={e => setQuery(e.target.value)}
-            placeholder="Prueba con unidad base o publicar" />
+            placeholder="Prueba con Kardex, unidad base o composición" />
         </span>
       </label>
       {searching ? <p role="status">{results.length ? "Artículos encontrados · " + results.length :

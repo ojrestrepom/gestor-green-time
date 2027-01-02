@@ -3,6 +3,7 @@ import { PERMISSIONS } from "@/constants/permissions";
 
 const links = [
   ["/inventory","Existencias"], ["/inventory/initial","Inventario inicial"],
+  ["/inventory/adjustments","Ajustes"], ["/inventory/transfers","Transferencias"],
   ["/inventory/history","Kardex"], ["/inventory/series","Números de serie"],
   ["/inventory/valuation","Valoración"],
 ] as const;

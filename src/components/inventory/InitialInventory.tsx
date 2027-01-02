@@ -1,5 +1,6 @@
 "use client";
 
+import { Help } from "@/components/help/Help";
 import Link from "next/link";
 import { countDate } from "./presentation";
 import { useEffect, useState } from "react";
@@ -45,8 +46,9 @@ export function InitialInventory({target}:{target?:string}) {
       <div><p className="text-sm font-medium text-primary">Inventarios</p>
         <Link href="/inventory" className="text-sm underline">Existencias</Link>
         <h1 className="text-2xl font-semibold tracking-tight">Inventario inicial</h1></div>
+      <div className="flex flex-wrap items-center gap-2"><Help topic="inventory-opening"/>
       {data?.canCreate && <Link href={root+"/new"} className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2 font-medium text-surface hover:bg-primary-hover">
-        <Plus size={18}/>Nuevo documento</Link>}
+        <Plus size={18}/>Nuevo documento</Link>}</div>
     </header>
     {!target && <div className="grid gap-3 rounded-xl border border-border bg-surface p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
       <label className="grid gap-1 sm:col-span-2">Buscar documento
