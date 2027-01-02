@@ -11,6 +11,7 @@ import { PERMISSIONS as P } from "@/constants/permissions";
 import type { ProductDetail } from "@/server/services/product.service";
 import { fileUrl, saveInformation } from "@/services/products.service";
 import type { InformationCommand } from "@/validators/product-information.validation";
+import { ProductStock } from "./ProductStock";
 import { ProductBoms } from "./ProductBoms";
 import { selectStyle } from "./ProductForm";
 
@@ -27,7 +28,7 @@ type Props = { data: ProductDetail; save: Save };
 export function ProductSections({ data, children, refresh }: {
   data: ProductDetail; children: ReactNode; refresh: () => void;
 }) {
-  const [section, setSection] = useState<keyof typeof guides>("General");
+  const [section, setSection] = useState<keyof typeof guides | "Inventario">("General");
   const [openedBoms, setOpenedBoms] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -74,7 +75,10 @@ export function ProductSections({ data, children, refresh }: {
           setError("");
           setNotice("");
         }}>{label}</Button>)}
-      <Help topic={guides[section]} />
+      {product.tracksInventory && permissions.includes(P.INVENTORY_READ) &&
+        <Button variant={section==="Inventario"?"primary":"secondary"} aria-pressed={section==="Inventario"} disabled={!!busy}
+          onClick={()=>{setSection("Inventario");setError("");setNotice("");}}>Inventario</Button>}
+      {section !== "Inventario" && <Help topic={guides[section]} />}
     </nav>
     {error && <Alert role="alert" variant="error">{error}</Alert>}
     {busy && <Alert role="status">{busy}</Alert>}
@@ -102,6 +106,8 @@ export function ProductSections({ data, children, refresh }: {
           data={data} save={save} />
       </div>
       <div hidden={section !== "Archivos"}><Files data={data} save={save} /></div>
+      {section==="Inventario" && product.tracksInventory && permissions.includes(P.INVENTORY_READ) &&
+        <ProductStock key={product.id} product={product.id} serialized={product.requiresSerialNumber} economic={permissions.includes(P.INVENTORY_READ_COSTS)}/>}
       <div hidden={section !== "Composición"}>{openedBoms && <ProductBoms productId={product.id} />}</div>
     </fieldset>
   </div>;

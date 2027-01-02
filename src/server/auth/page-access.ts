@@ -13,6 +13,7 @@ export const privateRoutes = [
   { href: "/help", label: "Centro de ayuda", permission: null },
   { href: "/catalogs", label: "Catálogos", permission: PERMISSIONS.CATALOGS_READ },
   { href: "/products", label: "Productos", permission: PERMISSIONS.PRODUCTS_READ },
+  { href: "/inventory", label: "Inventarios", permission: PERMISSIONS.INVENTORY_READ },
   { href: "/admin/users", label: "Usuarios", permission: PERMISSIONS.USERS_READ },
   { href: "/admin/roles", label: "Roles", permission: PERMISSIONS.ROLES_READ },
 ] as const satisfies readonly RouteDefinition[];
@@ -36,5 +37,5 @@ export function authorizePage(path: string, profile: Profile, routes: readonly P
   if (!target || !allowed(target)) notFound();
 
   const navigation = routes.filter(allowed).map(({ href, label }) => ({ href, label }));
-  return { user, navigation };
+  return { user, navigation, permissions };
 }

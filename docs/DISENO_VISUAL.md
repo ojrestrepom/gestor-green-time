@@ -342,6 +342,12 @@ El alta solo pide modalidad automática o código manual, nombre, categoría, un
 
 ## Inventarios
 
+Productos es la referencia gráfica de los listados operativos. Inventarios reutiliza su jerarquía de título y acciones, buscador con icono, etiquetas sobre controles, tarjetas blancas, encabezados gris claro, identidad de producto y enlaces verdes. Las cantidades se alinean a la derecha y se presentan con formato colombiano. Los contenedores de tablas desplazan horizontalmente solo su propio contenido.
+
+Las consultas comparten una navegación interna, encabezados breves, filtros agrupados y tablas con desplazamiento horizontal local. Los filtros de selección se aplican de inmediato y la búsqueda escrita espera una pausa breve. Código, serie, fecha y cantidad permanecen en bloques legibles. El mínimo se muestra como advertencia independiente del estado físico. Existencias y la ficha de producto reutilizan la distribución por ubicación.
+
+Al imprimir, el contenido vuelve al flujo del documento, se ocultan navegación y controles y se repite el encabezado de tabla. El encabezado privado y el menú lateral permanecen en el área visible en pantalla. El contenido principal y el menú tienen áreas de desplazamiento independientes. En pantalla estrecha la navegación se abre en un diálogo. En una verificación visual hay que usar el motor que compila Tailwind en `npm run dev`. Un HTML sin esas utilidades no permite validar la distribución real.
+
 Aplicar los prototipos de [A a F](../DISENO_FUNCIONAL_INVENTARIOS.md) como referencia de interacción. Reutilizar navegación privada, selectores, tablas, alertas y diálogos adaptables, con teclado en escritorio y detalle legible en móvil.
 
 - **Navegación**. Un módulo con Existencias como entrada, Inventario inicial, Ajustes, Transferencias, Kardex, Números de serie y Valoración. Aplicar la [matriz de acceso](REGLAS_NEGOCIO.md#permisos-efectivos) también a enlaces, acciones y campos. Sexta pestaña Inventario de solo consulta en fichas autorizadas con control activo, con desglose y enlaces a Kardex y series.

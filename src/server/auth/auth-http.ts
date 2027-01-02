@@ -8,7 +8,7 @@ import { getBetterAuthUrl } from "../env";
 import { AppError } from "../errors/app-error";
 import { RateLimitError } from "./rate-limit";
 
-const maxBytes = 8192;
+const defaultMaxBytes = 8192;
 
 export function rejectCrossSite(request: Request) {
   const site = request.headers.get("sec-fetch-site");
@@ -58,7 +58,7 @@ function invalidJson() {
   return new AppError("El cuerpo de la solicitud no contiene JSON válido.", ERROR_STATUS.INVALID_JSON, "INVALID_JSON");
 }
 
-export async function readAuthJson(request: Request): Promise<unknown> {
+export async function readAuthJson(request: Request, maxBytes = defaultMaxBytes): Promise<unknown> {
   const type = request.headers.get("content-type") ?? "";
   const encoding = request.headers.get("content-encoding");
   if (!/^application\/json(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?$/i.test(type) ||

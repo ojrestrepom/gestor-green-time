@@ -114,7 +114,7 @@ export function manageInventoryCosts(db: SessionDb, headers: Headers, input: unk
   });
 }
 
-function inventoryTransaction<T>(db: SessionDb, headers: Headers, operation: (tx: Tx, userId: string) => Promise<T>) {
+export function inventoryTransaction<T>(db: SessionDb, headers: Headers, operation: (tx: Tx, userId: string) => Promise<T>) {
   return db.transaction(async tx => {
     const auth = authorization(tx,headers);
     const { userId, sessionId } = await auth.requireAllPermissions(access.read);

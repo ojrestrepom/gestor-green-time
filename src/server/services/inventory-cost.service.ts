@@ -17,7 +17,7 @@ const zero = (n:string) => /^0+(\.0+)?$/.test(n);
 const unavailable = "No se pudo validar la operación. Revisa el documento.";
 
 // Para magnitudes no negativas, div evita el doble redondeo de la división numeric.
-function proportion(total: SQL, part: SQL, quantity: SQL) {
+export function proportion(total: SQL, part: SQL, quantity: SQL) {
   return sql`trim_scale(div(2 * ${total} * ${part} * 1000000000000 + ${quantity},
     2 * nullif(${quantity},0)) * 0.000000000001)`;
 }
@@ -256,7 +256,9 @@ async function valuation(tx:Tx, c:Extract<EconomicCommand,{action:"valuation"}>)
         (case when v.unit_id is null then ${ratio} else v.known_amount end)::text end as amount,
       case when not v.needs_reconciliation and (v.quantity=0 or v.pending_quantity<v.quantity) and not (${local} and v.quality='PENDING' and v.unit_id is null)
         then (case when v.unit_id is null and v.quality<>'PENDING' then ${ratio} else v.known_amount end)::text end as "knownAmount",
-      case when not (${local} and v.unit_id is null and v.quality='PENDING') then v.pending_quantity::text end as "pendingQuantity"
+      case when not (${local} and v.unit_id is null and v.quality='PENDING') then v.pending_quantity::text
+        when not v.needs_reconciliation and b.q=v.quantity then v.pending_quantity::text
+        when not v.needs_reconciliation and v.pending_quantity=v.quantity then b.q::text end as "pendingQuantity"
     from inventory_valuations v cross join balance b left join inventory_units u on u.id=v.unit_id
     left join warehouse_locations l on l.id=u.location_id
     where v.product_id=${c.productId} and ((v.unit_id is null and (not ${local} or b.q>0))

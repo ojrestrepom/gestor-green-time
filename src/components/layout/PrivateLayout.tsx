@@ -3,14 +3,14 @@
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BookOpen, Package, Library, House, Shield, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Users, X } from "lucide-react";
+import { BookOpen, Boxes, Package, Library, House, Shield, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Users, X } from "lucide-react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { BRANDING } from "@/constants/branding";
 import type { NavigationItem } from "@/server/auth/page-access";
 import { signOut } from "@/services/auth.service";
 
-const icons = { "/help": BookOpen, "/products": Package, "/catalogs": Library, "/home": House, "/admin/users": Users, "/admin/roles": Shield };
+const icons = { "/inventory": Boxes, "/help": BookOpen, "/products": Package, "/catalogs": Library, "/home": House, "/admin/users": Users, "/admin/roles": Shield };
 
 type NavigationProps = {
   items: readonly NavigationItem[];
@@ -26,7 +26,7 @@ function Navigation({ items, compact = false, onNavigate }: NavigationProps) {
         const Icon = icons[href];
         return (
           <div key={href}>
-            {href === items.find(item => item.href === "/catalogs" || item.href === "/products")?.href && !compact && (
+            {href === items.find(item => item.href === "/catalogs" || item.href === "/products" || item.href === "/inventory")?.href && !compact && (
               <p className="mt-6 mb-2 px-3 text-xs font-medium tracking-wide text-primary-soft uppercase">Gestión operativa</p>
             )}
             {href === items.find(item => item.href.startsWith("/admin/"))?.href && !compact && (
@@ -100,8 +100,8 @@ export function PrivateLayout({ name, navigation, children }: Props) {
   }
 
   return (
-    <div ref={shell} className="flex flex-1 flex-col wrap-anywhere [&[hidden]]:hidden">
-      <header className="flex items-center gap-2 border-b border-border bg-surface px-3 py-2 sm:gap-4 sm:px-5">
+    <div ref={shell} className="private-shell fixed inset-0 flex min-h-0 min-w-0 flex-col overflow-hidden wrap-anywhere [&[hidden]]:hidden">
+      <header className="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-3 py-2 sm:gap-4 sm:px-5">
         <Button
           variant="ghost"
           className="w-10 shrink-0 max-lg:hidden"
@@ -134,8 +134,8 @@ export function PrivateLayout({ name, navigation, children }: Props) {
         </Button>
       </header>
 
-      <div className="flex flex-1">
-        <aside id="sidebar" className={`hidden shrink-0 bg-sidebar pt-3 text-surface lg:block ${compact ? "w-16" : "w-60"}`}>
+      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+        <aside id="sidebar" className={`hidden shrink-0 overflow-y-auto bg-sidebar pt-3 text-surface lg:block ${compact ? "w-16" : "w-60"}`}>
           <Navigation items={navigation} compact={compact} />
         </aside>
         <dialog
@@ -152,7 +152,7 @@ export function PrivateLayout({ name, navigation, children }: Props) {
           </div>
           <Navigation items={navigation} onNavigate={() => drawer.current?.close()} />
         </dialog>
-        <main className="min-w-0 flex-1 p-5 sm:p-8 lg:p-10">{children}</main>
+        <main className="private-content min-w-0 flex-1 overflow-auto p-5 sm:p-8 lg:p-10">{children}</main>
       </div>
     </div>
   );

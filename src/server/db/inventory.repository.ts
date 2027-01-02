@@ -1,4 +1,5 @@
 import "server-only";
+import { serialNotes } from "./initial-notes";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Draft, Selection } from "../../validators/inventory.validation";
 import type { AdministrationTransaction as Tx } from "./administration-lock";
@@ -181,6 +182,7 @@ export async function postPhysical(tx: Tx, doc: Document, rows: Stored[], actor:
       await tx.insert(initials).values({ lineId: line.id, productId, locationId: doc.locationId });
       if (/^0+(\.0+)?$/.test(line.quantity)) continue;
     }
+    const notes = doc.type==="INITIAL" ? serialNotes(line.notes) : new Map<string,string>();
     const ids = [];
     for (const selection of line.units) {
       if ("unitId" in selection) {
@@ -188,7 +190,7 @@ export async function postPhysical(tx: Tx, doc: Document, rows: Stored[], actor:
           .where(eq(units.id,selection.unitId));
         ids.push(selection.unitId);
       } else {
-        const [unit] = await tx.insert(units).values({ productId, locationId, status }).returning();
+        const [unit] = await tx.insert(units).values({ productId, locationId, status, notes:notes.get(selection.serialNumber) }).returning();
         await tx.insert(serials).values({ productId, unitId: unit.id, serialNumber: selection.serialNumber, createdBy: actor });
         ids.push(unit.id);
       }

@@ -96,6 +96,16 @@ El [modelo conceptual](MODELO_DATOS.md#inventarios) fija la valoración operativ
 
 Las escrituras de Catálogos toman el bloqueo administrativo exclusivo. Productos toma el compartido y bloquea la fila de producto para modificarla. Los disparadores de maestros comprueban historial y saldo dentro de estas transacciones. El adaptador de errores traduce los dos conflictos identificados a 409 sin exponer SQL. La autorización acumulativa sigue [inventoryAccess](../src/constants/permissions.ts).
 
+### Inventario inicial
+
+Las páginas privadas de `/inventory/initial`, `/new` bajo esa ruta y el detalle por identificador requieren lectura. La creación requiere además preparación. El [contrato](../src/validators/initial-inventory.validation.ts) de `POST /api/inventory/initial` admite hasta 256 KiB por solicitud para capturas múltiples. Verifica origen, sesión y permisos por operación. El listado físico y la búsqueda paginan de 20 en 20.
+
+El [servicio](../src/server/services/initial-inventory.service.ts) guarda la parte física y las modificaciones económicas autorizadas en una transacción. Solo consulta precios de entrada para lectores económicos. Un cambio a cero con costo previo requiere retirarlo explícitamente con autorización. La posición de captura y los pares de serie y observación se guardan en el JSON de `notes` de la línea. Para los documentos previos sin posición se conserva el orden estable de consulta existente. La confirmación las transfiere a las unidades definitivas. Los datos descriptivos de los maestros son vigentes.
+
+### Consultas de Inventarios
+
+`/inventory` es la entrada privada al módulo. Existencias, Kardex y series consultan el libro confirmado y las proyecciones físicas bajo `inventory.read`. La ficha carga su pestaña Inventario mediante un contrato HTTP privado. La valoración general consulta las proyecciones económicas de 4.3.C y reutiliza su cálculo proporcional. Kardex conserva la consulta por producto. La valoración geográfica solo muestra importes atribuibles según el alcance. Ambos flujos operan bajo `inventory.read-costs` además de lectura física. Los CSV reutilizan las consultas, aplican los filtros activos y limitan la salida a 10.000 filas. La exportación económica tiene autorización independiente.
+
 ### Núcleo físico de Inventarios
 
 El [contrato físico](../src/validators/inventory.validation.ts) acepta comandos internos de borrador, lectura, saldo, descarte, confirmación y corrección de serie. Consolidar cada referencia en una línea. En conteos se entrega cantidad encontrada, saldo revisado y versión, y PostgreSQL calcula la diferencia. Una versión distinta exige revisar incluso si vuelve el saldo original. La lectura de saldo sin fila devuelve cantidad y versión cero. Para distinguir conteo pendiente en las consultas futuras se debe consultar también el historial.

@@ -212,18 +212,20 @@ Depende de 02 y 03. Controlar existencias propias, custodia, trazabilidad y valo
 | --- | --- |
 | 4.1. Diseño funcional y reglas de negocio | Cerrada documentalmente. Seis bloques aprobados, 104 decisiones, cinco criterios transversales y 15 criterios de aceptación. |
 | 4.2. Diseño técnico y modelo de datos | Cerrada. Oscar aprobó el [diseño y DT-INV-01 a DT-INV-18](PROPUESTA_TECNICA_INVENTARIOS.md#decisiones-técnicas-aprobadas). |
-| 4.3. Núcleo de movimientos y existencias | A y B cerrados. C implementado y verificado en TEST. Cierre de 4.3 propuesto para revisión de Oscar. |
-| 4.4. Inventario inicial | Pendiente. Borradores mixtos, conteo progresivo incluido cero, series manuales, costos opcionales y confirmación independiente. |
-| 4.5. Consultas de existencias y Kardex | Pendiente. Ficha, ubicaciones, mínimos, historial individual, corrección de series, valoración posterior y correcciones, consultas y CSV protegidos. |
-| 4.6. Ajustes y transferencias | Pendiente. Diferencias y conteos, compensaciones, pares de movimientos, retiro y reingreso de series, efecto económico y conciliación. |
+| 4.3. Núcleo de movimientos y existencias | Cerrado. Oscar aprobó A, B y C. |
+| 4.4. Inventario inicial | Cerrada. Oscar aprobó doce escenarios y se atendieron las nueve observaciones de interfaz. Borradores mixtos, conteo progresivo incluido cero, series manuales, costos opcionales y confirmación independiente. |
+| 4.5. Consultas de existencias y Kardex | Cerrada por aprobación definitiva de Oscar. Dos rondas de validación y cinco comprobaciones finales satisfactorias. Ver [evidencia de cierre](CONTINUIDAD.md#45--consultas-de-existencias-y-kardex). |
+| 4.6. Ajustes y transferencias | Siguiente actividad. Pendiente de inicio. Diferencias y conteos, compensaciones, pares de movimientos, retiro y reingreso de series, efecto económico y conciliación. |
 | 4.7. Centro de ayuda | Pendiente. Integrar y revisar los [cinco grupos y ayudas contextuales](DISENO_VISUAL.md#inventarios) a partir de A a F. |
 | 4.8. Validación y cierre | Pendiente. Contrastar la [matriz de aceptación](REQUERIMIENTOS.md#aceptación-de-inventarios) con evidencia acumulada, cubrir riesgos pendientes y obtener validación funcional de Oscar. |
 
+**Evolución futura.** Aplicativo móvil complementario para consultas rápidas, indicadores, alertas, notificaciones y recordatorios por rol, especialmente para gerencia. La gestión operativa web se orienta a escritorio y laptop.
+
 #### Entregas internas de 4.3
 
-- **4.3.A**. [Modelo físico](MODELO_DATOS.md#persistencia-de-inventarios), migración incremental, catálogo de 36 permisos y protección de maestros. Cerrado por aprobación de Oscar. Aplicado solo en TEST. Ver [evidencia y continuidad](CONTINUIDAD.md).
+- **4.3.A**. [Modelo físico](MODELO_DATOS.md#persistencia-de-inventarios), migración incremental, catálogo de 36 permisos y protección de maestros. Cerrado por aprobación de Oscar. Aplicado en TEST y posteriormente en DEV durante 4.4. Ver [evidencia y continuidad](CONTINUIDAD.md).
 - **4.3.B**. Servicios transaccionales de documentos, movimientos, existencias y serialización. Cerrado por aprobación de Oscar. La confirmación física se integró con la valoración en C.
-- **4.3.C**. Valoración global e individual, costos pendientes, conciliación y validación del núcleo. Implementado y verificado en TEST. [Evidencia y condiciones para 4.4](CONTINUIDAD.md#próximo-paso).
+- **4.3.C**. Valoración global e individual, costos pendientes, conciliación y validación del núcleo. Cerrado por aprobación de Oscar. [Evidencia y continuidad](CONTINUIDAD.md).
 
 ### 05 · Gestión de terceros — Pendiente
 

@@ -54,6 +54,45 @@
   --font-mono: var(--font-geist-mono);
 }
 
+.inventory-filters > label {
+  display: grid;
+  min-width: 0;
+  gap: .5rem;
+  font-weight: 500;
+}
+.inventory-filters select, .inventory-filters input[type="date"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.5rem;
+  border: 1px solid var(--muted-foreground);
+  border-radius: .5rem;
+  background: var(--surface);
+  color: var(--foreground);
+  padding: .5rem .75rem;
+  font-size: .875rem;
+  font-weight: 400;
+}
+.inventory-list table thead { background: var(--background); color: var(--text-secondary); }
+.inventory-list table th { white-space: nowrap; }
+.inventory-list table td, .inventory-list table th { overflow-wrap: normal; }
+.inventory-list a.inventory-action { color: var(--primary); font-weight: 500; }
+
+@media print {
+  @page { size: landscape; margin: 12mm; }
+  .private-shell { position: static !important; display: block !important; overflow: visible !important; }
+  .private-shell > header, .private-shell aside, .private-shell dialog,
+  .private-content nav, .private-content form, .private-content button, .private-content .print-hidden {
+    display: none !important;
+  }
+  .private-shell > div, .private-content, .private-content .overflow-x-auto {
+    display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important;
+  }
+  .private-content table { width: 100%; font-size: 9pt; }
+  .private-content thead { display: table-header-group; }
+  .private-content tr { break-inside: avoid; }
+  .private-content td, .private-content th { white-space: normal !important; padding: 4pt !important; }
+}
+
 @layer base {
   body {
     background-color: var(--background);

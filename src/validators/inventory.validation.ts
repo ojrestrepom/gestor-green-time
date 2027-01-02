@@ -3,8 +3,8 @@ import { z } from "zod";
 const id = z.uuid().toLowerCase();
 const version = z.int().positive();
 const note = z.string().trim().min(1).refine(v => !v.includes("\0"));
-const serialNumber = note.refine(v => /^[\p{L}\p{N}_.-]+$/u.test(v));
-const amount = z.string().regex(/^\d{1,18}(?:\.\d{1,6})?$/);
+export const serialNumber = note.refine(v => /^[\p{L}\p{N}_.-]+$/u.test(v));
+export const amount = z.string().regex(/^\d{1,18}(?:\.\d{1,6})?$/);
 const balance = z.string().regex(/^\d{1,30}(?:\.\d{1,6})?$/);
 const selection = z.union([z.strictObject({ unitId: id }), z.strictObject({ serialNumber })]);
 const line = z.strictObject({
@@ -37,8 +37,10 @@ const known = z.enum(["DOCUMENTED","ESTIMATED"]);
 const price = z.strictObject({
   quality: known, unitCost: amount, reason: note.optional(), source: note.optional(),
 }).refine(p => !!p.reason || !/^0+(\.0+)?$/.test(p.unitCost), "Justifica el costo cero.");
-const inputCost = z.union([price,
+export const initialCost = z.union([price,
   z.strictObject({ quality:z.literal("PENDING"), source:note.optional() }),
+]);
+const inputCost = z.union([initialCost,
   z.strictObject({ reuse:z.literal(true), reason:note }),
 ]);
 export const economicCommand = z.discriminatedUnion("action", [
